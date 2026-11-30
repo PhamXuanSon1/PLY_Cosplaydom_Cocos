@@ -434,10 +434,52 @@ async function setProp(panel, path, type, value) {
     // Ghi KHÔNG thành công: cảnh báo rõ thay vì im lặng để UI hiện sai trạng thái.
     console.warn(`[ply-inspector] Thay đổi "${path}" CHƯA được ghi vào component.`);
 }
+// Dump trả về từ 'query-component' KHÔNG có field `path` (Inspector gốc tự gắn
+// path trước khi đưa dump cho panel). Nếu đưa thẳng dump này cho ui-prop, lần sửa
+// tiếp theo (vd kéo asset vào Character Setups) sẽ gọi set-property với
+// path = undefined -> lỗi "Cannot read properties of undefined (reading 'replace')".
+// => Tự gắn lại path dạng "__comps__.<index>.<prop>[.<i>.<field>...]".
+function isDump(v) {
+    return !!v && typeof v === 'object' && 'value' in v && 'type' in v;
+}
+function assignPaths(dump, path) {
+    if (!isDump(dump))
+        return;
+    dump.path = path;
+    const v = dump.value;
+    if (Array.isArray(v)) {
+        v.forEach((item, i) => assignPaths(item, `${path}.${i}`));
+    }
+    else if (v && typeof v === 'object') {
+        for (const key of Object.keys(v)) {
+            if (isDump(v[key]))
+                assignPaths(v[key], `${path}.${key}`);
+        }
+    }
+}
+function basePathOf(panel, idx) {
+    // Ưu tiên path mà Inspector gốc đã gắn cho dump ban đầu.
+    const old = panel.dump;
+    if (old && typeof old.path === 'string' && old.path)
+        return old.path;
+    const value = (old && old.value) || {};
+    for (const key of Object.keys(value)) {
+        const p = value[key] && value[key].path;
+        if (typeof p === 'string' && p.endsWith(`.${key}`))
+            return p.slice(0, -key.length - 1);
+    }
+    return `__comps__.${idx}`;
+}
 async function refresh(panel) {
     try {
         const d = await Editor.Message.request('scene', 'query-component', compUuid(panel));
         if (d) {
+            const idx = await compIndex(panel);
+            const base = basePathOf(panel, idx >= 0 ? idx : 0);
+            d.path = base;
+            const value = d.value || {};
+            for (const key of Object.keys(value))
+                assignPaths(value[key], `${base}.${key}`);
             panel.dump = d;
             refreshAll(panel);
         }

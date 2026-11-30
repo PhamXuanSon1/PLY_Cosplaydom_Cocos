@@ -1,0 +1,630 @@
+{
+  "skeletonDataFileName": "Santa",
+  "slotAttachmentPairs": [
+    {
+      "isEnabled": true,
+      "slotName": "gift3",
+      "attachmentName": "bag/gift3"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "gift4",
+      "attachmentName": "bag/gift4"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "gift5",
+      "attachmentName": "bag/gift5"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "gift1",
+      "attachmentName": "bag/gift1"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "gift6X",
+      "attachmentName": "bag/gift1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "gift2",
+      "attachmentName": "bag/gift2"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "bag-2-a",
+      "attachmentName": "bag/bag-2-a"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-hatball2",
+      "attachmentName": "phase-Santa/SANTA-hatball"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-hatB2",
+      "attachmentName": "phase-Santa/SANTA-hatB"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-bodyB",
+      "attachmentName": "phase-Santa/SANTA-bodyB"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "SANTA-fakebody-L4",
+      "attachmentName": "phase-Santa/SANTA-fakebody-L"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "SANTA-fakebody-L3",
+      "attachmentName": "phase-Santa/SANTA-fakebody-L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-hand-hold2",
+      "attachmentName": "hand-extra5"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-hand-hold4",
+      "attachmentName": "hand-extra7"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseRup2",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-armbaseRup3",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseRup6",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseRup5",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-body-nake2",
+      "attachmentName": "body-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-body-nake3",
+      "attachmentName": "body-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseR-down2",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseR-down4",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-tanktop3",
+      "attachmentName": "phase-outfit-solo/BOT-tanktop"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-legbaseR9",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-legbaseR10",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-nexk2",
+      "attachmentName": "TOP-nexk"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-nexk3",
+      "attachmentName": "TOP-nexk"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-footR3",
+      "attachmentName": "TOP-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-footL4",
+      "attachmentName": "TOP-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-footR2",
+      "attachmentName": "phase-Santa/SANTA-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-footR5",
+      "attachmentName": "phase-Santa/SANTA-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-legbaseR5",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-legbaseR6",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-pantshortR2",
+      "attachmentName": "phase-outfit-solo/BOT-pantshortR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-pantshortR5",
+      "attachmentName": "phase-outfit-solo/BOT-pantshortR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-pantshortC3",
+      "attachmentName": "phase-outfit-solo/BOT-pantshortC"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "Santa-pantRC2",
+      "attachmentName": "phase-Santa/Santa-pantRC"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "Santa-pantRC4",
+      "attachmentName": "phase-Santa/Santa-pantRC"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-footR4",
+      "attachmentName": "TOP-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-footL5",
+      "attachmentName": "TOP-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-legbaseR7",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-legbaseR8",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-hand-hold3",
+      "attachmentName": "TOP-hand-hold3"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-hand-hold5",
+      "attachmentName": "TOP-hand-hold2"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-armbaseR-down3",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-armbaseR-down5",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-pantshortR3",
+      "attachmentName": "phase-outfit-solo/TOP-pantshortR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-pantshortR6",
+      "attachmentName": "phase-outfit-solo/TOP-pantshortR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-pantshortC2",
+      "attachmentName": "phase-outfit-solo/TOP-pantshortC"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-tanktop2",
+      "attachmentName": "phase-outfit-solo/TOP-tanktop"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-legdown-R2",
+      "attachmentName": "phase-Santa/SANTA-legdown-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-legdown-R3",
+      "attachmentName": "phase-Santa/SANTA-legdown-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-ear3",
+      "attachmentName": "TOP-ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-ear6",
+      "attachmentName": "TOP-ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-ear5",
+      "attachmentName": "TOP-ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-ear4",
+      "attachmentName": "TOP-ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-whiteeye2",
+      "attachmentName": "TOP-whiteeye"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-whiteeye3",
+      "attachmentName": "TOP-whiteeye"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eyeball4",
+      "attachmentName": "TOP-eyeball"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eyeball5",
+      "attachmentName": "Bot-eye-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eyeball5",
+      "attachmentName": "TOP-eyeball"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eyeball6",
+      "attachmentName": "Bot-eye-L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-face2",
+      "attachmentName": "TOP-face"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-face3",
+      "attachmentName": "BOT-Face"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-hair-baseB3",
+      "attachmentName": "BOT-hairB"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-Draw-phankhoi2",
+      "attachmentName": "phase-draw/TOP-Draw-phankhoi"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-Draw-phanhong2",
+      "attachmentName": "phase-draw/TOP-Draw-phanhong"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-Draw-nepnhan2",
+      "attachmentName": "phase-draw/TOP-Draw-nepnhan"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-mouth-2",
+      "attachmentName": "phase-draw/TOP-mouth-2"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-mouth2",
+      "attachmentName": "BOT-mouth-1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eye-close-down3",
+      "attachmentName": "TOP-eye-close-down"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eye-close-down5",
+      "attachmentName": "BOT-eye-close-down"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eye-close-down4",
+      "attachmentName": "TOP-eye-close-down"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eye-close-down6",
+      "attachmentName": "BOT-eye-close-down"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eye-close-up3",
+      "attachmentName": "TOP-eye-close-up"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eye-close-up5",
+      "attachmentName": "BOT-eye-close-up"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eye-close-up4",
+      "attachmentName": "TOP-eye-close-up"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eye-close-up6",
+      "attachmentName": "BOT-eye-close-up"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-brow-R7",
+      "attachmentName": "TOP-brow-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-brow-R5",
+      "attachmentName": "TOP-browR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-brow-R8",
+      "attachmentName": "TOP-brow-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-brow-R6",
+      "attachmentName": "TOP-browR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-hair-baseF3",
+      "attachmentName": "BOT-hairF"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "SANTA-fakebody-L",
+      "attachmentName": "phase-Santa/SANTA-fakebody-L"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "SANTA-fakebody-L2",
+      "attachmentName": "phase-Santa/SANTA-fakebody-L"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "Santa-fatlayer",
+      "attachmentName": "phase-Santa/Santa-fatlayer"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "Santa-pantC2",
+      "attachmentName": "phase-Santa/Santa-pantC"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "Santa-woodhand2",
+      "attachmentName": "Santa-woodhand2"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "Santa-woodhand4",
+      "attachmentName": "Santa-woodhand4"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "SANTA-strap2",
+      "attachmentName": "phase-Santa/SANTA-strap"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-hair-net2",
+      "attachmentName": "phase-outfit-solo/TOP-hair-net"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-hair-netcap2",
+      "attachmentName": "phase-outfit-solo/TOP-hair-netcap"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "SANTA-armdown2",
+      "attachmentName": "phase-Santa/SANTA-armdown"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-armdown4",
+      "attachmentName": "phase-Santa/SANTA-armup"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-arm2",
+      "attachmentName": "phase-Santa/SANTA-arm"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "SANTA-arm6",
+      "attachmentName": "phase-Santa/SANTA-arm"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-arm4",
+      "attachmentName": "phase-Santa/SANTA-arm"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-arm5",
+      "attachmentName": "phase-Santa/SANTA-arm"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-body3",
+      "attachmentName": "phase-Santa/SANTA-body"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-body-down-L2",
+      "attachmentName": "phase-Santa/SANTA-body-down-L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-body-down-R2",
+      "attachmentName": "phase-Santa/SANTA-body-down-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-belt2",
+      "attachmentName": "phase-Santa/SANTA-belt"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-hairB2",
+      "attachmentName": "phase-Santa/SANTA-hairB"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-beardb2",
+      "attachmentName": "phase-Santa/SANTA-beardb"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-brow-R9",
+      "attachmentName": "phase-Santa/SANTA-brow"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-brow-R10",
+      "attachmentName": "phase-Santa/SANTA-brow"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-beard2",
+      "attachmentName": "phase-Santa/SANTA-beard"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-emot-angry3",
+      "attachmentName": "TOP-emot-angry"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "bag-2-b",
+      "attachmentName": "bag/bag-2-b"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-sweaterbaseR10",
+      "attachmentName": "TOP-sweaterbaseR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-sweaterbaseR3",
+      "attachmentName": "TOP-sweaterbaseR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-sweaterbaseR9",
+      "attachmentName": "TOP-sweaterbaseR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-sweaterbaseR8",
+      "attachmentName": "BOT-sweaterbaseR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-pantR6",
+      "attachmentName": "TOP-pantR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-pantL4",
+      "attachmentName": "TOP-pantR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-pantC2",
+      "attachmentName": "TOP-pantC"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-sweaterbase2",
+      "attachmentName": "TOP-sweaterbase"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-hatF2",
+      "attachmentName": "phase-Santa/SANTA-hatF"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-emot-angry2",
+      "attachmentName": "TOP-emot-angry"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-hairF2",
+      "attachmentName": "phase-Santa/SANTA-hairF"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-sweaterbaseR7",
+      "attachmentName": "BOT-sweaterbaseR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-sweaterbaseR9",
+      "attachmentName": "BOT-sweaterbaseR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-sweaterbaseR4",
+      "attachmentName": "BOT-sweaterbaseR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-sweaterbase3",
+      "attachmentName": "BOT-sweaterbase"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "SANTA-hand-bag",
+      "attachmentName": "phase-Santa/SANTA-hand-bag"
+    }
+  ]
+}

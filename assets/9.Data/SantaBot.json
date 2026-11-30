@@ -1,0 +1,225 @@
+{
+  "skeletonDataFileName": "Santa",
+  "slotAttachmentPairs": [
+    {
+      "isEnabled": true,
+      "slotName": "TOP-footR2",
+      "attachmentName": "TOP-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-footL3",
+      "attachmentName": "TOP-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-armbaseRup4",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-legbaseR3",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-sweaterbaseR10",
+      "attachmentName": "BOT-sweaterbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-sockR2",
+      "attachmentName": "TOP-sockR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-shoeR3",
+      "attachmentName": "BOT-shoeR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-legbaseR4",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-sockL2",
+      "attachmentName": "TOP-sockL"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-shoeL2",
+      "attachmentName": "BOT-shoeR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-hand-hold2",
+      "attachmentName": "TOP-handR1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-hand-hold4",
+      "attachmentName": "TOP-handR1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-armbaseRup2",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-body-nake2",
+      "attachmentName": "body-R"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-pantshortR1",
+      "attachmentName": "phase-outfit-solo/BOT-pantshortR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-pantshortR4",
+      "attachmentName": "phase-outfit-solo/BOT-pantshortR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-armbaseR-down2",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-armbaseR-down4",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-tanktop2",
+      "attachmentName": "phase-outfit-solo/BOT-tanktop"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-nexk2",
+      "attachmentName": "TOP-nexk"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-pantshortC2",
+      "attachmentName": "phase-outfit-solo/BOT-pantshortC"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-pantR4",
+      "attachmentName": "BOT-pantR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-pantL2",
+      "attachmentName": "BOT-pantR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-ear3",
+      "attachmentName": "TOP-ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-ear4",
+      "attachmentName": "TOP-ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-whiteeye2",
+      "attachmentName": "TOP-whiteeye"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eyeball3",
+      "attachmentName": "Bot-eye-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eyeball4",
+      "attachmentName": "Bot-eye-L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-face2",
+      "attachmentName": "BOT-Face"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-hair-baseB2",
+      "attachmentName": "BOT-hairB"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-sweaterbaseR6",
+      "attachmentName": "BOT-sweaterbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-sweaterbaseR8",
+      "attachmentName": "BOT-sweaterbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-sweaterbaseR3",
+      "attachmentName": "BOT-sweaterbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-pantC2",
+      "attachmentName": "BOT-pantC"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-sweaterbase2",
+      "attachmentName": "BOT-sweaterbase"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-mouth",
+      "attachmentName": "BOT-mouth-1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eye-close-down3",
+      "attachmentName": "BOT-eye-close-down"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eye-close-down4",
+      "attachmentName": "BOT-eye-close-down"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eye-close-up3",
+      "attachmentName": "BOT-eye-close-up"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-eye-close-up4",
+      "attachmentName": "BOT-eye-close-up"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-brow-R2",
+      "attachmentName": "TOP-browR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-brow-R4",
+      "attachmentName": "TOP-browR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "BOT-hair-baseF2",
+      "attachmentName": "BOT-hairF"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "BOT-emot-angry2",
+      "attachmentName": "TOP-emot-angry"
+    }
+  ]
+}

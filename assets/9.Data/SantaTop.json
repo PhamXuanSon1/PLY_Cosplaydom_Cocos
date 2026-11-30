@@ -1,0 +1,275 @@
+{
+  "skeletonDataFileName": "Santa",
+  "slotAttachmentPairs": [
+    {
+      "isEnabled": true,
+      "slotName": "TOP-footR",
+      "attachmentName": "TOP-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-footL2",
+      "attachmentName": "TOP-footR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-hand-hold",
+      "attachmentName": "TOP-handR1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-hand-hold3",
+      "attachmentName": "TOP-handR1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseRup",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseRup3",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-scarf2",
+      "attachmentName": "TOP-scarf"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-body-nake",
+      "attachmentName": "body-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseR-down",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-armbaseR-down3",
+      "attachmentName": "TOP-armbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-tanktop",
+      "attachmentName": "phase-outfit-solo/TOP-tanktop"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-legbaseR",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-sockR",
+      "attachmentName": "TOP-sockR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-shoeR1",
+      "attachmentName": "TOP-shoeR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-legbaseR2",
+      "attachmentName": "TOP-legbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-nexk",
+      "attachmentName": "TOP-nexk"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-pantshortR",
+      "attachmentName": "phase-outfit-solo/TOP-pantshortR"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-pantshortR2",
+      "attachmentName": "phase-outfit-solo/TOP-pantshortR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-pantshortC",
+      "attachmentName": "phase-outfit-solo/TOP-pantshortC"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-sockL",
+      "attachmentName": "TOP-sockL"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-shoeR",
+      "attachmentName": "TOP-shoeR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-ear",
+      "attachmentName": "TOP-ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-ear2",
+      "attachmentName": "TOP-ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-whiteeye",
+      "attachmentName": "TOP-whiteeye"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eyeball",
+      "attachmentName": "TOP-eyeball"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eyeball2",
+      "attachmentName": "TOP-eyeball"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-face",
+      "attachmentName": "TOP-face"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-Draw-phankhoi",
+      "attachmentName": "phase-draw/TOP-Draw-phankhoi"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-Draw-phanhong",
+      "attachmentName": "phase-draw/TOP-Draw-phanhong"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-Draw-nepnhan",
+      "attachmentName": "TOP-Draw-nepnhan"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-sweaterbaseR",
+      "attachmentName": "TOP-sweaterbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-sweaterbaseR5",
+      "attachmentName": "TOP-sweaterbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-sweaterbaseR2",
+      "attachmentName": "TOP-sweaterbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-sweaterbaseR4",
+      "attachmentName": "TOP-sweaterbaseR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-pantR3",
+      "attachmentName": "TOP-pantR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-pantL",
+      "attachmentName": "TOP-pantR"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-pantC",
+      "attachmentName": "TOP-pantC"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-sweaterbase",
+      "attachmentName": "TOP-sweaterbase"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-scarfx",
+      "attachmentName": "TOP-scarfx"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-scarf",
+      "attachmentName": "TOP-scarf"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-mouthbase-1",
+      "attachmentName": "TOP-mouthbase-1"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-mouth-1",
+      "attachmentName": "phase-draw/TOP-mouth-1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eye-close-down",
+      "attachmentName": "TOP-eye-close-down"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eye-close-down2",
+      "attachmentName": "TOP-eye-close-down"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eye-close-up",
+      "attachmentName": "TOP-eye-close-up"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-eye-close-up2",
+      "attachmentName": "TOP-eye-close-up"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-brow-R",
+      "attachmentName": "TOP-brow-R"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-brow-R3",
+      "attachmentName": "TOP-brow-R"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-hair-net",
+      "attachmentName": "phase-outfit-solo/TOP-hair-net"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-hair-netcap",
+      "attachmentName": "phase-outfit-solo/TOP-hair-netcap"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-hair-baseB",
+      "attachmentName": "TOP-hair-baseB"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-hair-baseF",
+      "attachmentName": "TOP-hair-baseF"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "TOP-emot-angry",
+      "attachmentName": "TOP-emot-angry"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "TOP-shoeL",
+      "attachmentName": "TOP-shoeL"
+    }
+  ]
+}
