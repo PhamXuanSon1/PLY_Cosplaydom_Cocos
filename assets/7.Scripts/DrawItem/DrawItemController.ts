@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Enum, CCString, CCBoolean, CCFloat, EventHandler, Graphics, Color, UITransform, ParticleSystem2D } from 'cc';
+import { _decorator, Component, Node, Enum, CCString, CCBoolean, CCFloat, CCInteger, EventHandler, Graphics, Color, UITransform, ParticleSystem2D, Sprite, SpriteFrame, UIOpacity, tween, Tween } from 'cc';
 import { EDITOR } from 'cc/env';
 import { FxType, Ply_SoundManager } from '../ScriptTemplate/Ply_SoundManager';
 
@@ -10,6 +10,7 @@ export enum DrawItemType {
     DipAndDraw = 2,
     SnapToTarget = 3,
     DragAwayToFade = 4,
+    TapToReveal = 5,
 }
 Enum(DrawItemType);
 
@@ -21,7 +22,7 @@ export class DrawItemController extends Component {
         type: Enum(DrawItemType),
         group: { name: '1. Basic Info', id: 'basicInfo' },
         displayName: 'Item Type',
-        tooltip: "ClickOnly: Chỉ cần click 1 cái.\nDirectDraw: Cầm lên vẽ trực tiếp.\nDipAndDraw: Phải chấm vào phấn trước rồi mới vẽ được.\nSnapToTarget: Kéo thả vào 1 vị trí cố định.\nDragAwayToFade: Kéo ra xa vị trí ban đầu 1f thì mờ đi và biến mất."
+        tooltip: "ClickOnly: Chỉ cần click 1 cái.\nDirectDraw: Cầm lên vẽ trực tiếp.\nDipAndDraw: Phải chấm vào phấn trước rồi mới vẽ được.\nSnapToTarget: Kéo thả vào 1 vị trí cố định.\nDragAwayToFade: Kéo ra xa vị trí ban đầu 1f thì mờ đi và biến mất.\nTapToReveal: Tap nhiều lần, mỗi lần ảnh mới (Reveal Frame) hiện rõ thêm 1 nấc, đủ số lần thì hoàn thành."
     })
     public itemType: DrawItemType = DrawItemType.ClickOnly;
 
@@ -323,6 +324,70 @@ export class DrawItemController extends Component {
     })
     public autoCompleteThreshold: number = 0.7;
 
+    // ===== 6. Tap To Reveal (chỉ dùng khi Item Type = TapToReveal) =====
+
+    @property({
+        type: Sprite,
+        group: { name: '6. Tap To Reveal', id: 'tapToReveal' },
+        displayName: 'Reveal Sprite',
+        tooltip: "Sprite đang hiển thị sẽ được thay ảnh (VD: Image nose-wax-3 trên mũi). Để trống = Sprite trên node này.",
+        visible(this: any) { return this.itemType === DrawItemType.TapToReveal; }
+    })
+    public revealSprite: Sprite | null = null;
+
+    @property({
+        type: SpriteFrame,
+        group: { name: '6. Tap To Reveal', id: 'tapToReveal' },
+        displayName: 'Reveal Frame',
+        tooltip: "Ảnh mới hiện dần khi tap (VD: TOP-nose-wax).",
+        visible(this: any) { return this.itemType === DrawItemType.TapToReveal; }
+    })
+    public revealFrame: SpriteFrame | null = null;
+
+    @property({
+        type: CCInteger,
+        min: 1,
+        group: { name: '6. Tap To Reveal', id: 'tapToReveal' },
+        displayName: 'Taps To Full',
+        tooltip: "Số lần tap để ảnh mới đạt alpha tối đa (và item hoàn thành).",
+        visible(this: any) { return this.itemType === DrawItemType.TapToReveal; }
+    })
+    public tapsToFull: number = 3;
+
+    @property({
+        group: { name: '6. Tap To Reveal', id: 'tapToReveal' },
+        displayName: 'Cross Fade',
+        tooltip: "BẬT: ảnh mới đè lên & ảnh cũ mờ dần.\nTẮT: đổi frame ngay ở tap 1 rồi tăng alpha từ 0.",
+        visible(this: any) { return this.itemType === DrawItemType.TapToReveal; }
+    })
+    public tapCrossFade: boolean = true;
+
+    @property({
+        type: CCFloat,
+        min: 0,
+        group: { name: '6. Tap To Reveal', id: 'tapToReveal' },
+        displayName: 'Fade Duration',
+        tooltip: "Thời gian tween alpha mỗi lần tap (giây).",
+        visible(this: any) { return this.itemType === DrawItemType.TapToReveal; }
+    })
+    public tapFadeDuration: number = 0.2;
+
+    @property({
+        type: [EventHandler],
+        group: { name: '6. Tap To Reveal', id: 'tapToReveal' },
+        displayName: 'On Tap Event',
+        tooltip: "Chạy mỗi lần tap hợp lệ (trước khi đủ số lần). Khi đủ số lần sẽ chạy On Complete Event.",
+        visible(this: any) { return this.itemType === DrawItemType.TapToReveal; }
+    })
+    public OnTapEvent: EventHandler[] = [];
+
+    private _tapCount: number = 0;
+    private _tapBaseOpacity: UIOpacity | null = null;
+    private _tapRevealNode: Node | null = null;
+    private _tapRevealOpacity: UIOpacity | null = null;
+
+    public get tapCount(): number { return this._tapCount; }
+
     private _isCompleted: boolean = false;
 
     public get isCompleted(): boolean {
@@ -555,6 +620,94 @@ export class DrawItemController extends Component {
 
     public emitCompleteEvent(): void {
         EventHandler.emitEvents(this.OnCompleteEvent);
+    }
+
+    // ===== TapToReveal =====
+
+    private getRevealSprite(): Sprite | null {
+        return this.revealSprite || this.getComponent(Sprite);
+    }
+
+    /**
+     * Tăng 1 nấc tap: ảnh mới rõ thêm, ảnh cũ mờ bớt (nếu Cross Fade).
+     * KHÔNG tự đánh dấu hoàn thành (DrawInputManager lo phần progress / map completion).
+     * @returns true nếu lần tap này vừa đạt đủ Taps To Full.
+     */
+    public applyTap(): boolean {
+        if (this.isCompleted || !this.revealFrame) return false;
+        const sprite = this.getRevealSprite();
+        if (!sprite) return false;
+
+        const total = Math.max(1, this.tapsToFull);
+        if (this._tapCount === 0) this.setupReveal(sprite);
+        this._tapCount = Math.min(this._tapCount + 1, total);
+        const t = this._tapCount / total;
+
+        this.fadeOpacity(this._tapRevealOpacity, 255 * t);
+        if (this.tapCrossFade) this.fadeOpacity(this._tapBaseOpacity, 255 * (1 - t));
+
+        const isFull = this._tapCount >= total;
+        if (!isFull) {
+            EventHandler.emitEvents(this.OnTapEvent);
+        } else {
+            // Chốt trạng thái cuối sau khi tween xong: Sprite gốc mang luôn frame mới, bỏ node phụ
+            this.scheduleOnce(() => this.finishReveal(sprite), this.tapFadeDuration);
+        }
+        return isFull;
+    }
+
+    private setupReveal(sprite: Sprite): void {
+        const base = sprite.node;
+        this._tapBaseOpacity = base.getComponent(UIOpacity) || base.addComponent(UIOpacity);
+
+        if (!this.tapCrossFade) {
+            sprite.spriteFrame = this.revealFrame;
+            this._tapBaseOpacity.opacity = 0;
+            this._tapRevealOpacity = this._tapBaseOpacity;
+            return;
+        }
+
+        // Ảnh mới: anh em ngay sau node gốc (vẽ đè lên), cùng transform.
+        // Không làm con của node gốc vì UIOpacity của cha sẽ làm mờ luôn con.
+        const node = new Node(base.name + '_Reveal');
+        node.layer = base.layer;
+        const ui = node.addComponent(UITransform);
+        const baseUi = base.getComponent(UITransform);
+        if (baseUi) ui.setAnchorPoint(baseUi.anchorPoint);
+        const s = node.addComponent(Sprite);
+        s.sizeMode = sprite.sizeMode;
+        s.trim = sprite.trim;
+        s.color = sprite.color;
+        s.spriteFrame = this.revealFrame;
+        if (sprite.sizeMode === Sprite.SizeMode.CUSTOM && baseUi) ui.setContentSize(baseUi.contentSize);
+
+        base.parent!.insertChild(node, base.getSiblingIndex() + 1);
+        node.setPosition(base.position);
+        node.setRotation(base.rotation);
+        node.setScale(base.scale);
+
+        this._tapRevealNode = node;
+        this._tapRevealOpacity = node.addComponent(UIOpacity);
+        this._tapRevealOpacity.opacity = 0;
+    }
+
+    private finishReveal(sprite: Sprite): void {
+        if (!this.tapCrossFade || !this._tapRevealNode) return;
+        sprite.spriteFrame = this.revealFrame;
+        if (this._tapBaseOpacity) {
+            Tween.stopAllByTarget(this._tapBaseOpacity);
+            this._tapBaseOpacity.opacity = 255;
+        }
+        if (this._tapRevealNode.isValid) this._tapRevealNode.destroy();
+        this._tapRevealNode = null;
+        this._tapRevealOpacity = null;
+    }
+
+    private fadeOpacity(op: UIOpacity | null, value: number): void {
+        if (!op) return;
+        Tween.stopAllByTarget(op);
+        if (this.tapFadeDuration <= 0) { op.opacity = value; return; }
+        tween(op).to(this.tapFadeDuration, { opacity: value }).start();
     }
 }
 

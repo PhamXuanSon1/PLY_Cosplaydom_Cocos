@@ -503,6 +503,12 @@ export class DrawInputManager extends Component {
                     continue;
                 }
 
+                // Box2D có thể giữ shape cũ (VD node xoay -90° lúc spawn nhưng body chưa xoay theo):
+                // kiểm tra lại bằng transform thật của node, sai thì bỏ (tránh bấm brush lại trúng conclear).
+                if (colNode.getComponent(UITransform) && !this.isPointInCollider(colliders2D[i], touchWorldVec3)) {
+                    continue;
+                }
+
                 const comp = findComponentInHierarchy(colNode) || colliders2D[i].getComponent(type);
                 if (comp && results.indexOf(comp) === -1) {
                     results.push(comp);
@@ -523,8 +529,12 @@ export class DrawInputManager extends Component {
                 }
 
                 let hit = false;
-                const colliders = comp.node.getComponentsInChildren(Collider2D);
-                if (colliders && colliders.length > 0) {
+                const allColliders = comp.node.getComponentsInChildren(Collider2D);
+                if (allColliders && allColliders.length > 0) {
+                    // Chỉ xét collider THUỘC VỀ item này (giống nhánh PhysicsSystem2D ở trên).
+                    // Bỏ qua collider của item con lồng bên trong (VD nose-wax-3 nằm trong nose-wax),
+                    // nếu không: tắt collider của item cha rồi mà chạm vào item con vẫn trúng item cha.
+                    const colliders = allColliders.filter(col => findComponentInHierarchy(col.node) === comp);
                     for (const col of colliders) {
                         if (this.isPointInCollider(col, touchWorldVec3)) {
                             hit = true;
@@ -599,32 +609,22 @@ export class DrawInputManager extends Component {
                 if (Ply_SoundManager.Ins != null) Ply_SoundManager.Ins.playFx(FxType.Click);
 
                 if (!controller.isCompleted) {
-                    controller.isCompleted = true;
-
-                    const progressMgr = (globalThis as any).ProgressTrackingManager?.Instance || (window as any).ProgressTrackingManager?.Instance;
-                    if (progressMgr && typeof progressMgr.AddProgress === 'function') {
-                        progressMgr.AddProgress();
-                    }
-
-                    let mapChanged = false;
-                    const drawItemMgr = DrawItemManager.Instance || (globalThis as any).DrawItemManager?.Instance || (window as any).DrawItemManager?.Instance;
-                    if (drawItemMgr && typeof drawItemMgr.NotifyDrawItemCompleted === 'function') {
-                        drawItemMgr.NotifyDrawItemCompleted(controller.node);
-                    }
-                    if (drawItemMgr && typeof drawItemMgr.CheckMapCompletion === 'function') {
-                        mapChanged = drawItemMgr.CheckMapCompletion();
-                    }
-
-                    if (handHintMgr) {
-                        if (mapChanged && typeof handHintMgr.ShowHintWithDelay === 'function') {
-                            handHintMgr.ShowHintWithDelay();
-                        } else if (typeof handHintMgr.CheckAndAdvanceHint === 'function') {
-                            handHintMgr.CheckAndAdvanceHint();
-                        }
-                    }
+                    this.markInstantItemCompleted(controller, handHintMgr);
                 }
 
                 controller.emitCompleteEvent();
+                return;
+            }
+
+            if (controller.itemType === DrawItemType.TapToReveal) {
+                // Đã tap đủ: bỏ qua để chạm xuyên xuống item phía dưới
+                if (controller.isCompleted) continue;
+
+                if (Ply_SoundManager.Ins != null) Ply_SoundManager.Ins.playFx(FxType.Click);
+                if (controller.applyTap()) {
+                    this.markInstantItemCompleted(controller, handHintMgr);
+                    controller.emitCompleteEvent();
+                }
                 return;
             }
 
@@ -637,7 +637,13 @@ export class DrawInputManager extends Component {
 
                 const touchWorldPos = this.getTouchWorldPos(event);
 
-                if (this.currentDrawItemController.itemType === DrawItemType.DirectDraw || this.currentDrawItemController.itemType === DrawItemType.DipAndDraw) {
+                const progressMgr = DrawItemManager.Instance || (globalThis as any).DrawItemManager?.Instance || (window as any).DrawItemManager?.Instance;
+                const isDrawItem = this.currentDrawItemController.itemType === DrawItemType.DirectDraw || this.currentDrawItemController.itemType === DrawItemType.DipAndDraw;
+                // Target chỉ cần 1 lần vẽ (VD nose-wax-3, conclear): không hiện vòng tiến độ vì chạm là xong
+                const needsProgressUI = isDrawItem && (!progressMgr || typeof progressMgr.ItemNeedsProgressUI !== 'function' || progressMgr.ItemNeedsProgressUI(this.currentDrawItemController));
+                if (isDrawItem && !needsProgressUI && this.progressContainer) this.progressContainer.active = false;
+
+                if (needsProgressUI) {
                     if (this.progressContainer) {
                         this.progressContainer.active = true;
                         const drawItemMgr = DrawItemManager.Instance || (globalThis as any).DrawItemManager?.Instance || (window as any).DrawItemManager?.Instance;
@@ -1319,6 +1325,37 @@ export class DrawInputManager extends Component {
         if (graphic.enableScaleOnDrag) {
             const target = this.getRestoreLocalScale(node, graphic);
             if (target) tween(node).to(graphic.dragScaleDuration, { scale: target }).start();
+        }
+    }
+
+    /**
+     * Đánh dấu hoàn thành cho item không cần kéo (ClickOnly, TapToReveal):
+     * cộng progress, báo DrawItemManager, kiểm tra xong map, cập nhật hand hint.
+     * Không gọi emitCompleteEvent (caller tự gọi).
+     */
+    private markInstantItemCompleted(controller: DrawItemController, handHintMgr: any): void {
+        controller.isCompleted = true;
+
+        const progressMgr = (globalThis as any).ProgressTrackingManager?.Instance || (window as any).ProgressTrackingManager?.Instance;
+        if (progressMgr && typeof progressMgr.AddProgress === 'function') {
+            progressMgr.AddProgress();
+        }
+
+        let mapChanged = false;
+        const drawItemMgr = DrawItemManager.Instance || (globalThis as any).DrawItemManager?.Instance || (window as any).DrawItemManager?.Instance;
+        if (drawItemMgr && typeof drawItemMgr.NotifyDrawItemCompleted === 'function') {
+            drawItemMgr.NotifyDrawItemCompleted(controller.node);
+        }
+        if (drawItemMgr && typeof drawItemMgr.CheckMapCompletion === 'function') {
+            mapChanged = drawItemMgr.CheckMapCompletion();
+        }
+
+        if (handHintMgr) {
+            if (mapChanged && typeof handHintMgr.ShowHintWithDelay === 'function') {
+                handHintMgr.ShowHintWithDelay();
+            } else if (typeof handHintMgr.CheckAndAdvanceHint === 'function') {
+                handHintMgr.CheckAndAdvanceHint();
+            }
         }
     }
 

@@ -241,10 +241,11 @@ export class DrawItemManager extends Component {
         if (isAllCompleted) {
             for (const item of currentConfig.itemsInMap) {
                 if (item != null) {
-                    // Chỉ kiểm tra isCompleted với ClickOnly, SnapToTarget, DragAwayToFade
+                    // Chỉ kiểm tra isCompleted với ClickOnly, SnapToTarget, DragAwayToFade, TapToReveal
                     if (item.itemType === DrawItemType.ClickOnly ||
                         item.itemType === DrawItemType.SnapToTarget ||
-                        item.itemType === DrawItemType.DragAwayToFade) {
+                        item.itemType === DrawItemType.DragAwayToFade ||
+                        item.itemType === DrawItemType.TapToReveal) {
                         if (!item.isCompleted) {
                             isAllCompleted = false;
                             break;
@@ -524,6 +525,25 @@ export class DrawItemManager extends Component {
             if (pending) return this.GetMakeupProgressInCurrentMap(id);
         }
         return -1;
+    }
+
+    /**
+     * Vòng tiến độ có ý nghĩa với item này không.
+     * Chỉ có ý nghĩa khi phải vẽ nhiều hơn 1 lần mới xong: có target Continuous Mode,
+     * hoặc tổng Required Draw Times của các target cùng Makeup ID (map hiện tại) > 1.
+     * 1 target cần 1 lần vẽ -> chạm là xong, vòng tròn chỉ chớp 0% rồi tắt -> không hiện.
+     */
+    public ItemNeedsProgressUI(item: DrawItemController): boolean {
+        if (!item || this.currentMapIndex >= this.mapConfigs.length) return false;
+        const ids = [item.makeupID].concat(item.extraMakeupIDs || []).filter(id => !!id);
+        let totalDraws = 0;
+        for (const t of this.mapConfigs[this.currentMapIndex].targetsInMap) {
+            if (t == null || !t.node || !t.node.activeInHierarchy || ids.indexOf(t.requiredMakeupID) === -1) continue;
+            if (t.continuousMode) return true;
+            totalDraws += Math.max(1, t.requiredDrawTimes);
+            if (totalDraws > 1) return true;
+        }
+        return false;
     }
 
     public GetHeartSpawnPosForCurrentMap(): Node | null {

@@ -327,7 +327,8 @@ export class HandHintManager extends Component {
             let isUncompleted = false;
             if (item.itemType === DrawItemType.ClickOnly ||
                 item.itemType === DrawItemType.SnapToTarget ||
-                item.itemType === DrawItemType.DragAwayToFade) {
+                item.itemType === DrawItemType.DragAwayToFade ||
+                item.itemType === DrawItemType.TapToReveal) {
                 if (!item.isCompleted) {
                     isUncompleted = true;
                 }
@@ -384,7 +385,7 @@ export class HandHintManager extends Component {
 
         const startPos = nextItem.node.worldPosition.clone();
 
-        if (nextItem.itemType === DrawItemType.ClickOnly) {
+        if (nextItem.itemType === DrawItemType.ClickOnly || nextItem.itemType === DrawItemType.TapToReveal) {
             this.handIcon.setWorldPosition(startPos);
             // Chạy clip (đã set Loop) sau 0.1s
             this.scheduleOnce(this.playClickAnim, 0.1);
@@ -585,8 +586,8 @@ export class HandHintManager extends Component {
             g.fill();
             g.stroke();
 
-            if (item.itemType === DrawItemType.ClickOnly) {
-                // Click only: vòng tròn tỏa ra
+            if (item.itemType === DrawItemType.ClickOnly || item.itemType === DrawItemType.TapToReveal) {
+                // Click only / Tap to reveal: vòng tròn tỏa ra
                 g.strokeColor = new Color(0, 255, 120, 240);
                 g.lineWidth = 2;
                 g.circle(startLocal.x, startLocal.y, 18);

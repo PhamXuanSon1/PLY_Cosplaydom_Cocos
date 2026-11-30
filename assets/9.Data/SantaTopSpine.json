@@ -32,7 +32,7 @@
       "attachmentName": "TOP-armbaseR"
     },
     {
-      "isEnabled": false,
+      "isEnabled": true,
       "slotName": "TOP-scarf2",
       "attachmentName": "TOP-scarf"
     },
@@ -192,12 +192,12 @@
       "attachmentName": "TOP-sweaterbase"
     },
     {
-      "isEnabled": false,
+      "isEnabled": true,
       "slotName": "TOP-scarfx",
       "attachmentName": "TOP-scarfx"
     },
     {
-      "isEnabled": false,
+      "isEnabled": true,
       "slotName": "TOP-scarf",
       "attachmentName": "TOP-scarf"
     },
@@ -212,12 +212,12 @@
       "attachmentName": "phase-draw/TOP-mouth-1"
     },
     {
-      "isEnabled": true,
+      "isEnabled": false,
       "slotName": "TOP-eye-close-down",
       "attachmentName": "TOP-eye-close-down"
     },
     {
-      "isEnabled": true,
+      "isEnabled": false,
       "slotName": "TOP-eye-close-down2",
       "attachmentName": "TOP-eye-close-down"
     },
