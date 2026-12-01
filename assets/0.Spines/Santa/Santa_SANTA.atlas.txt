@@ -1,7 +1,7 @@
 Santa.png
 size:2033,972
 filter:Linear,Linear
-pma:true
+pma:false
 scale:0.5
 BOT-Face
 bounds:2,5,268,340
@@ -125,7 +125,7 @@ rotate:90
 Santa_2.png
 size:385,839
 filter:Linear,Linear
-pma:true
+pma:false
 scale:0.5
 bag/bag-2-a
 bounds:2,2,371,445
@@ -149,7 +149,7 @@ rotate:90
 Santa_3.png
 size:2031,1851
 filter:Linear,Linear
-pma:true
+pma:false
 scale:0.5
 phase-Santa/SANTA-arm
 bounds:497,51,466,630
@@ -220,7 +220,7 @@ rotate:90
 Santa_4.png
 size:1627,1389
 filter:Linear,Linear
-pma:true
+pma:false
 scale:0.5
 phase-Santa/SANTA-body
 bounds:2,511,764,876
@@ -235,7 +235,7 @@ rotate:90
 Santa_5.png
 size:1079,265
 filter:Linear,Linear
-pma:true
+pma:false
 scale:0.5
 phase-draw/TOP-Draw-nepnhan
 bounds:2,2,261,338
@@ -262,7 +262,7 @@ rotate:90
 Santa_6.png
 size:1411,411
 filter:Linear,Linear
-pma:true
+pma:false
 scale:0.5
 phase-outfit-solo/BOT-pantshortC
 bounds:559,12,305,186

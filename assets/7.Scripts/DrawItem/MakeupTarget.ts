@@ -133,6 +133,13 @@ export class MakeupTarget extends Component {
     })
     public OnAppliedEvent: EventHandler[] = [];
 
+    @property({
+        group: { name: '3. Turn Off Settings', id: 'turnOffSettings' },
+        displayName: 'Play Reward On Apply',
+        tooltip: 'BẬT (mặc định): áp xong thì phát tiếng Happy + anim vui + Heart.\nTẮT: chỉ bật/tắt slot, không thưởng gì. Dùng cho target phụ được gọi từ On Complete Event của item (VD râu/tóc map 2), để Heart Reward Groups lo phần thưởng khi đủ cả nhóm.'
+    })
+    public playRewardOnApply: boolean = true;
+
     // ==========================================
     // 4. Status
     // ==========================================
@@ -385,7 +392,7 @@ export class MakeupTarget extends Component {
                         isIdCompleteInMap = drawItemMgr.IsMakeupIDCompletedInCurrentMap(this.requiredMakeupID);
                     }
 
-                    if (isIdCompleteInMap) {
+                    if (isIdCompleteInMap && this.playRewardOnApply) {
                         if (Ply_SoundManager.Ins != null) {
                             Ply_SoundManager.Ins.playFx(FxType.Happy);
                         }
