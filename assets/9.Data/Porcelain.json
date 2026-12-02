@@ -2,674 +2,509 @@
   "skeletonDataFileName": "Porcelain",
   "slotAttachmentPairs": [
     {
-      "isEnabled": false,
-      "slotName": "frame impact",
-      "attachmentName": "frame impact"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "frame impact2",
-      "attachmentName": "frame impact"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "water fx",
-      "attachmentName": "water fx"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_hairB",
-      "attachmentName": "cos_hairB"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_dye_Backhair",
-      "attachmentName": "cos_dye_Backhair"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_tail_game_B",
-      "attachmentName": "tail end game B"
-    },
-    {
       "isEnabled": true,
-      "slotName": "base_arm_L",
-      "attachmentName": "base_arm_L"
+      "slotName": "shadow",
+      "attachmentName": "shadow/shadow"
     },
     {
-      "isEnabled": true,
-      "slotName": "base_arm_R",
-      "attachmentName": "base_arm_L"
+      "isEnabled": false,
+      "slotName": "cos_scarf_b_L",
+      "attachmentName": "cos/cos_scarf_b"
     },
     {
-      "isEnabled": true,
-      "slotName": "base_forearm_L",
-      "attachmentName": "base_forearm_L"
+      "isEnabled": false,
+      "slotName": "cos_scarf_b_R",
+      "attachmentName": "cos/cos_scarf_b"
     },
     {
-      "isEnabled": true,
-      "slotName": "base_forearm_R",
-      "attachmentName": "base_forearm_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_hand_L",
-      "attachmentName": "base_hand_L"
+      "isEnabled": false,
+      "slotName": "cos_hair_b",
+      "attachmentName": "cos/cos_hair_b"
     },
     {
       "isEnabled": true,
       "slotName": "base_hand_R",
-      "attachmentName": "base_hand_L"
+      "attachmentName": "setbase/base_hand_L"
     },
     {
       "isEnabled": true,
-      "slotName": "base_leg_L",
-      "attachmentName": "base_leg_L"
+      "slotName": "base_hand_L",
+      "attachmentName": "setbase/base_hand_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "hands_scars_L",
+      "attachmentName": "makeup/hands_scars"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "hands_scars_R",
+      "attachmentName": "makeup/hands_scars"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "hands_scars_conclear_L",
+      "attachmentName": "makeup/hands_scars_conclear"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "hands_scars_conclear_R",
+      "attachmentName": "makeup/hands_scars_conclear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "arm_freckles_L",
+      "attachmentName": "makeup/arm_freckles"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_arm_R",
+      "attachmentName": "setbase/base_arm_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_arm_L",
+      "attachmentName": "setbase/base_arm_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_forearm_L",
+      "attachmentName": "setbase/base_forearm_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_forearm_R",
+      "attachmentName": "setbase/base_forearm_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "arm_freckles_R",
+      "attachmentName": "makeup/arm_freckles"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "cos_sleeves_f_L",
+      "attachmentName": "cos/cos_sleeves_f"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "cos_sleeves_f_R",
+      "attachmentName": "cos/cos_sleeves_f"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "scarf_02_b",
+      "attachmentName": "cos/scarf_02_b"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "hair_01_b",
+      "attachmentName": "base/hair_01_b"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "hair_dirt_B",
+      "attachmentName": "makeup/hair_dirt_B"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "water_hair_behind_2",
+      "attachmentName": "makeup/water_hair_behind_2"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "backeye",
+      "attachmentName": "head/backeye"
     },
     {
       "isEnabled": true,
       "slotName": "base_leg_R",
-      "attachmentName": "base_leg_L"
+      "attachmentName": "setbase/base_leg_R"
     },
     {
       "isEnabled": true,
-      "slotName": "base_body",
-      "attachmentName": "body"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_torso_armor_B",
-      "attachmentName": "cos_torso_armor_B"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_down body",
-      "attachmentName": "cos_down_body"
+      "slotName": "base_leg_L",
+      "attachmentName": "setbase/base_leg_L"
     },
     {
       "isEnabled": true,
-      "slotName": "base_short",
-      "attachmentName": "body"
+      "slotName": "leg_freckles_L",
+      "attachmentName": "makeup/leg_freckles"
     },
     {
       "isEnabled": true,
-      "slotName": "base_underwear",
-      "attachmentName": "base_underwear"
+      "slotName": "leg_freckles_R",
+      "attachmentName": "makeup/leg_freckles"
     },
     {
       "isEnabled": true,
-      "slotName": "base_Shirt",
-      "attachmentName": "base_Shirt"
+      "slotName": "base_body2",
+      "attachmentName": "setbase/base_body"
     },
     {
       "isEnabled": true,
-      "slotName": "base_Overalls",
-      "attachmentName": "base_Overalls"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_Boots_L",
-      "attachmentName": "base_Boots_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_Boots_R",
-      "attachmentName": "base_Boots_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_Gloves_L",
-      "attachmentName": "base_Gloves_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_Gloves_R",
-      "attachmentName": "base_Gloves_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_down_body_tatoo",
-      "attachmentName": "cos_down_body_tatoo"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_Arm_fins_L",
-      "attachmentName": "cos_Arm_fins_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_Arm_fins_R",
-      "attachmentName": "cos_Arm_fins_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_upper_body",
-      "attachmentName": "cos_upper_body"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_upper_body_scale_L",
-      "attachmentName": "cos_upper_body_scale"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_upper_body_scale_R",
-      "attachmentName": "cos_upper_body_scale"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_Necklace",
-      "attachmentName": "cos_Necklace"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_tail_game_F",
-      "attachmentName": "tail end game F"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_shoulder_armor_stringB",
-      "attachmentName": "cos_shoulder_armor_stringB"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_shoulder_armor",
-      "attachmentName": "cos_shoulder_armor"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_shoulder_armor_string",
-      "attachmentName": "cos_shoulder_armor_string"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_Belt",
-      "attachmentName": "cos_Belt"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_torso_armor",
-      "attachmentName": "cos_torso_armor"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_torso_armor_string",
-      "attachmentName": "cos_torso_armor_string"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_forearm_L",
-      "attachmentName": "cos_forearm_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_forearm_R",
-      "attachmentName": "cos_forearm_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_hand_R",
-      "attachmentName": "cos_forearm_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_forearm_scale_L",
-      "attachmentName": "cos_forearm_scale_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_forearm_scale_R",
-      "attachmentName": "cos_forearm_scale_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_Arm_brace",
-      "attachmentName": "cos_Arm_brace"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_eye_B",
-      "attachmentName": "base_eyeB"
+      "slotName": "base_bodysuit",
+      "attachmentName": "base_body"
     },
     {
       "isEnabled": true,
       "slotName": "base_ear_L",
-      "attachmentName": "base_ear_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_purpil_L",
-      "attachmentName": "base_purpil_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_purpil_L",
-      "attachmentName": "cos_purpil_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_purpil_R",
-      "attachmentName": "base_purpil_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_purpil_R",
-      "attachmentName": "cos_purpil_L"
+      "attachmentName": "head/base_ear"
     },
     {
       "isEnabled": true,
       "slotName": "base_ear_R",
-      "attachmentName": "base_ear_L"
+      "attachmentName": "head/base_ear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_Pupil_L",
+      "attachmentName": "head/base_pupil"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_Fishears_L",
-      "attachmentName": "cos/cos_Fishears_L"
+      "slotName": "cos_Pupil_L",
+      "attachmentName": "head/cos_pupil"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_Pupil_R",
+      "attachmentName": "head/base_pupil"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_Fishears_R",
-      "attachmentName": "cos/cos_Fishears_L"
+      "slotName": "cos_pupil",
+      "attachmentName": "head/cos_pupil"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "eye shine L",
+      "attachmentName": "head/eye shine"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "eye shine R",
+      "attachmentName": "head/eye shine"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "legs_scars_L",
+      "attachmentName": "makeup/legs_scars"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "legs_scars_conclear_L",
+      "attachmentName": "makeup/legs_scars _conclear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "legs_scars_R",
+      "attachmentName": "makeup/legs_scars"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "legs_scars_conclear_R",
+      "attachmentName": "makeup/legs_scars _conclear"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_shoes_L",
+      "attachmentName": "base/base_shoes_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_shoes_R",
+      "attachmentName": "base/base_shoes_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_pants",
+      "attachmentName": "base/base_pants"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_shirt_arm_L",
+      "attachmentName": "base/base_shirt_arm_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_shirt_arm_R",
+      "attachmentName": "base/base_shirt_arm_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_shirt",
+      "attachmentName": "base/base_shirt"
     },
     {
       "isEnabled": true,
       "slotName": "base_head",
-      "attachmentName": "base_head"
+      "attachmentName": "head/cos_head"
     },
     {
       "isEnabled": false,
-      "slotName": "makeup_head_nangmui",
-      "attachmentName": "makeup_nangmui"
+      "slotName": "makeup_eyeshadow_L",
+      "attachmentName": "makeup/eyeshadow_L"
     },
     {
       "isEnabled": false,
-      "slotName": "makeup_head_xoanepnhan",
-      "attachmentName": "makeup/makeup_xoanepnhan"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_head_keomat",
-      "attachmentName": "makeup_head_keomat"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_conclear",
-      "attachmentName": "makeup_conclear"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_conclear_apply_1",
-      "attachmentName": "makeup_conclear_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_conclear_apply_2",
-      "attachmentName": "makeup_conclear_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_conclear_apply_3",
-      "attachmentName": "makeup_conclear_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_conclear_apply_4",
-      "attachmentName": "makeup_conclear_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_conclear_apply_5",
-      "attachmentName": "makeup_conclear_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_conclear_apply_6",
-      "attachmentName": "makeup_conclear_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_Contour",
-      "attachmentName": "makeup_Contour"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_contour_apply_1",
-      "attachmentName": "makeup_contour_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_contour_apply_2",
-      "attachmentName": "makeup_contour_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_contour_apply_3",
-      "attachmentName": "makeup_contour_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_contour_apply_4",
-      "attachmentName": "makeup_contour_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_contour_apply_5",
-      "attachmentName": "makeup_contour_apply"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_face_tatoo",
-      "attachmentName": "makeup_face_tatoo"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_blush",
-      "attachmentName": "makeup_blush"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "makeup_Highlight",
-      "attachmentName": "makeup_Highlight"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_lips",
-      "attachmentName": "base_lip1"
+      "slotName": "makeup_eyeshadow_R",
+      "attachmentName": "makeup/eyeshadow_L"
     },
     {
       "isEnabled": true,
       "slotName": "base_lower_lid_L",
-      "attachmentName": "base_lower_lid_L"
+      "attachmentName": "head/base_lower_lid_L"
     },
     {
       "isEnabled": true,
       "slotName": "base_lower_lid_R",
-      "attachmentName": "base_lower_lid_L"
+      "attachmentName": "head/base_lower_lid_L"
     },
     {
-      "isEnabled": true,
-      "slotName": "base_upper_lid_L",
-      "attachmentName": "base_upper_lid_L"
+      "isEnabled": false,
+      "slotName": "Eyeliner_down_01_L",
+      "attachmentName": "head/Eyeliner_down_01_L"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "Eyeliner_down_01_R",
+      "attachmentName": "head/Eyeliner_down_01_L"
     },
     {
       "isEnabled": true,
       "slotName": "base_upper_lid_R",
-      "attachmentName": "base_upper_lid_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_liner_down_L",
-      "attachmentName": "base_liner_down_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_liner_down_R",
-      "attachmentName": "base_liner_down_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_liner_upper_L",
-      "attachmentName": "base_liner_upper_L"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_liner_upper_R",
-      "attachmentName": "base_liner_upper_L"
+      "attachmentName": "head/base_upper_lid"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_lip",
-      "attachmentName": "cos_lip"
+      "slotName": "cos_upper_lid_R",
+      "attachmentName": "head/cos_upper_lid"
     },
     {
       "isEnabled": true,
-      "slotName": "base_Beard",
-      "attachmentName": "base_Beard"
+      "slotName": "base_upper_lid_L",
+      "attachmentName": "head/base_upper_lid"
     },
     {
       "isEnabled": false,
-      "slotName": "makeup_Beard_shaving_scream",
-      "attachmentName": "makeup_Beard_shaving_scream"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_Mustache",
-      "attachmentName": "base_Mustache"
+      "slotName": "cos_upper_lid_L",
+      "attachmentName": "head/cos_upper_lid"
     },
     {
       "isEnabled": false,
-      "slotName": "makeup_Mustache_shaving_scream",
-      "attachmentName": "makeup_Mustache_shaving_scream"
-    },
-    {
-      "isEnabled": true,
-      "slotName": "base_hairF",
-      "attachmentName": "base_hairF"
+      "slotName": "Eyeliner_top_01_L",
+      "attachmentName": "head/Eyeliner_top_01_L"
     },
     {
       "isEnabled": false,
-      "slotName": "base_eyebrow_L2",
-      "attachmentName": "base_brows_L"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "base_eyebrow_R2",
-      "attachmentName": "base_brows_L"
+      "slotName": "Eyeliner_top_01_R",
+      "attachmentName": "head/Eyeliner_top_01_L"
     },
     {
       "isEnabled": true,
       "slotName": "base_brows_L",
-      "attachmentName": "base_brows_L"
+      "attachmentName": "head/base_brows"
+    },
+    {
+      "isEnabled": false,
+      "slotName": "cos_brows_L",
+      "attachmentName": "head/cos_Eyebrows_L"
     },
     {
       "isEnabled": true,
       "slotName": "base_brows_R",
-      "attachmentName": "base_brows_L"
+      "attachmentName": "head/base_brows"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_Eyebrow_L",
-      "attachmentName": "cos_Eyebrow_L"
+      "slotName": "cos_brows_R",
+      "attachmentName": "head/cos_Eyebrows_L"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "face_dirt",
+      "attachmentName": "makeup/dirt"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "eyebags_L",
+      "attachmentName": "makeup/eyebags"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "eyebags_R",
+      "attachmentName": "makeup/eyebags"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_Eyebrow_R",
-      "attachmentName": "cos_Eyebrow_L"
+      "slotName": "freckles",
+      "attachmentName": "makeup/freckles"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_eyeliner_bot_L",
-      "attachmentName": "cos_eyeliner_bot_L"
+      "slotName": "face_wet",
+      "attachmentName": "makeup/face_wet"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_lip",
+      "attachmentName": "head/Base_mouth_1"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "cos_lip",
+      "attachmentName": "head/lipstick1"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_eyeliner_bot_R",
-      "attachmentName": "cos_eyeliner_bot_L"
+      "slotName": "cleasner_apply1",
+      "attachmentName": "makeup/cleasner_apply"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_eyeliner_top_L",
-      "attachmentName": "cos_eyeliner_top_L"
+      "slotName": "cleasner_apply2",
+      "attachmentName": "makeup/cleasner_apply"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_eyeliner_top_R",
-      "attachmentName": "cos_eyeliner_top_L"
+      "slotName": "cleasner_blend",
+      "attachmentName": "makeup/cleasner_blend"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_hairF4",
-      "attachmentName": "cos_hairF4"
+      "slotName": "foundation_01",
+      "attachmentName": "makeup/foundation_01"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_dye_hairF3",
-      "attachmentName": "cos_dye_hairF3"
+      "slotName": "foundation_02",
+      "attachmentName": "makeup/foundation_02"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_Crown",
-      "attachmentName": "cos_Crown"
+      "slotName": "foundation_03",
+      "attachmentName": "makeup/foundation_02"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_hairF2",
-      "attachmentName": "cos_hairF2"
+      "slotName": "foundation_04",
+      "attachmentName": "makeup/foundation_02"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_dye_hairF2",
-      "attachmentName": "cos_dye_hairF2"
+      "slotName": "foundation_blend",
+      "attachmentName": "makeup/foundation_blend"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_hairF1",
-      "attachmentName": "cos_hairF1"
+      "slotName": "blush",
+      "attachmentName": "makeup/blush"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_dye_hairF1",
-      "attachmentName": "cos_dye_hairF1"
+      "slotName": "highlight",
+      "attachmentName": "makeup/highlight"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "base_Glasses",
+      "attachmentName": "base/base_Glasses"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "hair_01_bangs",
+      "attachmentName": "base/hair_01_bangs"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "hair_01_sidehair_L",
+      "attachmentName": "base/hair_01_sidehair"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "hair_01_sidehair_L2",
+      "attachmentName": "base/hair_01_sidehair"
+    },
+    {
+      "isEnabled": true,
+      "slotName": "hair_dirt_F",
+      "attachmentName": "makeup/hair_dirt_F"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_armL_endgame",
-      "attachmentName": "cos_armL_endgame"
+      "slotName": "water_hair_front_01",
+      "attachmentName": "makeup/water_hair_front_01"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_armR_endgame",
-      "attachmentName": "cos_armR_endgame"
+      "slotName": "shampoo_apply",
+      "attachmentName": "makeup/shampoo_01"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_handR_endgame",
-      "attachmentName": "cos_handR_endgame"
+      "slotName": "shampoo_blend",
+      "attachmentName": "makeup/sampoo_3"
     },
     {
       "isEnabled": false,
-      "slotName": "Trident",
-      "attachmentName": "Trident"
+      "slotName": "cos_Shoes_L",
+      "attachmentName": "cos/cos_Shoes"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_handR_endgame2",
-      "attachmentName": "cos_handR_endgame"
+      "slotName": "cos_Shoes_R",
+      "attachmentName": "cos/cos_Shoes"
     },
     {
       "isEnabled": false,
-      "slotName": "cos_handL_endgame",
-      "attachmentName": "cos_handL_endgame"
+      "slotName": "cos_scarf_01_L",
+      "attachmentName": "cos/cos_scarf_01"
     },
     {
       "isEnabled": false,
-      "slotName": "water fish",
-      "attachmentName": "water fish"
+      "slotName": "cos_scarf_01_R",
+      "attachmentName": "cos/cos_scarf_01"
     },
     {
       "isEnabled": false,
-      "slotName": "water fx F",
-      "attachmentName": "water fx F"
+      "slotName": "cos_dress_01",
+      "attachmentName": "cos/cos_dress_01"
     },
     {
       "isEnabled": false,
-      "slotName": "small fish4",
-      "attachmentName": "small fish"
+      "slotName": "cos_dress_02",
+      "attachmentName": "cos/cos_dress_02"
     },
     {
       "isEnabled": false,
-      "slotName": "small fish16",
-      "attachmentName": "small fish"
+      "slotName": "cos_dress_03",
+      "attachmentName": "cos/cos_dress_03"
     },
     {
       "isEnabled": false,
-      "slotName": "small fish10",
-      "attachmentName": "small fish"
+      "slotName": "cos_dress_03_pearl",
+      "attachmentName": "cos/cos_dress_03_pearl"
     },
     {
       "isEnabled": false,
-      "slotName": "small fish8",
-      "attachmentName": "small fish"
+      "slotName": "cos_dress_03_bow",
+      "attachmentName": "cos/cos_dress_03_bow"
     },
     {
       "isEnabled": false,
-      "slotName": "small fish20",
-      "attachmentName": "small fish"
+      "slotName": "cos_necklace",
+      "attachmentName": "cos/cos_necklace"
     },
     {
       "isEnabled": false,
-      "slotName": "small fish14",
-      "attachmentName": "small fish"
+      "slotName": "headband",
+      "attachmentName": "cos/headband"
     },
     {
       "isEnabled": false,
-      "slotName": "small fish5",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish17",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish11",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish6",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish18",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish12",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish7",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish19",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish13",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish9",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish21",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "small fish15",
-      "attachmentName": "small fish"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "angry_emoji",
-      "attachmentName": "angry_emoji"
-    },
-    {
-      "isEnabled": false,
-      "slotName": "cos_hair_net",
-      "attachmentName": "cos/Hair_net"
+      "slotName": "salon_cape",
+      "attachmentName": "cos/salon_cape"
     }
   ]
 }
