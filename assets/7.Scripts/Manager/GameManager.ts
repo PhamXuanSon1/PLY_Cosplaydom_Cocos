@@ -229,8 +229,9 @@ export class GameManager extends Component {
         this.SetListActive(this.listObjectInIntro, false);
         this.SetListActive(this.listObjectInMap1, false);
         this.SetListActive(this.listObjectInMap2, false);
-        this.SetListActive(this.listObjectInMap3, true);
+        // Tắt Map4 TRƯỚC khi bật Map3: 2 list dùng chung node (nhân vật, BG, bàn...) sẽ không bị tắt nhầm
         this.SetListActive(this.listObjectInMap4, false);
+        this.SetListActive(this.listObjectInMap3, true);
 
         if (DrawItemManager.Instance != null) DrawItemManager.Instance.currentMapIndex = 2;
         if (HandHintManager.Instance != null) HandHintManager.Instance.ShowHintWithDelay();
