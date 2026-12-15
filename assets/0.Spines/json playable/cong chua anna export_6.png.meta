@@ -1,0 +1,134 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "df7bb9fd-fa1a-483c-a57b-64fa4f61daef",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "df7bb9fd-fa1a-483c-a57b-64fa4f61daef@6c48a",
+      "displayName": "cong chua anna export_6",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "df7bb9fd-fa1a-483c-a57b-64fa4f61daef",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9941": {
+      "importer": "sprite-frame",
+      "uuid": "df7bb9fd-fa1a-483c-a57b-64fa4f61daef@f9941",
+      "displayName": "cong chua anna export_6",
+      "id": "f9941",
+      "name": "spriteFrame",
+      "userData": {
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": -0.5,
+        "offsetY": -2.5,
+        "trimX": 2,
+        "trimY": 8,
+        "width": 975,
+        "height": 969,
+        "rawWidth": 980,
+        "rawHeight": 980,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -487.5,
+            -484.5,
+            0,
+            487.5,
+            -484.5,
+            0,
+            -487.5,
+            484.5,
+            0,
+            487.5,
+            484.5,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            2,
+            972,
+            977,
+            972,
+            2,
+            3,
+            977,
+            3
+          ],
+          "nuv": [
+            0.0020408163265306124,
+            0.003061224489795918,
+            0.996938775510204,
+            0.003061224489795918,
+            0.0020408163265306124,
+            0.9918367346938776,
+            0.996938775510204,
+            0.9918367346938776
+          ],
+          "minPos": [
+            -487.5,
+            -484.5,
+            0
+          ],
+          "maxPos": [
+            487.5,
+            484.5,
+            0
+          ]
+        },
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "df7bb9fd-fa1a-483c-a57b-64fa4f61daef@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "df7bb9fd-fa1a-483c-a57b-64fa4f61daef@6c48a"
+  }
+}
