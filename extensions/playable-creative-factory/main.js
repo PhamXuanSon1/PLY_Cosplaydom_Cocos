@@ -579,12 +579,12 @@ exports.methods = {
         q = q || {};
         if (task && task.running) return { ok: false, error: task.kind === 'batch' ? 'Đang build hàng loạt, đợi xong.' : 'Đang chụp thumbnail, đợi xong.' };
         const p = project(q.project);
-        if (job && job.s.status === 'running' && q.mode === 'groups') return { ok: false, error: 'Job AI đang chạy (có thể đang sửa file): đợi xong rồi build theo nhóm.' };
         const o = { from: cleanPath(q.from), ids: q.ids, channels: q.channels, out: cleanPath(q.out), pattern: q.pattern, mode: q.mode, cocosPath: cocosExe() };
         const ck = batch.check(p, o);
         if (!ck.ok) return { ok: false, error: ck.errors.map((e) => e.msg).join(' · ') };
+        if (job && job.s.status === 'running' && ck.mode !== 'single') return { ok: false, error: 'Job AI đang chạy (có thể đang sửa file): đợi xong rồi build.' };
         const nCh = q.channels && q.channels.length ? ck.channels.filter((c) => q.channels.includes(c)).length : ck.channels.length;
-        task = { kind: 'batch', mode: o.mode === 'groups' ? 'groups' : 'single', phase: '', running: true, total: ck.ids.length * nCh, done: 0, ok: 0, logs: [], error: '', out: ck.out, startedAt: Date.now() };
+        task = { kind: 'batch', mode: ck.mode, phase: '', running: true, total: ck.ids.length * nCh, done: 0, ok: 0, logs: [], error: '', out: ck.out, startedAt: Date.now() };
         const t = task;
         (async () => {
             try {
@@ -596,7 +596,8 @@ exports.methods = {
                     shouldStop: () => t.stop,
                 }));
                 t.ok = r.written;
-                if (!r.ok) t.error = r.failed.length + ' file lỗi (xem pcf-batch.json)';
+                if (r.open) t.out = r.open;
+                if (!r.ok) t.error = r.failed.length + ' file lỗi: ' + r.failed.slice(0, 3).map((x) => x.channel + ' ' + x.id + ' (' + x.error + ')').join(', ');
             } catch (e) { t.error = String(e && e.message || e); }
             t.running = false;
             t.endedAt = Date.now();

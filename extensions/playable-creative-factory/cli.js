@@ -49,7 +49,7 @@ async function main() {
     }
     if (flag('--batch-build')) {
         const batch = require('./core/batch');
-        const o = { from: get('--from', ''), out: get('--out', ''), ids: get('--ids') ? list(get('--ids')) : undefined, channels: get('--channels') ? list(get('--channels')) : undefined };
+        const o = { from: get('--from', ''), out: get('--out', ''), ids: get('--ids') ? list(get('--ids')) : undefined, channels: get('--channels') ? list(get('--channels')) : undefined, cocosPath: cocos };
         const ck = batch.check(project, o);
         console.log('Bản gốc: ' + (ck.from || '—') + (ck.builtAt ? ' (' + new Date(ck.builtAt).toLocaleString() + ')' : '') + ' · mạng: ' + (ck.channels.join(', ') || '—'));
         console.log('Creative: ' + (ck.ids.join(', ') || '—') + (ck.skipped.length ? ' · bỏ qua ' + ck.skipped.map((s) => s.id + ' (' + s.reason + ')').join(', ') : ''));

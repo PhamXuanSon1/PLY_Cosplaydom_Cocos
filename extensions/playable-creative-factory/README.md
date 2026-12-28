@@ -35,7 +35,7 @@ Game chưa có `creatives/contract.json` thì job đầu tiên tự thêm bướ
 ## Creative Board
 
 - Lưới thumbnail (ảnh chụp game thật với từng creative), cỡ ảnh S / M / L, **phân trang** 12 / 24 / 48 / 96 mỗi trang.
-- Tab trạng thái có đếm số: Tất cả, Chờ duyệt, Đã duyệt, Bị loại, Lỗi, Đã ẩn (chỉ hiện khi có creative đã xoá khỏi board). Tìm theo id / tên / tag, lọc theo job, sắp theo mới nhất / cũ nhất / điểm AI / tên.
+- Tab trạng thái có đếm số: Tất cả, Chờ duyệt, Đã duyệt, Xong, Bị loại, Lỗi, Đã ẩn (chỉ hiện khi có creative đã xoá khỏi board). Tìm theo id / tên / tag, lọc theo job, sắp theo mới nhất / cũ nhất / điểm AI / tên.
 - Mỗi thẻ: trạng thái, điểm của người duyệt AI, nhãn "Gốc" / "Đang dùng", nút **Duyệt** (bản đã duyệt thì thành **↺ Bỏ duyệt**: về Chờ duyệt), **Loại**, **▶ Chơi thử**, **🗑 Xoá**.
 - Chọn nhiều (ô vuông góc dưới ảnh, hoặc Ctrl/Shift + click): Duyệt / Loại / Về chờ duyệt / Chụp lại / Xoá hàng loạt.
 - Bấm ảnh để mở **chi tiết**: ảnh lớn, đánh giá AI (khớp yêu cầu, giữ luật, chơi được, issue), lỗi kiểm JSON, thay đổi so với gốc (tham số, skin, feature, màu), ghi chú của AI, yêu cầu của job, JSON đầy đủ, ô ghi chú của người duyệt. Phím tắt: **A** duyệt / bỏ duyệt (bỏ duyệt thì ở lại creative đó), **R** loại, **Delete** xoá, **← / →** creative trước / sau (duyệt xong tự sang cái kế tiếp), **Esc** đóng.
@@ -83,7 +83,11 @@ Ver đang làm thì chạy **thẳng theo scene**: sửa scene, lưu, mở lại
 
 ### Bản HasIntro / NoIntro từ cùng một scene
 
-Hai file `creatives/levels/<id>.json` trỏ cùng `scene`, khác nhau ở `"intro": true` / `false`. Board thêm `?intro=1` / `?intro=0` vào trang chơi, `GameManager` dùng giá trị đó thay cho ô **Has Map Intro** (chỉ ở preview). Khi build thật thì đặt ô **Has Map Intro** trong scene cho đúng bản rồi build từng bản.
+Hai file `creatives/levels/<id>.json` trỏ cùng `scene`, khác nhau ở `"intro": true` / `false`. Board thêm `?intro=1` / `?intro=0` vào trang chơi, `GameManager` dùng giá trị đó thay cho ô **Has Map Intro** (chỉ ở preview). **📦 Build hàng loạt** tự xuất đúng từng bản; chỉ khi build tay ở Build panel mới phải đặt ô **Has Map Intro** trong scene.
+
+### Bản ra store sớm (1stClickMap2) từ cùng một scene
+
+Thêm `"storeFromMap": 2` vào `creatives/levels/<id>.json`: chơi xong map 1, sang map 2 thì chạm đâu cũng ra store. Board thêm `?store=2` vào trang chơi (chỉ ở preview). **📦 Build hàng loạt** tự áp dụng; chỉ khi build tay mới phải đặt ô **Store From Map** của `GameManager` = 2, xong trả về 0.
 
 ### Độ nét khi xem trên máy tính
 
@@ -123,6 +127,24 @@ Gửi cho người khác xem **đúng một creative**: bấm **▦ QR** trên t
 - Lưu ở `.pcf/share.json` trên máy dev, không vào git; khởi động lại editor link vẫn còn, xoá `.pcf/` thì mất hết link.
 - Board web (`http://<IP>:7710/`) không có mật khẩu: người cùng mạng biết địa chỉ đó vẫn xem được các creative đang hiện. Bản nào không muốn họ thấy thì tắt "Hiện trên web".
 - QR tạo ngay trên máy (`core/qr.js`), không gọi dịch vụ ngoài.
+
+### Tab Xong
+
+**☑ Xong** (trên thẻ đã duyệt, thanh chọn nhiều, hoặc phím D trong khung chi tiết): ver đã build / giao xong. Ver ở tab này không bị Build hàng loạt nữa và người xem web không duyệt / loại lại được (vẫn gửi góp ý được). **↺ Mở lại** đưa về Đã duyệt.
+
+### Build hàng loạt theo scene
+
+Dùng khi creative khai `scene` hoặc project chưa data hoá (không có CreativeLoader); hộp thoại tự chọn chế độ này. Tool chép project sang thư mục tạm rồi build Cocos bằng CLI theo cấu hình Build panel (mạng, store link, nén), **mỗi scene một lần**, sau đó xuất ra mọi ver của scene đó: `intro` và `storeFromMap` được chèn vào HTML, `GameManager.onLoad` đọc `window.__PCF_CREATIVE__`. Phải lưu scene trước khi build (tool đọc file trên ổ đĩa). Ver khác nhánh hoặc chỉ có file build sẵn thì bỏ qua. Mẫu tên mặc định `{kenh}_{nhan}`. Build lỗi thì kết quả lần trước vẫn còn.
+
+Kết quả: **mỗi creative một thư mục, đủ các mạng bên trong**. Nút **📦 Build** trên thẻ build riêng một creative.
+
+```
+build/creatives/<Name>/
+  Cosplaydom_ver45_poppy_1stClickMap2_NoIntro/
+    AppLovin_….html  Facebook_….zip  Google_….zip  … (chỉ có file của các mạng)
+```
+
+Build lại chỉ thay file của creative và mạng đang chọn, thư mục khác giữ nguyên. Tên thư mục = Tên khi build (trống thì là id). Ghi chú của tool (thư mục thuộc creative nào, dung lượng, giờ build từng mạng) nằm ở `.pcf/builds.json`, không vào git.
 
 ### Build hàng loạt
 

@@ -44,6 +44,7 @@ function buildOptions(project) {
     opt.md5Cache = false;
     opt.sourceMaps = false;
     opt.buildPath = 'project://build';
+    opt.outputName = 'web-mobile'; // runCli đợi build/web-mobile, Build panel có thể đang đặt tên khác
     delete opt.logDest; delete opt.taskId; delete opt.taskName;
     const name = String(opt.name || '').trim();
     if (!name) return { ok: false, error: 'Task Web Mobile chưa có Name: điền Name ở Build panel rồi build một lần.' };
@@ -98,8 +99,13 @@ function runCli(cocos, ws, cfgFile, ctx = {}) {
         child.stdout.on('data', on); child.stderr.on('data', on);
         const timer = setTimeout(() => { try { killTree(child.pid); } catch (e) { /* bỏ qua */ } }, (ctx.timeoutSec || 1500) * 1000);
         child.on('error', (e) => tail.push(e.message));
-        child.on('close', (code) => {
+        let finished = false;
+        const finish = (code) => {
+            if (finished) return;
+            finished = true;
             clearTimeout(timer);
+            child.stdout.removeAllListeners('data'); child.stderr.removeAllListeners('data');
+            child.stdout.destroy(); child.stderr.destroy();
             logFile.end();
             try { killTree(child.pid); } catch (e) { /* đã thoát */ }
             if (reap) { try { reap.reapCocos(); } catch (e) { /* bỏ qua */ } }
@@ -107,7 +113,10 @@ function runCli(cocos, ws, cfgFile, ctx = {}) {
             try { fresh = fs.statSync(index).mtimeMs >= t0 - 2000; } catch (e) { /* không có */ }
             const ok = fresh && (code === 36 || code === 0);
             resolve({ ok, code, ms: Date.now() - t0, error: ok ? '' : 'Cocos build lỗi (exit ' + code + '): ' + tail.slice(-8).join(' | ').slice(-900) });
-        });
+        };
+        child.on('close', finish);
+        // CLI đã thoát nhưng tiến trình con còn sót giữ stdout thì 'close' không bao giờ tới: đợi thêm 3 giây lấy nốt log rồi đi tiếp
+        child.on('exit', (code) => setTimeout(() => finish(code), 3000));
     });
 }
 
@@ -117,6 +126,11 @@ function runCli(cocos, ws, cfgFile, ctx = {}) {
  */
 async function buildGroup(ws, kho, refs, cfgBase, outDir, ctx) {
     assetsets.writePrunedKho(kho, refs, path.join(ws, assetsets.KHO));
+    return buildOut(ws, cfgBase, outDir, ctx);
+}
+
+/** Build ws với cấu hình cfgBase → file playable trong outDir. */
+async function buildOut(ws, cfgBase, outDir, ctx) {
     fs.rmSync(outDir, { recursive: true, force: true });
     const opt = JSON.parse(JSON.stringify(cfgBase));
     opt.packages['playable-ads-builder'] = Object.assign({}, opt.packages['playable-ads-builder'], { outputPath: outDir });
@@ -137,4 +151,4 @@ async function buildGroup(ws, kho, refs, cfgBase, outDir, ctx) {
 
 function cleanup(ws) { try { removeWs(ws); } catch (e) { /* bỏ qua */ } }
 
-module.exports = { wsDir, buildOptions, prepareWs, buildGroup, runCli, cleanup };
+module.exports = { wsDir, buildOptions, prepareWs, buildGroup, buildOut, runCli, cleanup };
