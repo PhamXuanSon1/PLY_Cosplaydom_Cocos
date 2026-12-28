@@ -56,17 +56,33 @@
     }
     function onScreen(p, m) { var r = cv.getBoundingClientRect(); m = m || 4; return p[0] > r.left + m && p[0] < r.right - m && p[1] > r.top + m && p[1] < r.bottom - m; }
     function local(node, x, y) { var v = new C.Vec3(x, y, 0); C.Vec3.transformMat4(v, v, node.worldMatrix); return toClient(v); }
-    /** Khung bao [x0, y0, x1, y1] (client) của vùng chạm trên node. */
+    /** Khung bao [x0, y0, x1, y1] (client) của một khối chạm. */
+    function colBox(c) {
+        var pts = [], o = c.offset || { x: 0, y: 0 };
+        if (c.size) [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (k) { pts.push(local(c.node, o.x + k[0] * c.size.width / 2, o.y + k[1] * c.size.height / 2)); });
+        else if (c.points) c.points.forEach(function (q) { pts.push(local(c.node, o.x + q.x, o.y + q.y)); });
+        else if (c.radius) [[-1, 0], [1, 0], [0, 1], [0, -1]].forEach(function (k) { pts.push(local(c.node, o.x + k[0] * c.radius, o.y + k[1] * c.radius)); });
+        return pts.length ? bounds(pts) : null;
+    }
+    /** Khung bao [x0, y0, x1, y1] (client) của mọi vùng chạm trên node. */
     function boxOf(node) {
         var pts = [];
-        node.getComponentsInChildren(C.Collider2D).forEach(function (c) {
-            var o = c.offset || { x: 0, y: 0 };
-            if (c.size) [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (k) { pts.push(local(c.node, o.x + k[0] * c.size.width / 2, o.y + k[1] * c.size.height / 2)); });
-            else if (c.points) c.points.forEach(function (q) { pts.push(local(c.node, o.x + q.x, o.y + q.y)); });
-            else if (c.radius) [[-1, 0], [1, 0], [0, 1], [0, -1]].forEach(function (k) { pts.push(local(c.node, o.x + k[0] * c.radius, o.y + k[1] * c.radius)); });
-        });
+        node.getComponentsInChildren(C.Collider2D).forEach(function (c) { var b = colBox(c); if (b) pts.push([b[0], b[1]], [b[2], b[3]]); });
         if (!pts.length) return uiBox(node.getComponent(C.UITransform)) || toClient(node.worldPosition).concat(toClient(node.worldPosition));
         return bounds(pts);
+    }
+    /** Các điểm để cầm món: lấy theo từng khối chạm, chỉ tính phần nằm trong màn (VD ống vòi sen dài ra ngoài mép trên). Khối lộ ra nhiều nhất thử trước. */
+    function grabPoints(node) {
+        var r = cv.getBoundingClientRect(), m = 6, pts = [];
+        var boxes = node.getComponentsInChildren(C.Collider2D).filter(function (c) { return c.enabled && c.node.activeInHierarchy; }).map(colBox).filter(Boolean);
+        if (!boxes.length) boxes = [boxOf(node)];
+        boxes = boxes.map(function (b) { return [Math.max(b[0], r.left + m), Math.max(b[1], r.top + m), Math.min(b[2], r.right - m), Math.min(b[3], r.bottom - m)]; })
+            .filter(function (b) { return b[2] >= b[0] && b[3] >= b[1]; })
+            .sort(function (a, b) { return (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]); });
+        [[.5, .5], [.3, .5], [.7, .5], [.5, .25], [.5, .75], [.2, .2], [.8, .8]].forEach(function (k) {
+            boxes.forEach(function (b) { pts.push([b[0] + (b[2] - b[0]) * k[0], b[1] + (b[3] - b[1]) * k[1]]); });
+        });
+        return pts.slice(0, 14);
     }
     function uiBox(ui) { if (!ui) return null; var b = ui.getBoundingBoxToWorld(); return bounds([toClient(new C.Vec3(b.x, b.y, 0)), toClient(new C.Vec3(b.xMax, b.yMax, 0))]); }
     function bounds(p) { var x = p.map(function (q) { return q[0]; }), y = p.map(function (q) { return q[1]; }); return [Math.min.apply(0, x), Math.min.apply(0, y), Math.max.apply(0, x), Math.max.apply(0, y)]; }
@@ -101,11 +117,9 @@
     }
     function holding(it) { var d = DI(); return !!d && d.currentDrawItemController === it; }
     async function grab(it) {
-        var b = boxOf(it.node), w = b[2] - b[0], h = b[3] - b[1];
-        var tries = [[.5, .5], [.3, .5], [.7, .5], [.5, .25], [.5, .75], [.2, .2], [.8, .8]];
-        for (var i = 0; i < tries.length; i++) {
-            var p = [b[0] + w * tries[i][0], b[1] + h * tries[i][1]];
-            if (!onScreen(p)) continue;
+        var pts = grabPoints(it.node);
+        for (var i = 0; i < pts.length; i++) {
+            var p = pts[i];
             if (DI().isGoToStoreOnClickEnabled) return false;
             down(p);
             await sleep(60);
