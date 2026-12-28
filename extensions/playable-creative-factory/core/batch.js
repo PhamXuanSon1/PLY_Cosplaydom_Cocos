@@ -200,12 +200,15 @@ function check(project, o = {}) {
     const wanted = o.ids && o.ids.length ? o.ids : approvedIds(project);
     const ids = [], skipped = [];
     for (const id of wanted) {
-        const v = store.validateOne(project, id, contract);
-        if (v.errors.length) skipped.push({ id, reason: v.errors[0] });
+        const v = store.validateOne(project, id, contract), c = store.readCreative(project, id) || {};
+        // hai loại này không lấy dữ liệu từ JSON: chèn JSON vào bản build chung sẽ ra sai game
+        if (c.scene) skipped.push({ id, reason: 'Chạy theo scene: build riêng ở Build panel khi đang mở scene của ver này' });
+        else if (c.build) skipped.push({ id, reason: 'Đã có file build sẵn: ' + c.build });
+        else if (v.errors.length) skipped.push({ id, reason: v.errors[0] });
         else ids.push(id);
     }
     if (!wanted.length) errors.push({ code: 'noids', msg: o.ids ? 'Chưa chọn creative nào.' : 'Chưa có creative nào được duyệt: Duyệt các bản muốn xuất trước.' });
-    else if (!ids.length) errors.push({ code: 'noids', msg: 'Mọi creative được chọn đều lỗi JSON (xem danh sách bỏ qua).' });
+    else if (!ids.length) errors.push({ code: 'noids', msg: 'Không có creative nào build hàng loạt được (xem lý do ở danh sách bỏ qua).' });
 
     let channels = [...new Set(files.map((f) => f.channel))];
     let cfg = null;

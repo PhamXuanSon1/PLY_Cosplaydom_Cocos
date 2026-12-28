@@ -492,7 +492,13 @@ function undoRevision(project, id) {
 function validateOne(project, id, contract) {
     const c = readCreative(project, id);
     if (!c) return { errors: ['không đọc được creatives/levels/' + id + '.json (thiếu file hoặc JSON hỏng)'], warnings: [] };
-    return validateCreative(c, contract === undefined ? readContract(project) : contract, { fileId: id });
+    const v = validateCreative(c, contract === undefined ? readContract(project) : contract, { fileId: id });
+    const s = sceneOf(project, c);
+    if (s && !s.ok) { // khác nhánh là chuyện thường (mở đúng nhánh là chạy), mất file scene mới là lỗi
+        const now = gitBranch(project);
+        (c.branch && now && c.branch !== now ? v.warnings : v.errors).push(s.error);
+    }
+    return v;
 }
 
 /** Thông tin project cho panel. */

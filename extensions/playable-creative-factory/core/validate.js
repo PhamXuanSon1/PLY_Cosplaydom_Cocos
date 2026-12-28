@@ -26,7 +26,7 @@ const ID_RE = /^c\d{4,}$/;
 const HEX_RE = /^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const SKIN_KINDS = ['prefab', 'mesh', 'material', 'sprite', 'tint', 'scale', 'hidden'];
 const ASSET_KIND_OF_SKIN = { prefab: 'prefab', mesh: 'mesh', material: 'material', sprite: 'sprite' };
-const TOP_KEYS = new Set(['$schema', 'id', 'name', 'base', 'tags', 'level', 'params', 'skin', 'palette', 'features', 'text', 'notes', 'source', 'created', 'thumb', 'build']);
+const TOP_KEYS = new Set(['$schema', 'id', 'name', 'base', 'tags', 'level', 'params', 'skin', 'palette', 'features', 'text', 'notes', 'source', 'created', 'thumb', 'build', 'scene', 'branch', 'intro']);
 
 function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
 
@@ -80,10 +80,15 @@ function validateCreative(c, contract, opts = {}) {
     if (c.tags != null && !(Array.isArray(c.tags) && c.tags.every((t) => typeof t === 'string'))) E('"tags" phải là mảng chuỗi');
     for (const k of Object.keys(c)) if (!TOP_KEYS.has(k)) W('khoá lạ ở gốc: "' + k + '" (runtime bỏ qua)');
 
+    // creative chạy theo scene (không có dữ liệu level): scene, branch, intro
+    if (c.scene != null && !(typeof c.scene === 'string' && /^db:\/\/assets\/.+\.scene$/i.test(c.scene))) E('"scene" phải dạng db://assets/….scene');
+    if (c.branch != null && typeof c.branch !== 'string') E('"branch" phải là tên nhánh git');
+    if (c.intro != null && typeof c.intro !== 'boolean') E('"intro" phải là true hoặc false');
+
     // level
     const lvSpec = (contract && contract.level) || {};
     if (c.level === undefined || c.level === null) {
-        if (!lvSpec.optional && !c.build) E('thiếu "level" (dữ liệu level theo schema của game)');
+        if (!lvSpec.optional && !c.build && !c.scene) E('thiếu "level" (dữ liệu level theo schema của game)');
     } else if (typeof c.level !== 'object') E('"level" phải là object hoặc mảng');
     else if (Array.isArray(lvSpec.requiredKeys) && isObj(c.level)) {
         for (const k of lvSpec.requiredKeys) if (c.level[k] === undefined) E('level thiếu trường bắt buộc "' + k + '"');
