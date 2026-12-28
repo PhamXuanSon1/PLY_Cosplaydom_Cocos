@@ -784,31 +784,10 @@ export class DrawInputManager extends Component {
         this.mouseDrag(this.lastDragEvent);
     }
 
-    private setItemOpacity(node: Node, opacity: number, duration: number = 0): void {
-        for (const s of node.getComponentsInChildren(Sprite)) {
-            const o = s.getComponent(UIOpacity) || s.addComponent(UIOpacity);
-            Tween.stopAllByTarget(o);
-            if (duration > 0) tween(o).to(duration, { opacity }).start();
-            else o.opacity = opacity;
-        }
-    }
-
-    /** DragAwayToFade có Fade Distance: kéo tới đâu mờ tới đó, đủ xa thì tự xong. Trả về true khi món vừa tự xong. */
-    private fadeByDrag(): boolean {
-        const ctrl = this.currentDrawItemController;
-        if (!ctrl || !this.currentDrawItem || ctrl.itemType !== DrawItemType.DragAwayToFade || !(ctrl.fadeDistance > 0)) return false;
-        const t = Math.min(1, this.draggedDistance / ctrl.fadeDistance);
-        this.setItemOpacity(this.currentDrawItem.node, 255 * (1 - 0.8 * t));
-        if (t < 1 || this.draggedDistance < this.minDragDistance) return false;
-        this.mouseUp();
-        return true;
-    }
-
     public mouseDrag(event?: EventTouch, fromUpdate: boolean = false): void {
         if (!this.currentDrawItem || !event) return;
         const follow = !!this.currentDrawItemController && this.currentDrawItemController.dragFollowSpeed > 0;
         this.trackDragDistance(this.getTouchWorldPos(event));
-        if (this.fadeByDrag()) return;
         if (follow && !fromUpdate) {
             // Chỉ ghi nhận vị trí tay, việc di chuyển đồ + dò vùng tô làm 1 lần mỗi frame trong update()
             this.lastDragEvent = event;
@@ -1114,7 +1093,8 @@ export class DrawInputManager extends Component {
 
                     if (this.currentDrawItemController.closedSpriteObj) this.currentDrawItemController.closedSpriteObj.active = true;
                     if (this.currentDrawItemController.openSpriteObj) this.currentDrawItemController.openSpriteObj.active = false;
-                } else if (this.currentDrawItemController && this.currentDrawItemController.itemType === DrawItemType.DragAwayToFade && this.draggedDistance >= this.minDragDistance) {
+                } else if (this.currentDrawItemController && this.currentDrawItemController.itemType === DrawItemType.DragAwayToFade
+                    && (this.currentDrawItemController.fadeOnRelease || this.draggedDistance >= this.minDragDistance)) {
                     if (!this.currentDrawItemController.isCompleted) {
                         this.currentDrawItemController.isCompleted = true;
                         const progressMgr = (globalThis as any).ProgressTrackingManager?.Instance || (window as any).ProgressTrackingManager?.Instance;
@@ -1211,7 +1191,6 @@ export class DrawInputManager extends Component {
                 const itemNode = this.currentDrawItem.node;
                 const spawnWorldPos = this.currentDrawItem.RefreshSpawnWorldPos().clone();
                 const cancelled = this.currentDrawItemController.itemType === DrawItemType.DragAwayToFade ? this.currentDrawItemController : null;
-                if (cancelled && cancelled.fadeDistance > 0) this.setItemOpacity(itemNode, 255, 0.15); // thả sớm: hiện rõ lại rồi bay về
 
                 // Trả item về cha gốc TRƯỚC rồi mới cho map hoàn thành. Nếu map chuyển lúc item
                 // còn nằm ở DragLayer/Canvas thì việc tắt cả cụm item của map (VD ItemMap2) không

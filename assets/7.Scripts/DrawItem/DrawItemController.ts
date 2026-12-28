@@ -358,13 +358,11 @@ export class DrawItemController extends Component {
     public OnCancelEvent: EventHandler[] = [];
 
     @property({
-        type: CCFloat,
-        min: 0,
         group: { name: '5. Completion', id: 'completionSettings' },
-        displayName: 'Fade Distance',
-        tooltip: "Chỉ dành cho DragAwayToFade. Kéo tới đâu món mờ dần tới đó, kéo đủ chừng này (px theo khung 1080) thì tự biến mất, không cần thả tay.\n0 = như cũ: phải thả tay mới rơi và mờ."
+        displayName: 'Fade On Release',
+        tooltip: "Chỉ dành cho DragAwayToFade. BẬT: chạm rồi thả tay là món rơi mờ và biến mất, kéo gần hay xa đều được (VD cởi đồ).\nTẮT: phải kéo đủ Min Drag Distance, chỉ chạm rồi thả thì món bay về chỗ cũ."
     })
-    public fadeDistance: number = 0;
+    public fadeOnRelease: boolean = false;
 
     @property({
         group: { name: '5. Completion', id: 'completionSettings' },
