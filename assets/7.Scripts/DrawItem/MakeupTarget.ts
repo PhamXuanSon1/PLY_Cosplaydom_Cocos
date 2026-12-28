@@ -3,6 +3,8 @@ import { Character } from '../SpineScript/Character';
 import { FxType, Ply_SoundManager } from '../ScriptTemplate/Ply_SoundManager';
 import { CharacterManager } from '../Manager/CharacterManager';
 import { Ply_Pool, PoolType } from '../ScriptTemplate/Ply_Pool';
+import { SpineMaskReveal } from './SpineMaskReveal';
+import { OutlineReveal } from './OutlineReveal';
 
 const { ccclass, property, executeInEditMode } = _decorator;
 
@@ -184,6 +186,70 @@ export class MakeupTarget extends Component {
     })
     public showHintPath: boolean = false;
 
+    @property({
+        type: SpineMaskReveal,
+        group: { name: '5. Draw Settings', id: 'drawSettings' },
+        displayName: 'Spine Reveal',
+        tooltip: 'Nếu gán: các slot target này bật sẽ hiện theo vệt cọ (cọ tới đâu hiện tới đó). Tiến độ = % đã tô thay cho số giây / số lần quẹt.'
+    })
+    public spineReveal: SpineMaskReveal | null = null;
+
+    @property({
+        type: [UITransform],
+        group: { name: '5. Draw Settings', id: 'drawSettings' },
+        displayName: 'Reveal Zones',
+        tooltip: 'Các node vùng cần tô (đo % đã tô trong từng vùng). Để trống = dùng UITransform của chính target.'
+    })
+    public revealZones: UITransform[] = [];
+
+    @property({
+        type: CCFloat,
+        group: { name: '5. Draw Settings', id: 'drawSettings' },
+        displayName: 'Reveal Coverage',
+        tooltip: 'Tô được bao nhiêu % mỗi vùng thì coi như xong, phần còn lại tự lấp đầy (VD 0.7 = 70%).',
+        range: [0.05, 1, 0.01],
+        slide: true
+    })
+    public revealCoverage: number = 0.7;
+
+    @property({
+        type: OutlineReveal,
+        group: { name: '5. Draw Settings', id: 'drawSettings' },
+        displayName: 'Outline',
+        tooltip: 'Nếu gán: đi đầu bút / dao theo đường viền, viền hiện dần. Đi được Reveal Coverage của đường là xong.'
+    })
+    public outline: OutlineReveal | null = null;
+
+    private revealChannel: number = -1;
+    private lastRevealPos: Vec3 | null = null;
+
+    /** Tô 1 nét lên mask. Trả về false nếu không có pixel mới (tiến độ không đổi). */
+    private paintReveal(pos: Vec3, radius: number): boolean {
+        const rv = this.spineReveal!;
+        if (this.revealChannel < 0) this.revealChannel = rv.acquire();
+        const changed = rv.stroke(this.lastRevealPos, pos, radius > 0 ? radius : 70, this.revealChannel);
+        if (!this.lastRevealPos) this.lastRevealPos = new Vec3();
+        this.lastRevealPos.set(pos);
+        return changed;
+    }
+
+    private getRevealProgress(): number {
+        const own = this.getComponent(UITransform);
+        const zones = this.revealZones.filter(z => z && z.isValid);
+        if (zones.length === 0 && own) zones.push(own);
+        if (zones.length === 0) return 1;
+        const need = Math.max(0.01, this.revealCoverage);
+        let sum = 0;
+        for (const z of zones) sum += Math.min(1, this.spineReveal!.coverage(z, this.revealChannel) / need);
+        const p = sum / zones.length;
+        return p > 0.96 ? 1 : p;
+    }
+
+    private markRevealSlots(channel: number): void {
+        if (this.cachedSlot) SpineMaskReveal.markSlot(this.cachedSlot, channel);
+        for (const s of this.cachedMultipleSlotsOn) SpineMaskReveal.markSlot(s, channel);
+    }
+
     // Getters & Privates
     public get currentDrawTimesValue(): number {
         return this.currentDrawTimes;
@@ -251,12 +317,17 @@ export class MakeupTarget extends Component {
         }
     }
 
-    public applyMakeup(dt: number = 0.016, currentMousePos?: Vec3): void {
+    /**
+     * @param currentMousePos vị trí tay (bỏ trống = vẫn tính tiến độ khi tay đứng yên)
+     * @param paintPos vị trí đầu cọ và @param paintRadius bán kính cọ (world), chỉ dùng khi có Spine Reveal
+     */
+    public applyMakeup(dt: number = 0.016, currentMousePos?: Vec3, paintPos?: Vec3, paintRadius: number = 0): void {
         if (this.isApplied || !this.targetCharacter) return;
 
         this.ensureSlotsCached();
 
-        if (this.continuousMode && currentMousePos) {
+        const revealing = !!this.spineReveal && !!paintPos;
+        if (!this.spineReveal && !this.outline && this.continuousMode && currentMousePos) {
             const mouseDelta = Vec3.squaredDistance(currentMousePos, this.lastMousePos);
             this.lastMousePos.set(currentMousePos);
 
@@ -264,19 +335,36 @@ export class MakeupTarget extends Component {
             if (mouseDelta < 0.1) return;
         }
 
-        const canProgress = this.continuousMode || !this.isBeingHovered;
+        const canProgress = !!this.spineReveal || !!this.outline || this.continuousMode || !this.isBeingHovered;
 
         if (canProgress) {
             this.isBeingHovered = true;
 
-            if (this.continuousMode) {
+            const targetMaxDraws = this.continuousMode ? this.continuousRequiredSeconds : this.requiredDrawTimes;
+            if (this.outline) {
+                if (paintPos) {
+                    const changed = this.outline.paint(this.lastRevealPos, paintPos, paintRadius > 0 ? paintRadius : 70);
+                    if (!this.lastRevealPos) this.lastRevealPos = new Vec3();
+                    this.lastRevealPos.set(paintPos);
+                    if (!changed) return;
+                    this.currentDrawTimes = Math.min(1, this.outline.progress / Math.max(0.01, this.revealCoverage)) * targetMaxDraws;
+                } else if (this.currentDrawTimes < targetMaxDraws) return;
+                if (this.currentDrawTimes >= targetMaxDraws) this.outline.fillAll();
+            } else if (this.spineReveal) {
+                // forceComplete() gọi không có paintPos nhưng đã đặt sẵn currentDrawTimes = max
+                if (revealing) {
+                    if (!this.paintReveal(paintPos!, paintRadius)) return;
+                    this.currentDrawTimes = this.getRevealProgress() * targetMaxDraws;
+                } else if (this.currentDrawTimes < targetMaxDraws) return;
+            } else if (this.continuousMode) {
                 this.currentDrawTimes += dt;
             } else {
                 this.currentDrawTimes += 1.0;
             }
 
-            const targetMaxDraws = this.continuousMode ? this.continuousRequiredSeconds : this.requiredDrawTimes;
-            const targetAlpha = targetMaxDraws > 0 ? Math.min(1.0, Math.max(0.0, this.currentDrawTimes / targetMaxDraws)) : 1.0;
+            const progressAlpha = targetMaxDraws > 0 ? Math.min(1.0, Math.max(0.0, this.currentDrawTimes / targetMaxDraws)) : 1.0;
+            // Có Spine Reveal: hình bật đủ 100%, mask lo phần hiện dần theo vệt cọ
+            const targetAlpha = this.spineReveal ? 1.0 : progressAlpha;
 
             const hasTurnOnSettings = !!(this.slotName || (this.multipleTurnOnSlots && this.multipleTurnOnSlots.length > 0) || this.objectToTurnOn || (this.multipleObjectsToTurnOn && this.multipleObjectsToTurnOn.length > 0));
 
@@ -303,6 +391,7 @@ export class MakeupTarget extends Component {
                     }
                     this.isAttachmentTurnedOn = true;
                 }
+                if (this.spineReveal) this.markRevealSlots(this.currentDrawTimes >= targetMaxDraws ? -1 : this.revealChannel);
 
                 // Từ từ tăng Alpha mượt qua RAM
                 if (this.cachedSlot) {
@@ -331,19 +420,19 @@ export class MakeupTarget extends Component {
                 if (!this.turnOffOnlyWhenDone) {
                     // Từ từ giảm Alpha của cái đang bị xóa đi
                     if (this.cachedSlotOff) {
-                        this.setSlotAlphaValue(this.cachedSlotOff, 1.0 - targetAlpha);
+                        this.setSlotAlphaValue(this.cachedSlotOff, 1.0 - progressAlpha);
                     } else if (this.slotNameToTurnOff) {
-                        this.targetCharacter.setSlotAlpha(this.slotNameToTurnOff, 1.0 - targetAlpha);
+                        this.targetCharacter.setSlotAlpha(this.slotNameToTurnOff, 1.0 - progressAlpha);
                     }
 
                     if (this.cachedMultipleSlotsOff.length > 0) {
                         for (const slotOff of this.cachedMultipleSlotsOff) {
-                            this.setSlotAlphaValue(slotOff, 1.0 - targetAlpha);
+                            this.setSlotAlphaValue(slotOff, 1.0 - progressAlpha);
                         }
                     } else if (this.multipleTurnOffSlots) {
                         for (const slotNameOff of this.multipleTurnOffSlots) {
                             if (slotNameOff) {
-                                this.targetCharacter.setSlotAlpha(slotNameOff, 1.0 - targetAlpha);
+                                this.targetCharacter.setSlotAlpha(slotNameOff, 1.0 - progressAlpha);
                             }
                         }
                     }
@@ -377,6 +466,10 @@ export class MakeupTarget extends Component {
             if (this.currentDrawTimes >= targetMaxDraws) {
                 if (!this.isApplied) {
                     this.isApplied = true;
+                    if (this.spineReveal && this.revealChannel >= 0) {
+                        this.spineReveal.release(this.revealChannel);
+                        this.revealChannel = -1;
+                    }
                     EventHandler.emitEvents(this.OnAppliedEvent);
 
                     const drawItemMgr = (globalThis as any).DrawItemManager?.Instance || (window as any).DrawItemManager?.Instance;
@@ -443,6 +536,27 @@ export class MakeupTarget extends Component {
         this.applyMakeup();
     }
 
+    /** Coi như đã tô xong mà không tim / tiếng (dùng khi nhảy map để test). slotsOnly: chỉ đổi hình trên nhân vật. */
+    public completeInstantly(slotsOnly: boolean): void {
+        if (this.isApplied && !slotsOnly) return;
+        const c = this.targetCharacter;
+        if (c) {
+            const on = (slot: string, attachment: string) => { c.turnSlotAttachment(slot, attachment); c.setSlotAlpha(slot, 1); };
+            if (this.slotName) on(this.slotName, this.attachmentName);
+            for (const s of this.multipleTurnOnSlots) if (s && s.slotName) on(s.slotName, s.attachmentName);
+            if (this.slotNameToTurnOff) c.turnSlotAttachment(this.slotNameToTurnOff, null);
+            for (const s of this.multipleTurnOffSlots) if (s) c.turnSlotAttachment(s, null);
+        }
+        if (slotsOnly) {
+            EventHandler.emitEvents(this.OnAppliedEvent.filter(e => e && !!e.target && !!e.target.getComponent(Character)));
+            return;
+        }
+        this.isApplied = true;
+        for (const n of [this.objectToTurnOn, ...this.multipleObjectsToTurnOn]) if (n) n.active = true;
+        for (const n of [this.objectToTurnOff, ...this.multipleObjectsToTurnOff]) if (n) n.active = false;
+        EventHandler.emitEvents(this.OnAppliedEvent);
+    }
+
     public forceComplete(): void {
         if (this.isApplied || !this.targetCharacter) return;
 
@@ -458,6 +572,7 @@ export class MakeupTarget extends Component {
 
     public onBrushExit(): void {
         this.isBeingHovered = false;
+        this.lastRevealPos = null;
     }
 
     public OnBrushExit(): void {
