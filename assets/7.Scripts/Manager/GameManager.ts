@@ -70,6 +70,15 @@ export class GameManager extends Component {
     public hasMapIntro: boolean = true;
 
     @property({
+        type: CCInteger,
+        min: 0,
+        group: { name: '1. Build Settings', id: 'buildSettings' },
+        displayName: 'Store From Map',
+        tooltip: 'Từ map số mấy (đếm từ 1) thì chạm đâu cũng ra store. VD: 2 = chơi xong map 1, sang map 2 chạm là ra store (bản 1stClickMap2).\n0 = theo ô Open Store của từng map.'
+    })
+    public storeFromMap: number = 0;
+
+    @property({
         type: [Node],
         group: { name: '1. Build Settings', id: 'buildSettings' },
         displayName: 'Google Disabled Objects',
@@ -188,10 +197,18 @@ export class GameManager extends Component {
         GameManager.instance = this;
         (globalThis as any).GameManager = GameManager;
 
+        // Bản xuất từ Build hàng loạt: mỗi ver của cùng một scene được chèn sẵn cấu hình riêng (thay ô Has Map Intro / Store From Map)
+        const ver = (globalThis as any)['__PCF_CREATIVE__'];
+        if (ver && typeof ver['intro'] === 'boolean') this.hasMapIntro = ver['intro'];
+        if (ver && typeof ver['storeFromMap'] === 'number') this.storeFromMap = ver['storeFromMap'];
+
         // Preview: ?intro=1 / ?intro=0 thay cho ô Has Map Intro (Creative Board chạy bản HasIntro / NoIntro từ cùng một scene)
         if (PREVIEW && typeof location !== 'undefined') {
             const q = /[?&]intro=([01])/.exec(location.search || '');
             if (q) this.hasMapIntro = q[1] === '1';
+            // ?store=2 thay cho ô Store From Map (bản 1stClickMap2 dùng chung scene)
+            const s = /[?&]store=(\d+)/.exec(location.search || '');
+            if (s) this.storeFromMap = parseInt(s[1], 10);
         }
 
         // Tự động nhận diện Google Build nếu build qua Playable Ads Adapter (injected window.IS_GOOGLE_BUILD hoặc window.clickTag)
@@ -349,7 +366,8 @@ export class GameManager extends Component {
             HandHintManager.Instance.HideHintTemporarily();
             HandHintManager.Instance.ShowHintWithDelay();
         }
-        if (m.openStore && DrawInputManager.Instance != null) DrawInputManager.Instance.enableGoToStoreOnClick();
+        const openStore = m.openStore || (this.storeFromMap > 0 && i + 1 >= this.storeFromMap);
+        if (openStore && DrawInputManager.Instance != null) DrawInputManager.Instance.enableGoToStoreOnClick();
     }
 
     /** Gắn vào On Map Completed: sang map kế tiếp. (DrawItemManager đã tăng currentMapIndex trước khi gọi.) */
@@ -393,7 +411,7 @@ export class GameManager extends Component {
     public getInspectorConfig() {
         return {
             sections: [
-                { header: '1. Build Settings', props: ['isGoogleBuild', 'hasMapIntro', 'googleDisabledObjects', 'googleDisabledBehaviours', 'gameController'] },
+                { header: '1. Build Settings', props: ['isGoogleBuild', 'hasMapIntro', 'storeFromMap', 'googleDisabledObjects', 'googleDisabledBehaviours', 'gameController'] },
                 { header: '2. Map Objects', props: ['maps', 'listObjectInIntro', 'slideNodes', 'slideDuration', 'fadeNodes', 'fadeDuration'] },
                 { header: '3. Test', props: ['testStartMap'] },
             ],
