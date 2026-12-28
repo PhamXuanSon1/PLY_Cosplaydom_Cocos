@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "items": {
+    "c0001": {
+      "status": "pending",
+      "label": "Cosplaydom_ver35_orc"
+    },
+    "c0002": {
+      "status": "pending",
+      "label": "Cosplaydom_ver36_Freyja"
+    },
+    "c0003": {
+      "status": "pending",
+      "label": "Cosplaydom_ver37_porcelain_HasIntro"
+    },
+    "c0004": {
+      "status": "pending",
+      "label": "Cosplaydom_ver37_porcelain_NoIntro"
+    },
+    "c0005": {
+      "status": "pending",
+      "label": "Cosplaydom_ver38_yokai_HasIntro"
+    },
+    "c0006": {
+      "status": "pending",
+      "label": "Cosplaydom_ver38_yokai_NoIntro"
+    },
+    "c0007": {
+      "status": "pending",
+      "label": "Cosplaydom_ver39_Liberty_HasIntro"
+    },
+    "c0008": {
+      "status": "pending",
+      "label": "Cosplaydom_ver39_Liberty_NoIntro"
+    },
+    "c0009": {
+      "status": "pending",
+      "label": "Cosplaydom_ver40_Perona_FirstClickMap2"
+    },
+    "c0010": {
+      "status": "pending",
+      "label": "Cosplaydom_ver40_Perona_FirstClickMap3"
+    },
+    "c0011": {
+      "status": "pending",
+      "label": "Cosplaydom_ver40_Perona_LastClickMap3"
+    },
+    "c0012": {
+      "status": "pending",
+      "label": "Cosplaydom_ver41_Sharkman_1stClickMap2_HasIntro"
+    },
+    "c0013": {
+      "status": "pending",
+      "label": "Cosplaydom_ver41_Sharkman_1stClickMap2_NoIntro"
+    },
+    "c0014": {
+      "status": "pending",
+      "label": "Cosplaydom_ver41_Sharkman_HasIntro"
+    },
+    "c0015": {
+      "status": "pending",
+      "label": "Cosplaydom_ver41_Sharkman_NoIntro"
+    },
+    "c0016": {
+      "status": "pending",
+      "label": "Cosplaydom_ver42_Santa_HasIntro"
+    },
+    "c0017": {
+      "status": "pending",
+      "label": "Cosplaydom_ver42_Santa_NoIntro"
+    },
+    "c0018": {
+      "status": "pending",
+      "label": "Cosplaydom_ver43_rapunzel_HasIntro"
+    },
+    "c0019": {
+      "status": "pending",
+      "label": "Cosplaydom_ver43_rapunzel_NoIntro"
+    },
+    "c0020": {
+      "status": "pending",
+      "label": "Cosplaydom_ver44_anna_HasIntro"
+    },
+    "c0021": {
+      "status": "pending",
+      "label": "Cosplaydom_ver44_anna_NoIntro"
+    }
+  }
+}

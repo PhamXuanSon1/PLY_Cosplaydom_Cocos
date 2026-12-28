@@ -1,0 +1,13 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0004",
+  "name": "Ver 37 · Porcelain · Không intro",
+  "tags": [
+    "ver37",
+    "porcelain",
+    "NoIntro"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver37_porcelain_NoIntro.html",
+  "notes": "Bản đã build: Cosplaydom_ver37_porcelain_NoIntro\nNhánh git: Cosplaydom_ver37_porcelain",
+  "created": "2026-09-23T00:00:00.000Z"
+}

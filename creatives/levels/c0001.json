@@ -1,0 +1,12 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0001",
+  "name": "Ver 35 · Orc",
+  "tags": [
+    "ver35",
+    "orc"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver35_orc.html",
+  "notes": "Bản đã build: Cosplaydom_ver35_orc\nNhánh git: Cosplaydom_ver35_orc",
+  "created": "2026-09-22T00:00:00.000Z"
+}

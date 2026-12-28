@@ -1,0 +1,13 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0021",
+  "name": "Ver 44 · Anna · Không intro",
+  "tags": [
+    "ver44",
+    "anna",
+    "NoIntro"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver44_anna_NoIntro.html",
+  "notes": "Bản đã build: Cosplaydom_ver44_anna_NoIntro\nNhánh git: Cosplaydom_ver44_anna",
+  "created": "2026-12-15T00:00:00.000Z"
+}

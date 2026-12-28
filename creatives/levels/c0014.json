@@ -1,0 +1,13 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0014",
+  "name": "Ver 41 · Sharkman · Có intro",
+  "tags": [
+    "ver41",
+    "sharkman",
+    "HasIntro"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver41_Sharkman_HasIntro.html",
+  "notes": "Bản đã build: Cosplaydom_ver41_Sharkman_HasIntro\nNhánh git: Cosplaydom_ver41_sharkman",
+  "created": "2026-11-16T00:00:00.000Z"
+}

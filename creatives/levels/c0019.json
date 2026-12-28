@@ -1,0 +1,13 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0019",
+  "name": "Ver 43 · Rapunzel · Không intro",
+  "tags": [
+    "ver43",
+    "rapunzel",
+    "NoIntro"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver43_rapunzel_NoIntro.html",
+  "notes": "Bản đã build: Cosplaydom_ver43_rapunzel_NoIntro\nNhánh git: Cosplaydom_ver43_rapunzel",
+  "created": "2026-12-02T00:00:00.000Z"
+}

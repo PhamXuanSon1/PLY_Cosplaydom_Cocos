@@ -1,0 +1,13 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0009",
+  "name": "Ver 40 · Perona · 1st click map 2",
+  "tags": [
+    "ver40",
+    "perona",
+    "FirstClickMap2"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver40_Perona_FirstClickMap2.html",
+  "notes": "Bản đã build: Cosplaydom_ver40_Perona_FirstClickMap2\nNhánh git: Cosplaydom_ver40_perona",
+  "created": "2026-11-03T00:00:00.000Z"
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0008",
+  "name": "Ver 39 · Liberty · Không intro",
+  "tags": [
+    "ver39",
+    "liberty",
+    "NoIntro"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver39_Liberty_NoIntro.html",
+  "notes": "Bản đã build: Cosplaydom_ver39_Liberty_NoIntro\nNhánh git: Cosplaydom_ver39_Liberty",
+  "created": "2026-10-19T00:00:00.000Z"
+}

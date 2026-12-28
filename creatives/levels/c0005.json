@@ -1,0 +1,13 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0005",
+  "name": "Ver 38 · Yokai · Có intro",
+  "tags": [
+    "ver38",
+    "yokai",
+    "HasIntro"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver38_yokai_HasIntro.html",
+  "notes": "Bản đã build: Cosplaydom_ver38_yokai_HasIntro\nNhánh git: Cosplaydom_ver38_yokai",
+  "created": "2026-10-07T00:00:00.000Z"
+}

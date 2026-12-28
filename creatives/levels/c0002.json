@@ -1,0 +1,12 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0002",
+  "name": "Ver 36 · Freyja",
+  "tags": [
+    "ver36",
+    "freyja"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver36_Freyja.html",
+  "notes": "Bản đã build: Cosplaydom_ver36_Freyja\nNhánh git: Cosplaydom_ver36_Freyja",
+  "created": "2026-09-15T00:00:00.000Z"
+}

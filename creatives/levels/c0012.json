@@ -1,0 +1,14 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0012",
+  "name": "Ver 41 · Sharkman · 1st click map 2 · Có intro",
+  "tags": [
+    "ver41",
+    "sharkman",
+    "1stClickMap2",
+    "HasIntro"
+  ],
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver41_Sharkman_1stClickMap2_HasIntro.html",
+  "notes": "Bản đã build: Cosplaydom_ver41_Sharkman_1stClickMap2_HasIntro\nNhánh git: Cosplaydom_ver41_sharkman",
+  "created": "2026-11-16T00:00:00.000Z"
+}
