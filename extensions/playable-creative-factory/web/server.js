@@ -231,6 +231,18 @@ function create(project, opts = {}) {
     function autoTag(start) {
         return '<script>' + (start ? 'window.__pcfAutoStart=true;' : '') + '(function w(){if(!document.body||document.readyState!=="complete"){setTimeout(w,100);return}\n' + fs.readFileSync(AUTOPLAY, 'utf8').replace(/<\/script/gi, '<\\/script') + '\n})();</script>';
     }
+    /**
+     * Tham số trang chơi của creative chạy theo scene, '' nếu đã đủ. map=1: luôn chơi từ đầu, bỏ qua "Test Start Map" đang để trong scene.
+     * intro: creative.intro (true / false) cho phép một scene có hai bản HasIntro / NoIntro (GameManager đọc ?intro=).
+     */
+    function sceneQuery(c, sc, u) {
+        if (!sc || !sc.ok) return '';
+        const q = new URLSearchParams(u.search);
+        if (!q.has('map')) q.set('map', '1');
+        if (typeof c.intro === 'boolean' && !q.has('intro')) q.set('intro', c.intro ? '1' : '0');
+        return q.toString() === new URLSearchParams(u.search).toString() ? '' : '?' + q;
+    }
+
     /** Trang chơi của một creative: scene đang làm, bản build riêng, không thì build/web-mobile chèn JSON creative. */
     function sendPlay(req, res, c, bar) {
         const sc = store.sceneOf(project, c);
@@ -292,6 +304,8 @@ function create(project, opts = {}) {
         }
         if (rest === '/play') { res.writeHead(302, { Location: root }); res.end(); return; }
         if (rest === '/play/' || rest === '/play/index.html') {
+            const u = new URL(req.url, 'http://x'), go = live ? sceneQuery(c, store.sceneOf(project, c), u) : '';
+            if (go) { res.writeHead(302, { Location: root + go }); res.end(); return; }
             // file của preview nằm ở đường dẫn gốc, không mang mã trong link: nhớ mã bằng cookie của phiên này
             if (live) res.setHeader('Set-Cookie', SHARE_COOKIE + '=' + m[1] + '; Path=/; HttpOnly; SameSite=Lax');
             await sendPlay(req, res, c);
@@ -415,7 +429,8 @@ function create(project, opts = {}) {
             // máy dev chơi thử được cả creative chưa bật "Hiện trên web"
             if (!store.webVisible(project, id) && !(isDevBrowser(req) && /^c\d{4,}$/.test(id) && store.readCreative(project, id))) { send(res, 404, 'Không có creative ' + id); return; }
             const c = store.readCreative(project, id), sc = store.sceneOf(project, c);
-            if (sc && sc.ok && !u.searchParams.has('map')) { u.searchParams.set('map', '1'); res.writeHead(302, { Location: '/play/' + u.search }); res.end(); return; } // luôn chơi từ đầu, bỏ qua "Test Start Map" đang để trong scene
+            const go = sceneQuery(c, sc, u);
+            if (go) { res.writeHead(302, { Location: '/play/' + go }); res.end(); return; }
             await sendPlay(req, res, c, u.searchParams.get('auto') === '1' ? 'auto' : u.searchParams.get('bar') === '1' ? 'bar' : '');
             return;
         }

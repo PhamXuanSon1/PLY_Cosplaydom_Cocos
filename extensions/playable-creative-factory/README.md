@@ -81,6 +81,10 @@ Ver đang làm thì chạy **thẳng theo scene**: sửa scene, lưu, mở lại
 - Ver cũ không còn asset thì chỉ khai `build`, chạy file HTML đã build như trước.
 - Luôn chơi từ map 1, bỏ qua "Test Start Map" đang để trong scene.
 
+### Bản HasIntro / NoIntro từ cùng một scene
+
+Hai file `creatives/levels/<id>.json` trỏ cùng `scene`, khác nhau ở `"intro": true` / `false`. Board thêm `?intro=1` / `?intro=0` vào trang chơi, `GameManager` dùng giá trị đó thay cho ô **Has Map Intro** (chỉ ở preview). Khi build thật thì đặt ô **Has Map Intro** trong scene cho đúng bản rồi build từng bản.
+
 ### Tự chơi (chỉ máy dev)
 
 Cửa sổ chơi thử (▶ trong panel Board) và khung chơi trên Board web mở bằng `http://localhost:7710/` có thanh nút ở cạnh dưới:
