@@ -2,122 +2,123 @@
   "version": 1,
   "items": {
     "c0001": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver35_orc",
-      "at": "2026-12-28T07:33:11.542Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0002": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver36_Freyja",
-      "at": "2026-12-28T07:33:10.897Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0003": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver37_porcelain_HasIntro",
-      "at": "2026-12-28T07:33:10.329Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0004": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver37_porcelain_NoIntro",
-      "at": "2026-12-28T07:33:09.761Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0005": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver38_yokai_HasIntro",
-      "at": "2026-12-28T07:33:08.273Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0006": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver38_yokai_NoIntro",
-      "at": "2026-12-28T07:33:07.705Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0007": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver39_Liberty_HasIntro",
-      "at": "2026-12-28T07:33:07.069Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0008": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver39_Liberty_NoIntro",
-      "at": "2026-12-28T07:33:06.450Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0009": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver40_Perona_FirstClickMap2",
-      "at": "2026-12-28T07:33:03.969Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0010": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver40_Perona_FirstClickMap3",
-      "at": "2026-12-28T07:33:03.425Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0011": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver40_Perona_LastClickMap3",
-      "at": "2026-12-28T07:33:02.918Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0012": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver41_Sharkman_1stClickMap2_HasIntro",
-      "at": "2026-12-28T07:33:02.193Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0013": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver41_Sharkman_1stClickMap2_NoIntro",
-      "at": "2026-12-28T07:32:59.708Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0014": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver41_Sharkman_HasIntro",
-      "at": "2026-12-28T07:32:59.005Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0015": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver41_Sharkman_NoIntro",
-      "at": "2026-12-28T07:32:58.471Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0016": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver42_Santa_HasIntro",
-      "at": "2026-12-28T07:32:57.885Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0017": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver42_Santa_NoIntro",
-      "at": "2026-12-28T07:32:55.596Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0018": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver43_rapunzel_HasIntro",
-      "at": "2026-12-28T07:32:54.889Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0019": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver43_rapunzel_NoIntro",
-      "at": "2026-12-28T07:32:54.181Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0020": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver44_anna_HasIntro",
-      "at": "2026-12-28T07:32:53.517Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0021": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver44_anna_NoIntro",
-      "at": "2026-12-28T07:32:49.859Z"
+      "at": "2026-12-28T08:38:32.384Z"
     },
     "c0022": {
       "status": "pending",
       "label": "Cosplaydom_ver45_poppy"
     },
     "c0023": {
-      "status": "pending",
-      "label": "Cosplaydom_ver45_poppy_3man_HasIntro",
-      "webShown": "2026-12-28T06:33:22.442Z"
+      "status": "approved",
+      "label": "Cosplaydom_ver45_poppy_HasIntro",
+      "webShown": "2026-12-28T06:33:22.442Z",
+      "at": "2026-12-28T08:45:37.857Z"
     },
     "c0024": {
-      "status": "pending",
-      "label": "Cosplaydom_ver45_poppy_3man_NoIntro",
+      "status": "approved",
+      "label": "Cosplaydom_ver45_poppy_NoIntro",
       "webShown": "2026-12-28T06:33:21.328Z",
       "feedback": [
         {
@@ -138,7 +139,20 @@
             "20261228T074923-e42523a1.jpg"
           ]
         }
-      ]
+      ],
+      "at": "2026-12-28T08:45:37.457Z"
+    },
+    "c0025": {
+      "status": "approved",
+      "label": "Cosplaydom_ver45_poppy_1stClickMap2_HasIntro",
+      "webShown": "2026-12-28T08:34:02.994Z",
+      "at": "2026-12-28T08:45:37.055Z"
+    },
+    "c0026": {
+      "status": "approved",
+      "label": "Cosplaydom_ver45_poppy_1stClickMap2_NoIntro",
+      "webShown": "2026-12-28T08:34:03.979Z",
+      "at": "2026-12-28T08:45:35.043Z"
     }
   }
 }
