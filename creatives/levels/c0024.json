@@ -1,0 +1,15 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0024",
+  "name": "Ver 45 · Poppy 3 màn · Không intro",
+  "tags": [
+    "ver45",
+    "poppy",
+    "NoIntro"
+  ],
+  "scene": "db://assets/6.Scenes/PlayScene_3Man.scene",
+  "branch": "Cosplaydom_ver45_poppy",
+  "intro": false,
+  "notes": "",
+  "created": "2026-12-28T05:40:00.000Z"
+}

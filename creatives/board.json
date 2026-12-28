@@ -88,6 +88,16 @@
     "c0022": {
       "status": "pending",
       "label": "Cosplaydom_ver45_poppy"
+    },
+    "c0023": {
+      "status": "pending",
+      "label": "Cosplaydom_ver45_poppy_3man_HasIntro",
+      "webShown": "2026-12-28T06:33:22.442Z"
+    },
+    "c0024": {
+      "status": "pending",
+      "label": "Cosplaydom_ver45_poppy_3man_NoIntro",
+      "webShown": "2026-12-28T06:33:21.328Z"
     }
   }
 }
