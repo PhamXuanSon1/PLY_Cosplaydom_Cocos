@@ -2,6 +2,7 @@ import { _decorator, Component, Node, CCFloat, Animation, tween, Tween, Vec3, An
 import { DrawItemManager } from './DrawItemManager';
 import { DrawInputManager } from './DrawInputManager';
 import { DrawItemController, DrawItemType } from '../DrawItem/DrawItemController';
+import { DrawItemGraphic } from '../DrawItem/DrawItemGraphic';
 import { MakeupTarget } from '../DrawItem/MakeupTarget';
 
 const { ccclass, property, executeInEditMode } = _decorator;
@@ -112,14 +113,13 @@ export class HandHintManager extends Component {
     })
     public showHintPath: boolean = false;
 
-    @property({ group: { name: '3. Hints Per Map', id: 'hintsPerMap' }, type: MapHintConfig, displayName: 'Map 1 Hints' })
-    public map1_Hints: MapHintConfig = new MapHintConfig();
-    @property({ group: { name: '3. Hints Per Map', id: 'hintsPerMap' }, type: MapHintConfig, displayName: 'Map 2 Hints' })
-    public map2_Hints: MapHintConfig = new MapHintConfig();
-    @property({ group: { name: '3. Hints Per Map', id: 'hintsPerMap' }, type: MapHintConfig, displayName: 'Map 3 Hints' })
-    public map3_Hints: MapHintConfig = new MapHintConfig();
-    @property({ group: { name: '3. Hints Per Map', id: 'hintsPerMap' }, type: MapHintConfig, displayName: 'Map 4 Hints' })
-    public map4_Hints: MapHintConfig = new MapHintConfig();
+    @property({
+        type: [MapHintConfig],
+        group: { name: '3. Hints Per Map', id: 'hintsPerMap' },
+        displayName: 'Map Hints',
+        tooltip: 'Thứ tự gợi ý của từng map, cùng thứ tự với list Maps của GameManager.'
+    })
+    public mapHints: MapHintConfig[] = [];
 
     private currentStatus: string = 'Đang rảnh (Idle)';
     private idleTime: number = 0;
@@ -171,11 +171,7 @@ export class HandHintManager extends Component {
     }
 
     public getMapConfig(mapIndex: number): MapHintConfig | null {
-        if (mapIndex === 0) return this.map1_Hints;
-        if (mapIndex === 1) return this.map2_Hints;
-        if (mapIndex === 2) return this.map3_Hints;
-        if (mapIndex === 3) return this.map4_Hints;
-        return null;
+        return this.mapHints[mapIndex] || null;
     }
 
     public getCurrentMapDelay(): number {
@@ -396,13 +392,22 @@ export class HandHintManager extends Component {
             }
         } else if (nextItem.itemType === DrawItemType.DirectDraw) {
             const target = this.findTargetFor(nextItem, mapIndex);
+            // Tay chỉ vào chỗ ĐẶT NGÓN TAY để đầu bút / cọ / dao trúng vùng cần làm, vì đầu dụng cụ nằm lệch khỏi ngón tay
+            const lead = this.getFingerLead(nextItem);
             if (target != null && nextItem.hintDragTarget != null && nextItem.hintDragTarget.isValid) {
-                // Item tự chỉ điểm kéo tới (VD vòi sen: kéo lên trên đầu rồi giữ cho nước rơi xuống)
-                this.animateDragAndHold(startPos, nextItem.hintDragTarget.worldPosition.clone());
+                // Item tự chỉ điểm kéo tới (VD vòi sen: kéo lên trên đầu rồi đưa qua đưa lại cho nước rơi xuống)
+                this.animateDragAndRub(startPos, nextItem.hintDragTarget.worldPosition.clone(), this.getHintWorldRadius(target));
+            } else if (target != null && nextItem.progressWhenStill) {
+                // VD kéo cắt, máy sấy: đưa tới nơi rồi đưa qua đưa lại trên vùng cần làm
+                this.animateDragAndRub(startPos, this.getTargetPos(target).add(lead), this.getHintWorldRadius(target));
             } else if (target != null) {
-                const targetPos = this.getTargetPos(target);
-                if (target.continuousMode) this.animateDragAndCircle(startPos, targetPos, this.getHintWorldRadius(target));
-                else this.animateDrag(startPos, targetPos);
+                const path: Vec3[] = [];
+                if (nextItem.dipTarget != null && nextItem.needsDip(target.requiredMakeupID)) {
+                    path.push(nextItem.dipTarget.worldPosition.clone().add(lead));
+                }
+                const dips = path.length;
+                for (const p of this.getStrokePath(target)) path.push(p.add(lead));
+                this.animateAlong(startPos, path, dips);
             } else {
                 console.warn(`[HandHint] Không tìm thấy MakeupTarget có ID ${nextItem.makeupID}`);
             }
@@ -457,40 +462,71 @@ export class HandHintManager extends Component {
             .start();
     }
 
-    /** Kéo tới đích rồi giữ yên 1 vòng xoay (circleDuration) trước khi lặp lại. */
-    private animateDragAndHold(start: Vec3, end: Vec3): void {
-        if (this.handIcon == null) return;
-        this.handIcon.setWorldPosition(start);
-        tween(this.handIcon)
-            .to(this.dragDuration, { worldPosition: end }, { easing: 'sineInOut' })
-            .delay(this.circleDuration)
-            .call(() => this.showHint())
-            .start();
+    /** Độ lệch từ đầu dụng cụ (Tip Point) về ngón tay khi đang cầm, theo world. */
+    private getFingerLead(item: DrawItemController): Vec3 {
+        if (item.dragFollowSpeed <= 0 || !item.hitAtTipPoint || !item.tipPoint) return new Vec3();
+        const g = item.getComponent(DrawItemGraphic);
+        const a = (g ? g.DragRotation.z : 0) * Math.PI / 180;
+        const grow = g && g.enableScaleOnDrag ? g.dragScaleMultiplier : 1;
+        const w = Math.abs(item.node.worldScale.x) || 1;
+        const t = item.tipPoint.position;
+        const x = item.dragOffset.x + (t.x * Math.cos(a) - t.y * Math.sin(a)) * grow;
+        const y = item.dragOffset.y + (t.x * Math.sin(a) + t.y * Math.cos(a)) * grow;
+        return new Vec3(-x * w, -y * w, 0);
     }
 
-    private animateDragAndCircle(start: Vec3, end: Vec3, customRadius: number = 0): void {
+    /** Đường tay cần đi để làm xong 1 target: theo nét vẽ, quét qua từng vùng phải tô, hoặc xoay tròn tại chỗ. */
+    private getStrokePath(target: MakeupTarget): Vec3[] {
+        if (target.outline != null) return target.outline.getHintPath();
+        const path: Vec3[] = [];
+        const zones = target.spineReveal != null ? target.revealZones.filter(z => z && z.isValid) : [];
+        if (zones.length > 0) {
+            for (const z of zones) {
+                const r = z.getBoundingBoxToWorld();
+                const rows = r.height > r.width * 1.3 ? 3 : 2;
+                for (let i = 0; i < rows; i++) {
+                    const y = r.yMax - r.height * (i + 0.5) / rows;
+                    const l = new Vec3(r.x + r.width * 0.15, y, 0), q = new Vec3(r.xMax - r.width * 0.15, y, 0);
+                    if (i % 2 === 0) path.push(l, q); else path.push(q, l);
+                }
+            }
+            return path;
+        }
+        const c = this.getTargetPos(target);
+        if (!target.continuousMode) return [c];
+        const r = this.getHintWorldRadius(target);
+        for (let i = 0; i <= 16; i++) path.push(new Vec3(c.x + Math.cos(i * Math.PI / 4) * r, c.y + Math.sin(i * Math.PI / 4) * r, 0));
+        return path;
+    }
+
+    /** Kéo món đồ ra, dừng chấm phấn ở `dips` điểm đầu (nếu có), rồi đi dọc đường cần tô / vẽ / cắt. */
+    private animateAlong(start: Vec3, path: Vec3[], dips: number = 0): void {
+        if (this.handIcon == null || path.length === 0) return;
+        this.handIcon.setWorldPosition(start);
+        const speed = 700 * (Math.abs(this.handIcon.parent ? this.handIcon.parent.worldScale.x : 1) || 1);
+        let tw = tween(this.handIcon);
+        for (let i = 0; i < path.length; i++) {
+            const from = i === 0 ? start : path[i - 1];
+            const travel = i <= dips; // đoạn di chuyển từ bàn lên, chưa phải nét tô
+            const time = travel ? this.dragDuration * 0.7 : Math.max(0.03, Vec3.distance(from, path[i]) / speed);
+            tw = travel ? tw.to(time, { worldPosition: path[i] }, { easing: 'sineInOut' }) : tw.to(time, { worldPosition: path[i] });
+            if (i < dips) tw = tw.delay(0.15);
+        }
+        tw.call(() => this.showHint()).start();
+    }
+
+    /** Kéo tới đích rồi đưa qua đưa lại (tay luôn chuyển động, không đứng im) trước khi lặp lại. */
+    private animateDragAndRub(start: Vec3, end: Vec3, radius: number): void {
         if (this.handIcon == null) return;
         this.handIcon.setWorldPosition(start);
-
-        const r = customRadius > 0 ? customRadius : this.circleRadius;
+        const r = Math.max(30 * (Math.abs(this.handIcon.parent ? this.handIcon.parent.worldScale.x : 1) || 1), radius);
+        const at = (x: number, y: number) => ({ worldPosition: new Vec3(end.x + x * r, end.y + y * r, end.z) });
         const seg = this.circleDuration / 4;
-        const path = [
-            end.clone().add(new Vec3(0, r, 0)),
-            end.clone().add(new Vec3(-r, 0, 0)),
-            end.clone().add(new Vec3(0, -r, 0)),
-            end.clone().add(new Vec3(r, 0, 0)),
-        ];
-
-        let tw = tween(this.handIcon)
-            .to(this.dragDuration, { worldPosition: end.clone().add(new Vec3(r, 0, 0)) }, { easing: 'sineInOut' });
-
-        // 2 vòng xoay (tương đương DOPath SetLoops(2))
-        for (let loop = 0; loop < 2; loop++) {
-            for (const p of path) {
-                tw = tw.to(seg, { worldPosition: p });
-            }
+        let tw = tween(this.handIcon).to(this.dragDuration, { worldPosition: end }, { easing: 'sineInOut' })
+            .to(seg / 2, at(-1, 0), { easing: 'sineOut' });
+        for (let i = 0; i < 2; i++) {
+            tw = tw.to(seg, at(1, 0), { easing: 'sineInOut' }).to(seg, at(-1, 0), { easing: 'sineInOut' });
         }
-
         tw.call(() => this.showHint()).start();
     }
 
