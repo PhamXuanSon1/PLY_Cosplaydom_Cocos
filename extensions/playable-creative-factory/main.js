@@ -6,20 +6,28 @@
  *   build hàng loạt (một bản build playable → mỗi creative đã duyệt × mỗi mạng, core/batch.js).
  * - Creative Board bản web (web/server.js): tự bật khi mở project có creatives/, người cùng mạng LAN xem, chơi thử,
  *   duyệt rồi "Gửi cho dev"; dev được báo (Console, thông báo Windows, panel Board).
+ *   Dev chọn creative nào hiện trên web (boardWeb) và tạo QR / link riêng cho từng creative (boardShare).
  * - Cầu nối cho AI: server HTTP 127.0.0.1 (token) để `node .pcf/tools/pcf.js refresh` bảo editor nhập lại asset,
  *   ghi ở <project>/.pcf/editor.json. Chỉ khi project đích chính là project đang mở trong editor.
  */
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+dropCache(); // reload extension: nạp code mới của core/ và web/, không dùng bản đang nằm trong cache
 const U = require('./core/util');
 const store = require('./core/store');
 const render = require('./core/render');
 const sources = require('./core/sources');
 const assetsDir = require('./core/assets');
 const batch = require('./core/batch');
+const share = require('./core/share');
 const webBoard = require('./web/server');
 const { Job, PHASES, validate, cleanPath, lastJob, MAX_COUNT } = require('./core/runner');
+
+function dropCache() {
+    const dir = __dirname + path.sep;
+    for (const k of Object.keys(require.cache)) if (k.startsWith(dir) && k !== __filename) delete require.cache[k];
+}
 
 let job = null;
 let last = null;
@@ -34,7 +42,7 @@ async function startWeb() {
     if (web) return webInfo;
     const p = editorProject();
     if (!fs.existsSync(store.P(p).root)) return null;
-    const w = webBoard.create(p, { port: webBoard.DEFAULT_PORT, onLog: (l) => console.log(l), onSubmit: notifyReview });
+    const w = webBoard.create(p, { port: webBoard.DEFAULT_PORT, onLog: (l) => console.log(l), onSubmit: notifyReview, previewUrl: () => previewUrl(p) });
     web = w;
     try {
         webInfo = await w.listen();
@@ -363,7 +371,8 @@ exports.methods = {
         const p = project(q.project);
         if (!store.isCocosProject(p)) return { ok: false, error: 'Không phải project Cocos: ' + p };
         const pg = store.page(p, q);
-        for (const it of pg.items) it.thumbUrl = it.thumb && !q.noThumb ? thumbData(p, it.id) : '';
+        const links = share.states(p);
+        for (const it of pg.items) { it.thumbUrl = it.thumb && !q.noThumb ? thumbData(p, it.id) : ''; it.share = links[it.id] || ''; }
         return Object.assign({ ok: true, project: p, editorOpen: isEditorProject(p), task: task ? taskView() : null, revise: reviseView(p), running: !!(job && job.s.status === 'running'), runningJob: job && job.s.status === 'running' ? job.s.job : '' }, pg);
     },
 
@@ -394,8 +403,21 @@ exports.methods = {
 
     async boardPlay(q) {
         const p = project(q && q.project);
-        const r = await render.play(p, q.id, { previewUrl: await previewUrl(p), cocosPath: cocosExe() });
+        const wi = isEditorProject(p) ? await startWeb() : null;
+        const r = await render.play(p, q.id, { previewUrl: await previewUrl(p), cocosPath: cocosExe(), webUrl: wi ? wi.local : '', auto: !!q.auto });
         return r && r.ok ? { ok: true } : { ok: false, error: (r && (r.error || (r.results && JSON.stringify(r.results)))) || 'Không mở được' };
+    },
+
+    /** "Thêm ver từ scene": tạo creative chạy theo scene đang mở trong editor, gắn với nhánh git hiện tại. */
+    async boardAddScene(q) {
+        const p = project(q && q.project);
+        if (!isEditorProject(p)) return { ok: false, error: 'Chỉ thêm được cho project đang mở trong Cocos Creator.' };
+        try {
+            const uuid = ((await Editor.Message.request('scene', 'query-node-tree')) || {}).uuid;
+            const url = uuid ? await Editor.Message.request('asset-db', 'query-url', uuid) : '';
+            if (!url || !/\.scene$/.test(url)) return { ok: false, error: 'Hãy mở và lưu scene của ver trước (vd PlayScene).' };
+            return Object.assign({ ok: true }, store.addScene(p, { scene: url, name: q && q.name }));
+        } catch (e) { return { ok: false, error: e.message }; }
     },
 
     boardTrash(q) {
@@ -407,6 +429,22 @@ exports.methods = {
     boardHide(q) {
         const p = project(q && q.project);
         try { return { ok: true, n: store.setHidden(p, (q && q.ids) || [], q.hidden !== false) }; } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    /** "Hiện trên web": q = {project, ids | all: true, show}. Server web đọc board.json mỗi lần nên có tác dụng ngay. */
+    boardWeb(q) {
+        q = q || {};
+        const p = project(q.project);
+        try { return { ok: true, n: store.setWebHidden(p, q.all ? null : q.ids || [], !q.show) }; } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    /** Link riêng + QR của một creative: q = {project, id, action: 'open' | 'renew' | 'off'}. */
+    async boardShare(q) {
+        q = q || {};
+        const p = project(q.project);
+        if (!isEditorProject(p)) return { ok: false, error: 'Link riêng chỉ tạo được cho project đang mở trong editor (Board web chạy theo project đó).' };
+        if (!(await startWeb())) return { ok: false, error: 'Board web chưa chạy: đợi vài giây rồi thử lại, vẫn lỗi thì xem Console.' };
+        try { return Object.assign({ ok: true }, await web.share(q.id, q.action)); } catch (e) { return { ok: false, error: e.message }; }
     },
 
     /** Xoá hẳn JSON + thumbnail của creative (không hoàn tác). */
@@ -429,7 +467,7 @@ exports.methods = {
         (async () => {
             try {
                 const r = await render.thumbs(p, ids, {
-                    previewUrl: await previewUrl(p), cocosPath: cocosExe(),
+                    previewUrl: await previewUrl(p), cocosPath: cocosExe(), webUrl: ((isEditorProject(p) && await startWeb()) || {}).local || '',
                     onLog: (l) => { t.logs.push(l); if (/^\s*(OK|LỖI)\s/.test(l)) t.done++; },
                 });
                 if (r.error) t.error = r.error;
@@ -575,4 +613,5 @@ exports.unload = function () {
     clearTimeout(reviseTimer); reviseQueue = [];
     stopBridge();
     stopWeb();
+    dropCache(); delete require.cache[__filename];
 };

@@ -104,6 +104,9 @@ main{padding:16px 18px 110px}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:440px;width:92vw}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog h3{margin:0 0 8px}
+#shDlg{max-width:360px}#shDlg .qr{background:#fff;border-radius:10px;padding:4px}#shDlg .qr svg{display:block;width:100%;height:auto}
+#shDlg select{width:100%;margin-top:10px}#shDlg .url{display:flex;gap:8px;margin:10px 0 8px}#shDlg .url input{flex:1;min-width:0}
+#shDlg .mute{color:var(--mute);font-size:12px}#shOff{padding:20px 0;text-align:center;color:var(--mute)}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:var(--mute);font-size:13px}
 
@@ -197,6 +200,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       <button id="plRot" title="Xoay ngang / dọc">⟲ Xoay</button>
       <button id="plReload" title="Chơi lại từ đầu">↻ Chơi lại</button>
       <button id="plNew" title="Mở trong tab mới">↗ Tab mới</button>
+      <button id="plShare" title="QR + link riêng: người nhận chỉ chơi được đúng creative này">▦ QR</button>
     </div>
     <div class="device" id="plDevice"><iframe id="plFrame" allow="autoplay; fullscreen; vibrate" title="Chơi thử"></iframe></div>
     <div class="events" id="plEvents"></div>
@@ -229,10 +233,6 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       <div class="mute">Nhận xét AI</div>
       <div class="ai" id="plAi"></div>
     </div>
-    <div class="sec" id="plNotesSec">
-      <div class="mute">Ý tưởng</div>
-      <div class="ai" id="plNotes"></div>
-    </div>
     <div class="sec nav">
       <button id="plPrev">← Trước</button>
       <button id="plNext">Sau →</button>
@@ -246,6 +246,23 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   <div class="row">
     <button id="dlgNo">Huỷ</button>
     <button id="dlgYes" class="primary">Gửi</button>
+  </div>
+</dialog>
+
+<dialog id="shDlg">
+  <h3>▦ Link riêng</h3>
+  <div class="mute" id="shName" style="margin-bottom:10px"></div>
+  <div id="shOn">
+    <div class="qr" id="shQr"></div>
+    <select id="shHost" title="Máy dev có nhiều địa chỉ mạng: chọn địa chỉ cùng mạng với điện thoại"></select>
+    <div class="url"><input id="shUrl" readonly><button id="shCopy" class="primary">Chép link</button></div>
+    <div class="mute" id="shNote"></div>
+  </div>
+  <div id="shOff">Link riêng của creative này đang tắt. Link đã gửi trước đó không mở được nữa.</div>
+  <div class="row">
+    <button id="shRenew">↻ Tạo lại link</button>
+    <button id="shStop">Tắt link</button>
+    <button id="shClose">Đóng</button>
   </div>
 </dialog>
 
@@ -359,7 +376,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     state.view = filtered();
     var y = window.scrollY;
     $('grid').innerHTML = state.view.map(cardHtml).join('');
-    $('empty').hidden = state.view.length > 0;
+    $('empty').hidden = state.view.length > 0; if (state.info && state.info.dev && !state.items.length) $('empty').innerHTML = 'Chưa bật ver nào. Mặc định creative không hiện trên web:<br>mở panel Creative Board trong Cocos, bật <b>Hiện trên web</b> ở ver muốn cho người khác xem.'; else $('empty').textContent = 'Không có creative nào ở mục này.';
     if (keepScroll) window.scrollTo(0, y);
     renderBar();
     if (state.cur >= 0) syncPlayerDecision();
@@ -422,13 +439,24 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     }
     if (s.note) ai += (ai ? '\n' : '') + 'Ghi chú: ' + s.note;
     $('plAi').textContent = ai.trim(); $('plAiSec').hidden = !ai.trim();
-    $('plNotes').textContent = s.notes || ''; $('plNotesSec').hidden = !s.notes;
     $('plEvents').textContent = '';
     $('plFrame').src = playUrl(s.id);
     $('plPrev').disabled = i <= 0; $('plNext').disabled = i >= state.view.length - 1;
     syncPlayerDecision();
     fitDevice();
   }
+  // ---------- thanh Tự chơi (chỉ máy dev: server chỉ đưa /autoplay.js cho localhost) ----------
+  function addAutoBar() {
+    var w = $('plFrame').contentWindow;
+    if (!state.info || !state.info.auto || state.cur < 0) return;
+    try { if (w.__plyAutoPlay || !/^\/play\//.test(w.location.pathname)) return; } catch (e) { return; }
+    // Bản build đóng gói tự chặn <script src>: lấy mã về ở board rồi chạy thẳng trong khung chơi thử
+    fetch('/autoplay.js').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (code) {
+      if (w === $('plFrame').contentWindow && !w.__plyAutoPlay) w.eval(code);
+    }).catch(function () { /* không phải máy dev: không có thanh */ });
+  }
+  $('plFrame').addEventListener('load', addAutoBar);
+
   function syncPlayerDecision() {
     var s = state.view[state.cur]; if (!s) return;
     var d = drafts[s.id];
@@ -474,6 +502,35 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     $('plFrame').src = 'about:blank';
     document.body.style.overflow = '';
     state.cur = -1;
+  }
+
+  // ---------- link riêng (QR) ----------
+  var sh = null;
+  function shareAct(id, action) {
+    api('/api/share', { id: id, action: action }).then(function (r) {
+      if (!r.ok) { $('shDlg').close(); toast('Không lấy được link: ' + esc(r.error)); return; }
+      sh = r;
+      $('shName').textContent = r.id + ' · ' + r.name;
+      $('shOn').hidden = !r.on; $('shOff').hidden = r.on; $('shStop').hidden = !r.on;
+      $('shRenew').textContent = r.on ? '↻ Tạo lại link' : '＋ Tạo link mới';
+      var old = $('shHost').value;
+      $('shHost').innerHTML = r.links.map(function (l) { return '<option value="' + esc(l.host) + '">' + esc(l.host) + '</option>'; }).join('');
+      if (r.links.some(function (l) { return l.host === old; })) $('shHost').value = old;
+      $('shHost').hidden = r.links.length < 2;
+      $('shNote').textContent = r.lan ? 'Điện thoại phải dùng cùng mạng Wi-Fi / LAN với máy dev, và máy dev đang mở project.' : 'Máy dev chưa có mạng LAN: link chỉ mở được trên chính máy đó.';
+      showShare();
+      if (!$('shDlg').open) $('shDlg').showModal();
+    }).catch(function () { toast('Không lấy được link: mất kết nối, hoặc máy dev chưa chạy bản mới của board.'); });
+  }
+  function showShare() {
+    var l = sh.links.filter(function (x) { return x.host === $('shHost').value; })[0] || sh.links[0];
+    $('shQr').innerHTML = l ? l.qr : ''; $('shUrl').value = l ? l.url : ''; $('shCopy').textContent = 'Chép link';
+  }
+  function copyShare() {
+    // mở bằng http://<IP> thì trình duyệt không cho navigator.clipboard: chép từ ô link
+    $('shUrl').focus(); $('shUrl').select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* bỏ qua */ }
+    $('shCopy').textContent = ok ? 'Đã chép' : 'Bấm giữ để chép';
   }
 
   // ---------- gửi cho dev ----------
@@ -571,6 +628,12 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   $('plNext').addEventListener('click', function () { if (state.cur < state.view.length - 1) openPlayer(state.cur + 1); });
   $('plReload').addEventListener('click', function () { var s = state.view[state.cur]; $('plEvents').textContent = ''; $('plFrame').src = playUrl(s.id) + '&r=' + Date.now(); });
   $('plNew').addEventListener('click', function () { window.open(playUrl(state.view[state.cur].id), '_blank'); });
+  $('plShare').addEventListener('click', function () { shareAct(state.view[state.cur].id, 'open'); });
+  $('shHost').addEventListener('change', showShare);
+  $('shCopy').addEventListener('click', copyShare);
+  $('shClose').addEventListener('click', function () { $('shDlg').close(); });
+  $('shRenew').addEventListener('click', function () { if (!sh.on || confirm('Tạo lại link? Link và QR đã gửi trước đó sẽ không mở được nữa.')) shareAct(sh.id, 'renew'); });
+  $('shStop').addEventListener('click', function () { if (confirm('Tắt link? Người đã nhận link sẽ không mở được nữa.')) shareAct(sh.id, 'off'); });
   $('plRot').addEventListener('click', function () { state.rot = !state.rot; fitDevice(); });
   $('plFull').addEventListener('click', enterFull);
   $('fsMenu').addEventListener('click', function () { $('fsBar').classList.toggle('open'); });
@@ -588,9 +651,10 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     if (t) $('plEvents').textContent = '● ' + t + '  ' + new Date().toLocaleTimeString('vi-VN');
   });
   document.addEventListener('keydown', function (e) {
-    if (state.cur < 0 || /input|textarea|select/i.test(document.activeElement.tagName)) return;
+    if (state.cur < 0 || $('shDlg').open || /input|textarea|select/i.test(document.activeElement.tagName)) return;
     if (e.key === 'Escape') { if (state.full) exitFull(); else closePlayer(); }
     else if (e.key === 'f' || e.key === 'F') { if (state.full) exitFull(); else enterFull(); }
+    else if (e.key === 'a' || e.key === 'A') { try { var ap = $('plFrame').contentWindow.__plyAutoPlay; if (ap) ap.set(!ap.get()); } catch (x) { /* chưa tải */ } }
     else if (e.key === 'ArrowRight') $('plNext').click();
     else if (e.key === 'ArrowLeft') $('plPrev').click();
   });

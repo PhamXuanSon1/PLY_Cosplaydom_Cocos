@@ -50,6 +50,8 @@ Game chưa có `creatives/contract.json` thì job đầu tiên tự thêm bướ
   - Mặc định chỉ sửa JSON; tích **Cho sửa logic** để AI được sửa script gameplay (sau cờ feature). Model / effort mặc định lấy theo job gần nhất, đổi được ngay cạnh nút.
   - Trước khi sửa, tool sao lưu JSON + thumbnail + trạng thái duyệt vào `.pcf/jobs/<job>/revise/`. **↶ Hoàn tác** trả về bản trước lần sửa gần nhất (bấm nhiều lần để lùi tiếp, giữ 10 lần). Mục "Lịch sử sửa bằng prompt" liệt kê các yêu cầu đã gửi.
   - Quy trình gợi ý: sửa từng cái cho đạt → **Duyệt** → **📦 Build hàng loạt** một lần.
+- **Hiện trên web** (công tắc trên từng thẻ và trong khung chi tiết): **mặc định là tắt**, bật ver nào thì người khác mới thấy ver đó; đang tắt thì creative không có mặt trên Board web, và server từ chối cả khi gõ thẳng địa chỉ ảnh / trang chơi của nó. Làm cho nhiều cái: chọn các thẻ rồi bấm **🌐 Hiện trên web** / **⊘ Ẩn khỏi web**, hoặc **Hiện tất cả** / **Ẩn tất cả** ở dòng "Board web đang hiện N/M". Lưu ở `board.json` (`webShown`); creative chưa đặt (kể cả creative mới) là không hiện. Máy dev vẫn chơi thử được mọi creative từ panel. Không ảnh hưởng Build hàng loạt.
+- **▦ QR**: link riêng của từng creative, xem mục "Link riêng (QR)" bên dưới.
 - **Chụp ảnh thiếu / Chụp lại tất cả**, **Dọn bản bị loại** (chuyển JSON + ảnh vào `creatives/_trash/<giờ>/`, khôi phục được).
 
 Thumbnail chụp bằng Edge/Chrome headless: editor đang mở project thì dùng server preview của editor (không cần build); không thì build web-mobile bằng Cocos CLI. Tool tiêm JSON creative vào trang (`window.__PCF_CREATIVE__`), nên một bản chạy dùng cho mọi creative.
@@ -63,6 +65,44 @@ Server `web/server.js` chạy trên máy dev; người cùng mạng mở link đ
 - **Duyệt**: người duyệt nhập tên, chọn ✓ Duyệt / ✕ Loại (kèm ghi chú) trên từng creative. Lựa chọn là nháp, lưu trên trình duyệt của họ, tới khi bấm **Gửi cho dev**: trạng thái ghi vào `board.json` (thêm `by`, `note` = "tên: ghi chú", lịch sử `human`), lượt gửi lưu ở `creatives/reviews/<giờ>_<tên>.json`.
 - **Báo dev**: thông báo Windows (bấm để mở board), dòng log trong Console, Creative Board trong editor tự làm mới.
 - **Khu Dev** (chỉ hiện khi mở bằng `localhost` trên máy dev): link LAN để chép, danh sách các lượt gửi duyệt kèm ghi chú, **Kiểm tra** + **📦 Build hàng loạt** các bản đã duyệt (như nút trong editor, ra `build/creatives/<Name>/`). Máy khác không gọi được các API này.
+
+### Ver chạy theo scene (không cần build)
+
+Ver đang làm thì chạy **thẳng theo scene**: sửa scene, lưu, mở lại là thấy bản mới. Bấm **＋ Thêm ver từ scene** trong panel Board (mỗi nhánh git một ver). Trong JSON của creative:
+
+```json
+"scene": "db://assets/6.Scenes/PlayScene.scene",
+"branch": "Cosplaydom_ver45_poppy",
+"build": "creatives/builds/....html"
+```
+
+- Trang chơi lấy từ preview của Cocos editor qua server của board, nên máy dev phải đang mở project. Người xem trên web và link QR cũng xem đúng scene đó.
+- Các ver dùng chung một file scene, mỗi ver một nhánh. Project đang ở nhánh khác thì thẻ hiện **Khác nhánh** và chạy file `build` nếu có khai; không có thì báo cần mở đúng nhánh.
+- Ver cũ không còn asset thì chỉ khai `build`, chạy file HTML đã build như trước.
+- Luôn chơi từ map 1, bỏ qua "Test Start Map" đang để trong scene.
+
+### Tự chơi (chỉ máy dev)
+
+Cửa sổ chơi thử (▶ trong panel Board) và khung chơi trên Board web mở bằng `http://localhost:7710/` có thanh nút ở cạnh dưới:
+
+- **🤖 Tự chơi** / **⏸ Dừng tự chơi** (phím `A`): máy tự kéo, tô, cắt… theo thứ tự gợi ý của game. Dừng lúc nào cũng được, chơi tay tiếp được; bấm **▶ Chơi tiếp** thì máy làm tiếp từ chỗ đang dở.
+- **Tốc độ** x0.5 – x3 (nhanh cả game), và số món đã xong / tổng số món.
+- Tới bước ra store thì dừng, không mở store. Báo **Kẹt ở map…** nghĩa là tới đó không còn món nào làm được: chỗ cần xem lại của ver đó. Bấm **Chơi lại từ đầu** để tải lại rồi tự chơi.
+- Nút **🤖** trên thẻ (hoặc trong khung chi tiết) mở cửa sổ và tự chơi luôn.
+
+- Người khác không dùng được: thanh chỉ hiện khi mở bằng `localhost` trên chính máy dev, và server từ chối đưa `/autoplay.js` cho mọi máy khác (kể cả qua tunnel). Mở bằng IP LAN trên máy dev cũng tính là máy khác. Trang link riêng (QR) không có tự chơi.
+- Dùng cho các ver có `DrawItemManager` / `DrawInputManager` / `HandHintManager` (`web/autoplay.js`); game kiểu khác sẽ báo không hỗ trợ.
+
+### Link riêng (QR) cho từng creative
+
+Gửi cho người khác xem **đúng một creative**: bấm **▦ QR** trên thẻ (hoặc trong khung chi tiết, hoặc trong trình chơi thử của Board web) → quét QR hoặc **Chép link** (`http://<IP máy dev>:7710/s/<mã ngẫu nhiên>`).
+
+- Trang mở ra chỉ có creative đó, phủ kín màn hình, có nút chơi lại. Không có đường sang creative khác. Creative đang tắt "Hiện trên web" thì link vẫn chạy.
+- **Tạo lại link**: link cũ hết chạy ngay, có link mới. **Tắt link**: không ai mở được nữa tới khi tạo link mới. Người mở link cũ thấy trang "Link này không còn dùng được".
+- Điện thoại phải **cùng mạng Wi-Fi / LAN** với máy dev, và máy dev đang mở project. Máy có nhiều địa chỉ mạng thì chọn địa chỉ ở ô trên link. IP hoặc cổng của máy dev đổi thì mở lại hộp QR và gửi lại link (mã giữ nguyên).
+- Lưu ở `.pcf/share.json` trên máy dev, không vào git; khởi động lại editor link vẫn còn, xoá `.pcf/` thì mất hết link.
+- Board web (`http://<IP>:7710/`) không có mật khẩu: người cùng mạng biết địa chỉ đó vẫn xem được các creative đang hiện. Bản nào không muốn họ thấy thì tắt "Hiện trên web".
+- QR tạo ngay trên máy (`core/qr.js`), không gọi dịch vụ ngoài.
 
 ### Build hàng loạt
 
@@ -126,7 +166,7 @@ creatives/
   validate.js              (tuỳ chọn) luật riêng của game cho level (giải được, đủ bộ…)
   levels/<id>.json         creative (schema pcf-creative/1)
   thumbs/<id>.jpg          thumbnail
-  board.json               trạng thái duyệt, điểm, nhận xét AI, ghi chú người duyệt, revisions (lịch sử sửa bằng prompt), hidden (đã xoá khỏi board), deleted (đã xoá hẳn)
+  board.json               trạng thái duyệt, điểm, nhận xét AI, ghi chú người duyệt, revisions (lịch sử sửa bằng prompt), hidden (đã xoá khỏi board), deleted (đã xoá hẳn), webHidden (không hiện trên Board web)
   _trash/<giờ>/            bản bị loại đã dọn
 assets/7.Scripts/Creative/ runtime: Creative.ts (singleton creative), CreativeLoader.ts, CreativeAssets.ts
 assets/9.Levels/creatives/ active.json (creative đang chạy), CreativeAssets.prefab (kho asset gọi bằng tên)
@@ -135,6 +175,7 @@ assets/9.Levels/creatives/ active.json (creative đang chạy), CreativeAssets.p
   inbox/                   ảnh dán bằng Ctrl+V vào ô yêu cầu
   jobs/<job>/              prompt.md, attachments/ (ảnh / frame video đính kèm), plan.md, generate-report.md, review/round-N/, logs/, report.md, state.json;
                            job sửa bằng prompt: revise/ (bản sao lưu để Hoàn tác), revise-report.md
+  share.json               link riêng (QR) của từng creative
   editor.json              cổng cầu nối editor (pcf.js refresh / attach-loader)
 .claude/skills/pcf-*/      skill đã dùng cho job
 build/creatives/<Name>/    kết quả Build hàng loạt: <Mạng>/<tên theo mẫu, mặc định Mạng_Name_nhãn>.html|zip + pcf-batch.json (trong build/, đã gitignore)

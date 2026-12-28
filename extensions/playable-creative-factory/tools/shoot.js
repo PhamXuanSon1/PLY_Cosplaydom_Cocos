@@ -165,7 +165,7 @@ async function main() {
     if (reap) reap.markOwner(profile, { play: !!opt.play });
     const bargs = [opt.play ? '' : '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run',
         '--no-default-browser-check', '--disable-extensions', opt.play ? '' : '--mute-audio', '--autoplay-policy=no-user-gesture-required',
-        '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--window-size=' + (opt.play ? 460 : W) + ',' + (opt.play ? 940 : H), 'about:blank'].filter(Boolean);
+        '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-features=CalculateNativeWinOcclusion', '--window-size=' + (opt.play ? 460 : W) + ',' + (opt.play ? 940 : H), 'about:blank'].filter(Boolean);
     const proc = cp.spawn(browser, bargs, { stdio: 'ignore', windowsHide: !opt.play, detached: !!opt.play });
     const cleanup = () => {
         if (opt.play) return;
@@ -235,7 +235,7 @@ async function main() {
                 await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: true });
                 await S('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
                 await S('Page.addScriptToEvaluateOnNewDocument', { source: SDK_STUB + 'window.__PCF_CREATIVE__=' + data + ';' });
-                await S('Page.navigate', { url: it.html ? await htmlUrl(it.html) : url });
+                await S('Page.navigate', { url: it.html ? await htmlUrl(it.html) : it.url || url });
                 const ev = async (expr) => {
                     const x = await S('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
                     return x.exceptionDetails ? null : x.result.value;
@@ -249,7 +249,7 @@ async function main() {
                     await sleep(250);
                 }
                 if (!info || !info.ready) throw new Error('game chưa sẵn sàng sau ' + opt.boot + ' ms');
-                r.applied = !!it.html || !!(info.pcf && info.pcf.applied && info.pcf.id === JSON.parse(data).id);
+                r.applied = !!it.html || !!it.url || !!(info.pcf && info.pcf.applied && info.pcf.id === JSON.parse(data).id);
                 if (!r.applied) r.errors.push('creative không được áp dụng (window.__pcf.id = ' + JSON.stringify(info.pcf && info.pcf.id) + '): scene chưa có CreativeLoader, hoặc đang chạy bản build release');
                 for (const st of steps) {
                     if (st.wait != null) await sleep(st.wait);

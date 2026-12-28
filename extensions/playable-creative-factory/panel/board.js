@@ -4,6 +4,8 @@
  * Duyệt / Loại (từng cái hoặc nhiều cái), Xoá (chỉ khỏi board: file giữ nguyên, hiện lại ở tab "Đã ẩn"; hoặc xoá hẳn file),
  * Chơi thử, Áp dụng vào scene, xem chi tiết (đánh giá AI, JSON), chụp lại thumbnail,
  * Build hàng loạt (một bản build playable → mỗi creative đã duyệt / đang chọn × mỗi mạng, chỉ chèn JSON vào HTML).
+ * "Hiện trên web": chọn creative nào có mặt trên Board web (từng cái, các cái đang chọn, tất cả).
+ * ▦ QR: link riêng của một creative, người nhận chỉ chơi được đúng bản đó.
  * Phím tắt trong khung chi tiết: A = duyệt, R = loại, Delete = xoá, ← / → = creative trước / sau, Esc = đóng.
  */
 const STYLE = require('./style');
@@ -33,6 +35,7 @@ const template = `
     <div class="cf-row acts">
       <button id="refresh" title="Tải lại">↻ Làm mới</button>
       <button id="web" title="Mở Creative Board bản web: người cùng mạng LAN xem, chơi thử, duyệt rồi Gửi cho dev">🌐 Board web</button>
+      <button id="addScene" title="Thêm ver đang làm vào board: chạy theo scene đang mở, gắn với nhánh git hiện tại, sửa scene xong là board có bản mới, không cần build">＋ Thêm ver từ scene</button>
       <button id="shootMissing" title="Chụp thumbnail cho creative chưa có ảnh">◎ Chụp ảnh thiếu</button>
       <button id="shootAll" title="Chụp lại thumbnail cho tất cả">⟳ Chụp lại tất cả</button>
       <button id="trash" class="bad" title="Chuyển creative bị loại vào creatives/_trash (khôi phục được)">🗑 Dọn bản bị loại</button>
@@ -54,6 +57,12 @@ const template = `
     </div>
   </div>
 
+  <div class="webbar" title="Mặc định creative KHÔNG hiện trên Board web. Bật 'Hiện trên web' ở ver nào thì người khác mới thấy và mở được ver đó.">
+    <span>🌐 Board web đang hiện <b id="webN">0/0</b> creative</span>
+    <button class="ghost" id="webAll" title="Hiện mọi creative của board trên Board web">Hiện tất cả</button>
+    <button class="ghost" id="webNone" title="Ẩn mọi creative của board khỏi Board web">Ẩn tất cả</button>
+  </div>
+
   <div class="selbar cf-hidden" id="selbar">
     <b id="selN"></b>
     <button class="ok" id="selOk">✔ Duyệt</button>
@@ -61,6 +70,8 @@ const template = `
     <button id="selPending">↺ Về chờ duyệt</button>
     <button id="selShoot">◎ Chụp lại</button>
     <button id="selBatch" title="Build hàng loạt chỉ các creative đang chọn">📦 Build bản đã chọn</button>
+    <button id="selWebOn" title="Hiện các creative đang chọn trên Board web">🌐 Hiện trên web</button>
+    <button id="selWebOff" title="Ẩn các creative đang chọn khỏi Board web">⊘ Ẩn khỏi web</button>
     <button id="selUnhide" class="cf-hidden" title="Đưa các creative đang chọn trở lại board">↺ Hiện lại</button>
     <button class="bad" id="selDel" title="Xoá khỏi board hoặc xoá hẳn các creative đang chọn">🗑 Xoá…</button>
     <span class="grow"></span>
@@ -85,8 +96,11 @@ const template = `
           <button class="ok" id="dOk">✔ Duyệt <span class="k">A</span></button>
           <button class="bad" id="dNo">✖ Loại <span class="k">R</span></button>
           <button id="dPlay">▶ Chơi thử</button>
+          <button id="dAuto" title="Mở cửa sổ mới, máy tự chơi creative này từ đầu tới bước ra store. Chỉ có trên máy dev.">🤖 Tự chơi</button>
           <button id="dApply" title="Ghi creative này vào assets/9.Levels/creatives/active.json (scene không đổi)">⤓ Áp dụng vào scene</button>
           <button id="dVariant" title="Mở Creative Factory với 'Dựa trên' = creative này">✦ Tạo biến thể</button>
+          <button class="wsw" id="dWeb" role="switch" title="Bật: người mở Board web thấy creative này. Tắt: không thấy, không mở được."><i></i>Hiện trên web</button>
+          <button id="dShare" title="QR + link riêng: người nhận chỉ chơi được đúng creative này">▦ QR</button>
           <button class="ghost" id="dFile">Mở JSON</button>
           <button class="cf-hidden" id="dUnhide" title="Đưa creative này trở lại board">↺ Hiện lại</button>
           <button class="bad" id="dDel" title="Xoá khỏi board hoặc xoá hẳn (Delete)">🗑 Xoá…</button>
@@ -123,6 +137,19 @@ const template = `
       </div>
     </div>
   </div>
+  <div class="modal cf-hidden" id="qmodal">
+    <div class="qsheet">
+      <div class="cf-row"><div class="grow"><div class="dname">▦ Link riêng</div><div class="cf-muted cf-small" id="qName"></div></div><button class="icon ghost" id="qClose" title="Đóng (Esc)">✕</button></div>
+      <div id="qOn">
+        <div class="qr" id="qImg"></div>
+        <select id="qHost" title="Máy có nhiều địa chỉ mạng: chọn địa chỉ cùng mạng với điện thoại"></select>
+        <div class="cf-row"><input id="qUrl" class="grow" readonly><button class="primary" id="qCopy">Chép link</button></div>
+        <div class="cf-muted cf-small" id="qNote"></div>
+      </div>
+      <div class="cf-muted qoff" id="qOff">Link riêng của creative này đang tắt. Link đã gửi trước đó không mở được nữa.</div>
+      <div class="cf-row"><button id="qRenew" title="Tạo link mới, link đang gửi sẽ ngừng chạy">↻ Tạo lại link</button><span class="grow"></span><button class="bad" id="qStop" title="Người có link không mở được nữa">Tắt link</button></div>
+    </div>
+  </div>
   <div class="toast cf-hidden" id="toast"></div>
 </div>`;
 
@@ -146,6 +173,24 @@ const style = STYLE + `
 .tabs button.on[data-s=all] .c { background: var(--blue2); color: #fff; }
 .filt { flex-wrap: wrap; }
 .selbar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: rgba(79,140,255,.1); border-bottom: 1px solid rgba(79,140,255,.35); }
+.webbar { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-bottom: 1px solid var(--line); color: var(--muted); flex-wrap: wrap; }
+.webbar b { color: var(--text); }
+.webbar button { height: 24px; padding: 0 8px; font-size: 11px; }
+.selbar { flex-wrap: wrap; }
+.cweb { display: grid; grid-template-columns: 1fr auto; gap: 4px; padding: 0 8px 6px; }
+.cweb button { height: 26px; padding: 0 8px; font-size: 11px; }
+.cf button.wsw { justify-content: flex-start; color: var(--muted); min-width: 0; overflow: hidden; }
+.cf button.wsw i { flex: none; position: relative; width: 24px; height: 14px; border-radius: 7px; background: #4a5161; transition: background .12s; }
+.cf button.wsw i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: left .12s; }
+.cf button.wsw.on { color: var(--text); }
+.cf button.wsw.on i { background: var(--green); }
+.cf button.wsw.on i::after { left: 12px; }
+.cf button.shared { border-color: rgba(79,140,255,.6); color: #cfe0ff; }
+.zs .cweb { grid-template-columns: 1fr; }
+.qsheet { width: min(360px, 100%); max-height: 100%; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 12px; padding: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+#qOn { display: flex; flex-direction: column; gap: 10px; }
+.qr { background: #fff; border-radius: 10px; padding: 4px; } .qr svg { display: block; width: 100%; height: auto; }
+.qoff { padding: 24px 8px; text-align: center; line-height: 1.6; }
 .task { padding: 8px 14px 0; }
 .board > .err { padding: 6px 14px 0; }
 .grid { display: grid; gap: 14px; padding: 14px; align-content: start; }
@@ -176,8 +221,8 @@ const style = STYLE + `
 .meta .tags { display: flex; gap: 3px; flex-wrap: wrap; }
 .meta .tags span { font-size: 10px; padding: 0 6px; border-radius: 8px; background: var(--panel2); color: var(--muted); }
 .meta .er { font-size: 10.5px; color: #ffb37a; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.cacts { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 4px; padding: 0 8px 8px; }
-.cacts.hid { grid-template-columns: 1fr auto auto; }
+.cacts { display: grid; grid-template-columns: 1fr 1fr auto auto auto; gap: 4px; padding: 0 8px 8px; }
+.cacts.hid { grid-template-columns: 1fr auto auto auto; }
 .card.hidden { opacity: .7; } .card.hidden:hover { opacity: 1; }
 .cacts button { height: 26px; padding: 0 6px; justify-content: center; font-size: 11px; }
 .zs .cacts { grid-template-columns: 1fr 1fr; } .zs .cacts .play, .zs .cacts .del { display: none; } .zs .cacts.hid { grid-template-columns: 1fr; } .zs .meta .tags { display: none; }
@@ -274,11 +319,12 @@ module.exports = Editor.Panel.define({
     $: {
         root: '.board', game: '#game', proj: '#proj', runPill: '#runPill', refresh: '#refresh', web: '#web', shootMissing: '#shootMissing', shootAll: '#shootAll', trash: '#trash', factory: '#factory', batch: '#batch',
         tabs: '#tabs', q: '#q', job: '#job', sort: '#sort', size: '#size', zoom: '#zoom',
-        selbar: '#selbar', selN: '#selN', selOk: '#selOk', selNo: '#selNo', selPending: '#selPending', selShoot: '#selShoot', selBatch: '#selBatch', selUnhide: '#selUnhide', selDel: '#selDel', selAll: '#selAll', selNone: '#selNone',
+        selbar: '#selbar', selN: '#selN', selOk: '#selOk', selNo: '#selNo', selPending: '#selPending', selShoot: '#selShoot', selBatch: '#selBatch', selWebOn: '#selWebOn', selWebOff: '#selWebOff', webN: '#webN', webAll: '#webAll', webNone: '#webNone', selUnhide: '#selUnhide', selDel: '#selDel', selAll: '#selAll', selNone: '#selNone',
         bmodal: '#bmodal', bBody: '#bBody', bClose: '#bClose', bBuildPanel: '#bBuildPanel', bRecheck: '#bRecheck', bOpenOut: '#bOpenOut', bStop: '#bStop', bRun: '#bRun',
         task: '#task', taskFill: '#taskFill', taskTxt: '#taskTxt', err: '#err', grid: '#grid', empty: '#empty', pager: '#pager',
+        qmodal: '#qmodal', qName: '#qName', qClose: '#qClose', qOn: '#qOn', qOff: '#qOff', qImg: '#qImg', qHost: '#qHost', qUrl: '#qUrl', qCopy: '#qCopy', qNote: '#qNote', qRenew: '#qRenew', qStop: '#qStop', dWeb: '#dWeb', dShare: '#dShare',
         modal: '#modal', dImg: '#dImg', dNoImg: '#dNoImg', dName: '#dName', dSub: '#dSub', dPrev: '#dPrev', dNext: '#dNext', dClose: '#dClose',
-        dOk: '#dOk', dNo: '#dNo', dPlay: '#dPlay', dApply: '#dApply', dVariant: '#dVariant', dFile: '#dFile', dUnhide: '#dUnhide', dDel: '#dDel', dNote: '#dNote', dLabel: '#dLabel', dBody: '#dBody', toast: '#toast',
+        dOk: '#dOk', dNo: '#dNo', dPlay: '#dPlay', dAuto: '#dAuto', addScene: '#addScene', dApply: '#dApply', dVariant: '#dVariant', dFile: '#dFile', dUnhide: '#dUnhide', dDel: '#dDel', dNote: '#dNote', dLabel: '#dLabel', dBody: '#dBody', toast: '#toast',
         dRevBox: '#dRevBox', dRev: '#dRev', dRevLogic: '#dRevLogic', dRevModel: '#dRevModel', dRevEffort: '#dRevEffort', dRevCancel: '#dRevCancel', dRevUndo: '#dRevUndo', dRevGo: '#dRevGo', dRevSt: '#dRevSt',
     },
     methods: {
@@ -320,6 +366,9 @@ module.exports = Editor.Panel.define({
             $.job.innerHTML = jobs.join('');
             $.trash.disabled = !r.counts.rejected;
             $.shootAll.disabled = $.shootMissing.disabled = !r.counts.all;
+            $.webN.textContent = (r.counts.web || 0) + '/' + r.counts.all;
+            $.webAll.disabled = r.counts.web === r.counts.all;
+            $.webNone.disabled = !r.counts.web;
             $.batch.textContent = '📦 Build hàng loạt' + (r.counts.approved ? ' (' + r.counts.approved + ')' : '');
             this.renderGrid();
             this.renderPager();
@@ -344,6 +393,7 @@ module.exports = Editor.Panel.define({
                 if (it.hidden) badges.unshift('<span class="pill">Đã ẩn</span>');
                 if (it.baseline) badges.push('<span class="pill info">Gốc</span>');
                 if (r.active === it.id) badges.push('<span class="pill info">Đang dùng</span>');
+                if (it.scene) badges.push(it.scene.ok ? '<span class="pill info" title="Chạy thẳng theo scene đang làm, không dùng file build">Theo scene</span>' : '<span class="pill" title="' + esc(it.scene.error) + '">Khác nhánh</span>');
                 const rs = this.reviseOf(it.id);
                 if (rs === 'running') badges.push('<span class="pill rev-on">✎ Đang sửa</span>');
                 else if (rs === 'queued') badges.push('<span class="pill rev-q">✎ Chờ sửa</span>');
@@ -358,6 +408,8 @@ module.exports = Editor.Panel.define({
                     '<div class="id">' + it.id + (it.label ? ' · <span class="lbl" title="Tên khi build">' + esc(it.label) + '</span>' : '') + (it.job ? ' · ' + esc(it.job) : '') + ' · ' + ago(it.created) + '</div>' +
                     (it.tags.length ? '<div class="tags">' + it.tags.slice(0, 4).map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
                     (it.error ? '<div class="er" title="' + esc(it.error) + '">⚠ ' + esc(it.error) + '</div>' : '') + '</div>' +
+                    '<div class="cweb">' + (it.hidden ? '<span></span>' : '<button class="wsw' + (it.webHidden ? '' : ' on') + '" role="switch" aria-checked="' + !it.webHidden + '" data-act="web" title="Bật: người mở Board web thấy creative này. Tắt: không thấy, không mở được."><i></i>Hiện trên web</button>') +
+                    '<button' + (it.share === 'on' ? ' class="shared"' : '') + ' data-act="share" title="QR + link riêng: người nhận chỉ chơi được đúng creative này' + (it.share === 'on' ? ' (link đang chạy)' : '') + '">▦ QR</button></div>' +
                     (it.hidden
                         ? '<div class="cacts hid"><button data-act="unhide" title="Đưa trở lại board">↺ Hiện lại</button>'
                         : '<div class="cacts">' +
@@ -366,6 +418,7 @@ module.exports = Editor.Panel.define({
                             : '<button class="ok" data-act="approved" title="Duyệt">✔ Duyệt</button>') +
                         '<button class="bad" data-act="rejected" title="Loại"' + (it.status === 'rejected' ? ' disabled' : '') + '>✖ Loại</button>') +
                     '<button class="play icon" data-act="play" title="Chơi thử">▶</button>' +
+                    '<button class="play icon" data-act="auto" title="Tự chơi: máy tự chơi từ đầu tới bước ra store (chỉ máy dev)">🤖</button>' +
                     '<button class="del icon ghost" data-act="del" title="Xoá…">🗑</button></div></div>';
             }).join('');
             this.renderSel();
@@ -390,7 +443,7 @@ module.exports = Editor.Panel.define({
             $.selN.textContent = 'Đã chọn ' + n;
             const onHidden = this.status === 'hidden';
             $.selUnhide.classList.toggle('cf-hidden', !onHidden);
-            for (const b of [$.selOk, $.selNo, $.selPending]) b.classList.toggle('cf-hidden', onHidden);
+            for (const b of [$.selOk, $.selNo, $.selPending, $.selWebOn, $.selWebOff]) b.classList.toggle('cf-hidden', onHidden);
         },
         renderTask(t) {
             const $ = this.$;
@@ -439,7 +492,7 @@ module.exports = Editor.Panel.define({
             const buttons = allHidden ? [DEL, 'Huỷ'] : [HIDE, DEL, 'Huỷ'];
             const c = await Editor.Dialog.info('Xoá ' + who + '?', {
                 title: 'Xoá creative',
-                detail: (allHidden ? '' : '• ' + HIDE + ': ẩn khỏi Creative Board và Build hàng loạt, JSON + thumbnail vẫn nằm trong creatives/. Hiện lại ở tab "Đã ẩn".\n') +
+                detail: (allHidden ? '' : '• ' + HIDE + ': ẩn khỏi Creative Board và Build hàng loạt, JSON + thumbnail vẫn nằm trong creatives/. Hiện lại ở tab "Đã ẩn". Link riêng (QR) đã gửi vẫn chạy tới khi bấm Tắt link.\n') +
                     '• ' + DEL + ': xoá hẳn creatives/levels/<id>.json và thumbnail, không hoàn tác được.' +
                     (base.length ? '\n\nCreative gốc (' + base.join(', ') + ') không xoá hoàn toàn được.' : '') +
                     (active ? '\n\n' + active + ' đang áp dụng trong scene: active.json giữ nguyên.' : ''),
@@ -472,6 +525,81 @@ module.exports = Editor.Panel.define({
             this.toast('↺ Đã đưa ' + r.n + ' creative trở lại board');
             await this.reload(true);
         },
+        // ------------------------------------------------ hiện trên web, link riêng (QR)
+        /** ids = null → mọi creative của board. */
+        async setWeb(ids, show) {
+            let r;
+            try { r = await req('board-web', { project: this.project, ids: ids || [], all: !ids, show }); } catch (e) { r = { ok: false, error: this.oldExt(e) }; }
+            if (!r.ok) { this.toast('⚠ ' + r.error); return; }
+            this.toast(show ? '🌐 Đã hiện ' + r.n + ' creative trên Board web' : '⊘ Đã ẩn ' + r.n + ' creative khỏi Board web');
+            await this.reload(true);
+            if (this.detailId && this.detail && this.detail.board) {
+                if (!ids || ids.includes(this.detailId)) this.detail.board.webShown = show ? '1' : '';
+                this.renderWebSwitch();
+            }
+        },
+        async setWebAll(show) {
+            const n = this.data.counts.all;
+            const c = await Editor.Dialog.info((show ? 'Hiện' : 'Ẩn') + ' tất cả ' + n + ' creative ' + (show ? 'trên' : 'khỏi') + ' Board web?', { title: 'Board web', detail: 'Áp dụng cho mọi creative của board, kể cả creative không nằm trong trang / bộ lọc đang xem. Lựa chọn bật / tắt từng cái trước đó bị thay.' + (show ? '' : '\nLink riêng (QR) đã gửi vẫn chạy.'), buttons: [show ? 'Hiện tất cả' : 'Ẩn tất cả', 'Huỷ'], default: 0, cancel: 1 });
+            if (c && c.response === 0) this.setWeb(null, show);
+        },
+        renderWebSwitch() {
+            const b = (this.detail && this.detail.board) || {};
+            this.$.dWeb.classList.toggle('on', !!b.webShown);
+            this.$.dWeb.setAttribute('aria-checked', String(!!b.webShown));
+            this.$.dWeb.classList.toggle('cf-hidden', !!b.hidden);
+        },
+        /** Panel mới nhưng main.js của extension còn bản cũ. */
+        oldExt(e) { return 'Extension chưa nạp bản mới: khởi động lại Cocos Creator. (' + (e && e.message || e) + ')'; },
+        /** action: 'open' | 'renew' | 'off' */
+        async share(id, action) {
+            const $ = this.$;
+            let r;
+            try { r = await req('board-share', { project: this.project, id, action }); } catch (e) { r = { ok: false, error: this.oldExt(e) }; }
+            if (!r.ok) { this.toast('⚠ ' + r.error); return; }
+            this.sh = r;
+            $.qName.textContent = r.id + ' · ' + r.name;
+            $.qOn.classList.toggle('cf-hidden', !r.on);
+            $.qOff.classList.toggle('cf-hidden', r.on);
+            $.qStop.classList.toggle('cf-hidden', !r.on);
+            $.qRenew.textContent = r.on ? '↻ Tạo lại link' : '＋ Tạo link mới';
+            const old = $.qHost.value;
+            $.qHost.innerHTML = r.links.map((l) => '<option value="' + esc(l.host) + '">' + esc(l.host) + '</option>').join('');
+            if (r.links.some((l) => l.host === old)) $.qHost.value = old;
+            $.qHost.classList.toggle('cf-hidden', r.links.length < 2);
+            $.qNote.textContent = r.lan
+                ? 'Điện thoại phải dùng cùng mạng Wi-Fi / LAN với máy này, và máy này đang mở project.' + (r.links.length > 1 ? ' Không mở được thì chọn địa chỉ khác ở trên.' : '')
+                : '⚠ Máy này chưa có mạng LAN: link chỉ mở được trên chính máy này.';
+            this.renderShare();
+            $.qmodal.classList.remove('cf-hidden');
+            $.qmodal.focus();
+            const it = ((this.data && this.data.items) || []).find((x) => x.id === id);
+            if (it && it.share !== (r.on ? 'on' : 'off')) { it.share = r.on ? 'on' : 'off'; this.renderGrid(); }
+        },
+        renderShare() {
+            const $ = this.$, l = this.sh.links.find((x) => x.host === $.qHost.value) || this.sh.links[0];
+            $.qImg.innerHTML = l ? l.qr : '';
+            $.qUrl.value = l ? l.url : '';
+        },
+        closeShare() { this.$.qmodal.classList.add('cf-hidden'); if (this.detailId) this.$.modal.focus(); },
+        async copyShare() {
+            const el = this.$.qUrl;
+            el.focus(); el.select();
+            let ok = false;
+            try { await navigator.clipboard.writeText(el.value); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (x) { /* bỏ qua */ } }
+            this.toast(ok ? 'Đã chép link của ' + this.sh.id : 'Không chép được: bôi đen link rồi Ctrl+C');
+        },
+        async shareRenew() {
+            if (this.sh.on) {
+                const c = await Editor.Dialog.info('Tạo lại link của ' + this.sh.id + '?', { title: 'Link riêng', detail: 'Link và QR đã gửi trước đó sẽ không mở được nữa.', buttons: ['Tạo lại', 'Huỷ'], default: 0, cancel: 1 });
+                if (!c || c.response !== 0) return;
+            }
+            this.share(this.sh.id, 'renew');
+        },
+        async shareOff() {
+            const c = await Editor.Dialog.info('Tắt link của ' + this.sh.id + '?', { title: 'Link riêng', detail: 'Người đã nhận link / QR sẽ không mở được nữa. Muốn gửi lại thì tạo link mới.', buttons: ['Tắt link', 'Huỷ'], default: 0, cancel: 1 });
+            if (c && c.response === 0) this.share(this.sh.id, 'off');
+        },
         async shoot(which) {
             const r = await req('board-render', { project: this.project, which });
             if (!r.ok) { this.toast('⚠ ' + r.error); return; }
@@ -480,9 +608,17 @@ module.exports = Editor.Panel.define({
             this._taskRunning = true;
             this.pollTask();
         },
-        async play(id) {
-            this.toast('Đang mở ' + id + '…');
-            const r = await req('board-play', { project: this.project, id });
+        async addScene() {
+            let r;
+            try { r = await req('board-add-scene', { project: this.project }); } catch (e) { r = { ok: false, error: this.oldExt(e) }; }
+            if (!r.ok) { this.toast('⚠ ' + r.error); return; }
+            this.toast(r.added ? '＋ Đã thêm ' + r.id + ' (chạy theo scene). Đang chụp ảnh…' : 'Scene của nhánh này đã có trên board: ' + r.id);
+            await this.reload(true);
+            if (r.added) this.shoot([r.id]);
+        },
+        async play(id, auto) {
+            this.toast((auto ? 'Đang mở tự chơi ' : 'Đang mở ') + id + '…');
+            const r = await req('board-play', { project: this.project, id, auto: !!auto });
             if (!r.ok) this.toast('⚠ ' + r.error);
         },
         // ------------------------------------------------ build hàng loạt
@@ -725,6 +861,7 @@ module.exports = Editor.Panel.define({
             $.dNote.value = b.note || '';
             $.dLabel.value = b.label || '';
             $.dUnhide.classList.toggle('cf-hidden', !b.hidden);
+            this.renderWebSwitch();
             const rv = b.review || {};
             const secs = [];
             if (b.score != null || rv.summary) {
@@ -824,7 +961,10 @@ module.exports = Editor.Panel.define({
             }
             if (act === 'approved' || act === 'rejected') this.setStatus([id], act);
             else if (act === 'unapprove') this.setStatus([id], 'pending');
+            else if (act === 'web') this.setWeb([id], actEl.getAttribute('aria-checked') !== 'true');
+            else if (act === 'share') this.share(id, 'open');
             else if (act === 'play') this.play(id);
+            else if (act === 'auto') this.play(id, true);
             else if (act === 'del') this.removeCreatives([id]);
             else if (act === 'unhide') this.unhide([id]);
             else if (act === 'open') this.openDetail(id);
@@ -837,6 +977,21 @@ module.exports = Editor.Panel.define({
         $.selDel.addEventListener('click', () => this.removeCreatives([...this.sel]));
         $.selUnhide.addEventListener('click', () => this.unhide([...this.sel]));
         $.batch.addEventListener('click', () => this.openBatch(null));
+        // hiện trên web, link riêng (QR)
+        $.selWebOn.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.setWeb(ids, true); });
+        $.selWebOff.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.setWeb(ids, false); });
+        $.webAll.addEventListener('click', () => this.setWebAll(true));
+        $.webNone.addEventListener('click', () => this.setWebAll(false));
+        $.dWeb.addEventListener('click', () => this.setWeb([this.detailId], !((this.detail && this.detail.board) || {}).webShown));
+        $.dShare.addEventListener('click', () => this.share(this.detailId, 'open'));
+        $.qClose.addEventListener('click', () => this.closeShare());
+        $.qmodal.addEventListener('click', (e) => { if (e.target === $.qmodal) this.closeShare(); });
+        $.qmodal.tabIndex = -1;
+        $.qmodal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this.closeShare(); e.preventDefault(); } });
+        $.qHost.addEventListener('change', () => this.renderShare());
+        $.qCopy.addEventListener('click', () => this.copyShare());
+        $.qRenew.addEventListener('click', () => this.shareRenew());
+        $.qStop.addEventListener('click', () => this.shareOff());
         // build hàng loạt
         $.bClose.addEventListener('click', () => this.closeBatch());
         $.bmodal.addEventListener('click', (e) => { if (e.target === $.bmodal) this.closeBatch(); });
@@ -905,6 +1060,8 @@ module.exports = Editor.Panel.define({
         $.dOk.addEventListener('click', () => this.toggleApprove());
         $.dNo.addEventListener('click', () => this.detailStatus('rejected'));
         $.dPlay.addEventListener('click', () => this.play(this.detailId));
+        $.dAuto.addEventListener('click', () => this.play(this.detailId, true));
+        $.addScene.addEventListener('click', () => this.addScene());
         $.dApply.addEventListener('click', async () => {
             const r = await req('board-apply', { project: this.project, id: this.detailId });
             this.toast(r.ok ? '⤓ Đã áp dụng ' + this.detailId + ' vào active.json: Build như thường để xuất playable' : '⚠ ' + r.error);

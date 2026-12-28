@@ -5,7 +5,8 @@
  *   creatives/levels/<id>.json   mỗi creative một file (schema pcf-creative/1)
  *   creatives/thumbs/<id>.jpg    ảnh xem nhanh (tool chụp)
  *   creatives/board.json         trạng thái duyệt (tool ghi): pending | approved | rejected | error;
- *                                hidden = đã xoá khỏi board (file vẫn còn), deleted = đã xoá hẳn (giữ id để không cấp lại)
+ *                                hidden = đã xoá khỏi board (file vẫn còn), deleted = đã xoá hẳn (giữ id để không cấp lại),
+ *                                webShown = hiện trên Board web (không có trường này = KHÔNG hiện)
  *   creatives/_trash/<giờ>/      bản bị loại đã dọn (vẫn khôi phục được)
  *   assets/9.Levels/creatives/active.json   creative đang chạy trong scene (nút Áp dụng)
  *   .pcf/                        dữ liệu làm việc của tool (job, log, tool cho AI), không vào git
@@ -120,6 +121,54 @@ function buildFile(project, c) {
     return f.toLowerCase().startsWith(path.resolve(project).toLowerCase() + path.sep) ? f : '';
 }
 
+/** Nhánh git đang mở ('' nếu không phải repo git / đang ở commit rời). Đọc file, không gọi git. */
+function gitBranch(project) {
+    try {
+        let g = path.join(project, '.git');
+        if (fs.statSync(g).isFile()) g = path.resolve(project, fs.readFileSync(g, 'utf8').replace(/^gitdir:\s*/, '').trim()); // worktree
+        const m = /^ref: refs\/heads\/(.+)$/.exec(fs.readFileSync(path.join(g, 'HEAD'), 'utf8').trim());
+        return m ? m[1] : '';
+    } catch (e) { return ''; }
+}
+
+/**
+ * Creative chạy theo scene (trường scene, vd "db://assets/6.Scenes/PlayScene.scene"; branch = nhánh git của ver đó).
+ * Các ver dùng chung một file scene, mỗi ver một nhánh → chỉ đúng khi project đang ở nhánh của ver.
+ * @returns {null | {ok:boolean, uuid:string, error:string}} null: creative không khai scene
+ */
+function sceneOf(project, c) {
+    if (!c || typeof c.scene !== 'string' || !/\.scene$/i.test(c.scene)) return null;
+    const f = path.resolve(project, c.scene.replace(/^db:\/\//, ''));
+    if (!f.toLowerCase().startsWith(path.resolve(project, 'assets').toLowerCase() + path.sep)) return { ok: false, uuid: '', error: 'Đường dẫn scene không hợp lệ: ' + c.scene };
+    const now = gitBranch(project);
+    if (c.branch && now && c.branch !== now) return { ok: false, uuid: '', error: 'Ver này chạy theo scene ở nhánh ' + c.branch + ', project đang mở nhánh ' + now + '.' };
+    const meta = readJson(f + '.meta', null);
+    if (!fs.existsSync(f) || !meta || !meta.uuid) return { ok: false, uuid: '', error: 'Không có scene ' + c.scene };
+    return { ok: true, uuid: meta.uuid, error: '' };
+}
+
+/** File build thật sự dùng để chạy: '' khi creative đang chạy theo scene (có scene đúng nhánh thì không dùng bản build). */
+function runBuild(project, c) {
+    const s = sceneOf(project, c);
+    return s && s.ok ? '' : buildFile(project, c);
+}
+
+/** Thêm một ver chạy theo scene đang làm. Mỗi nhánh + scene chỉ một creative. */
+function addScene(project, o) {
+    const branch = gitBranch(project);
+    const c = { $schema: 'pcf-creative/1', id: '', name: String(o.name || branch || 'Ver mới').slice(0, 120), tags: [], scene: o.scene, branch, notes: '', created: new Date().toISOString() };
+    const s = sceneOf(project, c);
+    if (!s || !s.ok) throw new Error((s && s.error) || 'Scene không hợp lệ: ' + o.scene);
+    const dup = creativeIds(project).find((id) => { const x = readCreative(project, id); return x && x.scene === c.scene && (x.branch || '') === branch; });
+    if (dup) return { id: dup, added: false };
+    c.id = nextIds(project, 1)[0];
+    writeJson(path.join(P(project).levels, c.id + '.json'), c);
+    const b = readBoard(project);
+    b.items[c.id] = { status: 'pending', label: (branch || '').replace(/[^A-Za-z0-9_.-]/g, '_') || undefined };
+    writeBoard(project, b);
+    return { id: c.id, added: true };
+}
+
 /** n id mới liên tiếp (tính cả id trong thùng rác và id đã giữ chỗ để không dùng lại). */
 function nextIds(project, n, reserved = []) {
     let max = 0; // c0000 luôn dành cho baseline (creative gốc), kể cả khi chưa data hoá
@@ -159,6 +208,8 @@ function summary(project, id, board, contract) {
         baseline: !!(contract && contract.baseline === id),
         status: STATUSES.includes(b.status) ? b.status : 'pending',
         hidden: !!b.hidden,
+        webHidden: !b.webShown,
+        scene: ((s) => (s ? { ok: s.ok, error: s.error } : null))(sceneOf(project, c)),
         score: b.score == null ? null : b.score,
         review: b.review || null,
         error: b.error || '',
@@ -187,7 +238,7 @@ function page(project, o = {}) {
     const contract = readContract(project);
     const all = creativeIds(project).map((id) => summary(project, id, board, contract));
     const shown = all.filter((s) => !s.hidden);
-    const counts = { all: shown.length, pending: 0, approved: 0, rejected: 0, error: 0, hidden: all.length - shown.length };
+    const counts = { all: shown.length, pending: 0, approved: 0, rejected: 0, error: 0, hidden: all.length - shown.length, web: shown.filter((s) => !s.webHidden).length };
     for (const s of shown) counts[s.status] = (counts[s.status] || 0) + 1;
     let list = o.status === 'hidden' ? all.filter((s) => s.hidden) : shown;
     if (o.status && o.status !== 'all' && o.status !== 'hidden') list = list.filter((s) => s.status === o.status);
@@ -286,6 +337,30 @@ function setHidden(project, ids, hidden) {
         n++;
     }
     writeBoard(project, b);
+    return n;
+}
+
+/** Creative này có hiện trên Board web không (còn file, chưa xoá khỏi board, dev đã bật "Hiện trên web"). */
+function webVisible(project, id, board) {
+    if (!ID_RE.test(String(id)) || !readCreative(project, id)) return false;
+    const it = (board || readBoard(project)).items[id] || {};
+    return !it.hidden && !!it.webShown;
+}
+
+/** Bật / tắt "Hiện trên web". ids = null → mọi creative đang trên board. Trả về số creative thật sự đổi. */
+function setWebHidden(project, ids, hidden) {
+    const b = readBoard(project);
+    const at = new Date().toISOString();
+    let n = 0;
+    for (const id of ids || visibleIds(project)) {
+        if (!ID_RE.test(id) || !readCreative(project, id)) continue;
+        const cur = b.items[id] || { status: 'pending' };
+        if (!cur.webShown === !!hidden) continue;
+        b.items[id] = Object.assign({}, cur);
+        if (hidden) delete b.items[id].webShown; else b.items[id].webShown = at;
+        n++;
+    }
+    if (n) writeBoard(project, b);
     return n;
 }
 
@@ -439,6 +514,6 @@ function info(project) {
 
 module.exports = {
     P, STATUSES, readJson, writeJson, hasGameplay, isCocosProject, gameName, runtimeStatus, installRuntime,
-    readContract, readBoard, writeBoard, creativeIds, readCreative, buildFile, nextIds, thumbFile, summary, page, setStatus, record,
-    activeId, apply, trashRejected, visibleIds, setHidden, deleteCreatives, validateOne, info, listFiles, backupRevision, undoRevision, annotateRevision, revertRevision, safeFile, setLabel,
+    readContract, readBoard, writeBoard, creativeIds, readCreative, buildFile, runBuild, sceneOf, gitBranch, addScene, nextIds, thumbFile, summary, page, setStatus, record,
+    activeId, apply, trashRejected, visibleIds, setHidden, webVisible, setWebHidden, deleteCreatives, validateOne, info, listFiles, backupRevision, undoRevision, annotateRevision, revertRevision, safeFile, setLabel,
 };

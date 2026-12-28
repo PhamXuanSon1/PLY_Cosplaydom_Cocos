@@ -8,6 +8,11 @@
  *     (cùng cách Build hàng loạt chèn vào bản playable), nên một bản build dùng cho mọi creative.
  *   - Người duyệt chọn Duyệt / Loại (nháp trên trình duyệt của họ) rồi bấm "Gửi cho dev":
  *     trạng thái ghi vào creatives/board.json, lượt gửi lưu ở creatives/reviews/<giờ>_<tên>.json, dev được báo.
+ *   - Creative chạy theo scene (store.sceneOf): trang chơi lấy thẳng từ preview của Cocos editor đang mở project, không cần build.
+ *     Trang và file của preview đi qua server này (PREVIEW_PATHS), chỉ cho người được xem một creative như vậy.
+ *   - Mặc định creative KHÔNG hiện trên web; chưa bật "Hiện trên web" (board.json: webShown) thì server coi như không có: không liệt kê, không ảnh, không chơi, không duyệt.
+ *   - Link riêng /s/<token>/ (core/share): chỉ chơi đúng một creative, kể cả khi nó đang ẩn trên board.
+ *   - Tự chơi (web/autoplay.js): chỉ máy dev, server không đưa file này cho máy khác.
  *   - Chỉ máy dev (mở bằng localhost) thấy khu Dev: các lượt gửi, Build hàng loạt các bản đã duyệt (core/batch).
  *
  * Trong editor: extension tự bật server khi mở project có creatives/ (menu Tools → Creative Board (Web)).
@@ -20,9 +25,16 @@ const http = require('http');
 const os = require('os');
 const store = require('../core/store');
 const batch = require('../core/batch');
+const share = require('../core/share');
+const qr = require('../core/qr');
 
 const PAGE = path.join(__dirname, 'board.html');
+const SHARE_PAGE = path.join(__dirname, 'share.html');
+const AUTOPLAY = path.join(__dirname, 'autoplay.js');
 const DEFAULT_PORT = 7710;
+/** Đường dẫn gốc của preview Cocos (không trùng đường dẫn nào của board). socket.io không chuyển: chỉ dùng để tự tải lại trang. */
+const PREVIEW_PATHS = /^\/(?:(?:scripting|preview-app|engine_external|assets|query-extname|missing-asset|scene)\/|(?:settings\.js|index\.css)$)/;
+const SHARE_COOKIE = 'pcf_share';
 const MAX_BODY = 1 << 20;
 const MIME = {
     '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.mjs': 'application/javascript; charset=utf-8',
@@ -38,6 +50,30 @@ const SDK_STUB = '<script id="pcf-web-sdk">(function(){var post=function(t){try{
 function isLoopback(req) {
     const a = (req.socket && req.socket.remoteAddress) || '';
     return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
+
+/**
+ * Tự chơi chỉ dành cho máy dev: kết nối từ chính máy này VÀ mở bằng localhost.
+ * Xét cả Host vì đi qua proxy / tunnel thì máy người khác cũng hiện ra như kết nối từ 127.0.0.1.
+ */
+function isDevBrowser(req) {
+    return isLoopback(req) && !req.headers['x-forwarded-for'] && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || '');
+}
+
+/** Lệnh ghi chỉ nhận từ chính trang board: Origin (nếu có) phải trùng Host. */
+function sameOrigin(req) {
+    const o = req.headers.origin;
+    if (!o) return true;
+    try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
+}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'); }
+
+/** Trang báo ngắn cho người mở link riêng (link sai / đã tắt / bản chơi chưa sẵn sàng). */
+function notePage(title, text) {
+    return '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) + '</title>' +
+        '<style>html,body{margin:0;height:100%;background:#14161b;color:#e8eaf0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}body{display:flex;align-items:center;justify-content:center;text-align:center}' +
+        'div{padding:24px;max-width:340px}h1{font-size:20px;margin:0 0 8px}p{margin:0;color:#9aa3b5}</style></head><body><div><h1>' + esc(title) + '</h1><p>' + esc(text) + '</p></div></body></html>';
 }
 
 function lanIps() {
@@ -125,8 +161,144 @@ function create(project, opts = {}) {
     }
     /** Đường dẫn con nằm trong dir (chặn ../). */
     function inside(dir, rel) {
-        const f = path.resolve(dir, '.' + path.sep + decodeURIComponent(rel).replace(/\\/g, '/'));
+        let r;
+        try { r = decodeURIComponent(rel).replace(/\\/g, '/'); } catch (e) { return ''; } // %xx hỏng
+        const f = path.resolve(dir, '.' + path.sep + r);
         return f.toLowerCase().startsWith(path.resolve(dir).toLowerCase() + path.sep) ? f : '';
+    }
+
+    // ---- creative chạy theo scene: chuyển tiếp từ preview của Cocos editor ----
+    async function previewBase() {
+        let u = '';
+        try { u = opts.previewUrl ? await opts.previewUrl() : (store.readJson(path.join(project, '.pcf', 'editor.json'), {}) || {}).preview; } catch (e) { /* editor chưa sẵn sàng */ }
+        return /^http:\/\/(127\.0\.0\.1|localhost):\d+\/?$/.test(u || '') ? u.replace(/\/?$/, '/') : '';
+    }
+    function fromPreview(base, rel, method) {
+        return new Promise((resolve, reject) => {
+            const r = http.request(base + rel.replace(/^\//, ''), { method: method || 'GET', timeout: 30000 }, resolve);
+            r.on('timeout', () => r.destroy(new Error('preview không trả lời')));
+            r.on('error', reject);
+            r.end();
+        });
+    }
+    const NO_PREVIEW = 'Creative này chạy theo scene: cần mở project trong Cocos Creator trên máy dev.';
+    async function sendScenePage(req, res, sc, tail) {
+        const base = await previewBase();
+        let html = '';
+        try {
+            if (!base) throw new Error('chưa mở editor');
+            const r = await fromPreview(base, '');
+            const parts = [];
+            for await (const d of r) parts.push(d);
+            html = Buffer.concat(parts).toString('utf8');
+            if (r.statusCode !== 200 || !/id="GameCanvas"/.test(html)) throw new Error('trang preview lạ');
+        } catch (e) { send(res, 503, notePage('Chưa chơi được', NO_PREVIEW), MIME['.html'], { 'Cache-Control': 'no-store' }); return; }
+        html = html
+            .replace(/(id="view-select"[^>]*\svalue=")[^"]*"/, '$1WebpageFullScreen"') // phủ kín khung, không dùng khung máy giả lập
+            .replace(/(id="btn-(?:show-fps|rotate)"\s+class=")[^"]*"/g, '$1"')
+            .replace(/<script[^>]*vconsole[^>]*>\s*<\/script>/gi, '') // công cụ gỡ lỗi của preview, người xem không cần
+            .replace(/(id="opts-debug-mode"\s+value=")[^"]*"/, '$1NONE"')
+            .replace(/settings\.js\?scene=[\w-]+/, 'settings.js?scene=' + sc.uuid); // đúng scene của ver, kể cả khi editor đang mở scene khác
+        const css = '<style>.toolbar{display:none!important}html,body,.content,.contentWrap,#GameDiv{margin:0!important;padding:0!important;border:0!important;width:100%!important;height:100%!important;background:#000}</style>';
+        send(res, 200, batch.injectHtml(html, '<base href="/">' + SDK_STUB).replace(/<\/head>/i, () => css + '</head>') + tail, MIME['.html'], { 'Cache-Control': 'no-store' });
+    }
+    /** Người này có đang được xem một creative chạy theo scene không: máy dev, creative đang hiện trên web, hoặc có link riêng. */
+    function maySeeScene(req) {
+        if (isDevBrowser(req)) return true;
+        const live = (id) => { const s = store.sceneOf(project, store.readCreative(project, id)); return !!s && s.ok; };
+        const m = new RegExp('(?:^|;\\s*)' + SHARE_COOKIE + '=([A-Za-z0-9_-]{22})').exec(req.headers.cookie || '');
+        const shared = m ? share.find(project, m[1]) : '';
+        if (shared && live(shared)) return true;
+        const b = store.readBoard(project);
+        return store.creativeIds(project).some((id) => store.webVisible(project, id, b) && live(id));
+    }
+    async function sendPreviewFile(req, res, u) {
+        if ((req.method !== 'GET' && req.method !== 'HEAD') || !maySeeScene(req)) { send(res, 404, 'Không có'); return; }
+        const base = await previewBase();
+        if (!base) { send(res, 503, NO_PREVIEW); return; }
+        try {
+            const r = await fromPreview(base, u.pathname + u.search, req.method);
+            const h = { 'Cache-Control': r.headers['cache-control'] || 'no-cache' };
+            for (const k of ['content-type', 'content-length', 'content-encoding', 'etag', 'last-modified']) if (r.headers[k]) h[k] = r.headers[k];
+            res.writeHead(r.statusCode, h);
+            r.on('error', () => res.destroy());
+            r.pipe(res);
+        } catch (e) { if (!res.headersSent) send(res, 502, NO_PREVIEW); else res.destroy(); }
+    }
+
+    // ---- chơi thử ----
+    /** Thanh Tự chơi chèn thẳng vào trang (cửa sổ chơi thử mở từ panel Board của editor): chỉ máy dev. start: vào là tự chơi luôn. */
+    function autoTag(start) {
+        return '<script>' + (start ? 'window.__pcfAutoStart=true;' : '') + '(function w(){if(!document.body||document.readyState!=="complete"){setTimeout(w,100);return}\n' + fs.readFileSync(AUTOPLAY, 'utf8').replace(/<\/script/gi, '<\\/script') + '\n})();</script>';
+    }
+    /** Trang chơi của một creative: scene đang làm, bản build riêng, không thì build/web-mobile chèn JSON creative. */
+    function sendPlay(req, res, c, bar) {
+        const sc = store.sceneOf(project, c);
+        const tail = bar && isDevBrowser(req) ? autoTag(bar === 'auto') : '';
+        if (sc && sc.ok) return sendScenePage(req, res, sc, tail);
+        const own = store.runBuild(project, c);
+        if (own) { sendFile(req, res, own, tail ? (html) => html + tail : null); return; } // ver có bản build riêng: chạy đúng file đó
+        if (sc) { send(res, 503, notePage('Chưa chơi được', sc.error), MIME['.html']); return; }
+        if (!buildInfo().ok) { send(res, 503, buildInfo().error); return; }
+        sendFile(req, res, path.join(webDir, 'index.html'), (html) => batch.injectHtml(html, SDK_STUB + batch.scriptTag(c)) + tail);
+    }
+    /** File của build/web-mobile (script, ảnh…). Trang .html chỉ đi qua sendPlay, không đưa bản gốc. */
+    function sendWebFile(req, res, rel) {
+        const f = inside(webDir, rel);
+        if (!f) { send(res, 403, 'Đường dẫn không hợp lệ'); return; }
+        const name = path.relative(webDir, f);
+        if (/\.html?$/i.test(name) || name.includes(':')) { send(res, 404, 'Không có file'); return; }
+        sendFile(req, res, f);
+    }
+
+    // ---- link riêng (QR) ----
+    /**
+     * Lấy / tạo lại / tắt link riêng của một creative (panel Board và /api/share dùng chung).
+     * @param {'open'|'renew'|'off'} action
+     * @param {string} [host] host người xem đang dùng: địa chỉ này đứng đầu danh sách
+     */
+    async function shareView(id, action, host) {
+        const token = share.update(project, id, action);
+        const c = store.readCreative(project, id);
+        const out = { id, name: c.name || id, on: !!token, lan: true, links: [] };
+        if (!token) return out;
+        let bases = lanIps().map((ip) => ip + ':' + port());
+        if (!bases.length) { out.lan = false; bases = ['localhost:' + port()]; }
+        if (host && bases.includes(host)) bases = [host].concat(bases.filter((b) => b !== host));
+        for (const b of bases) { const url = 'http://' + b + '/s/' + token; out.links.push({ host: b, url, qr: await qr.svg(url) }); }
+        return out;
+    }
+
+    /** /s/<token>[/play/…]: chỉ đưa ra file của đúng creative mà token trỏ tới. */
+    async function handleShare(req, res, p) {
+        // không để lộ link qua Referer khi người chơi bấm sang store
+        res.setHeader('Referrer-Policy', 'no-referrer');
+        res.setHeader('X-Robots-Tag', 'noindex');
+        const page = (code, html) => send(res, code, html, MIME['.html'], { 'Cache-Control': 'no-store' });
+        const gone = () => page(404, notePage('Link này không còn dùng được', 'Link sai, đã bị tắt hoặc đã được thay bằng link mới. Hãy xin lại link từ người gửi.'));
+        const m = /^\/s\/([A-Za-z0-9_-]+)(\/.*)?$/.exec(p);
+        const id = m && (req.method === 'GET' || req.method === 'HEAD') ? share.find(project, m[1]) : '';
+        if (!id) { gone(); return; }
+        const c = store.readCreative(project, id);
+        const sc = store.sceneOf(project, c);
+        const live = !!(sc && sc.ok);
+        const own = store.runBuild(project, c);
+        const root = '/s/' + m[1] + '/play/';
+        const rest = m[2] || '/';
+        if (rest === '/') {
+            if (live ? !(await previewBase()) : own ? !fs.existsSync(own) : sc ? true : !buildInfo().ok) { page(503, notePage('Bản chơi chưa sẵn sàng', 'Hãy báo người gửi link build lại rồi mở lại link này.')); return; }
+            page(200, fs.readFileSync(SHARE_PAGE, 'utf8').replace(/{{(NAME|SRC)}}/g, (x, k) => (k === 'NAME' ? esc(c.name || id) : root + (live ? '?map=1' : ''))));
+            return;
+        }
+        if (rest === '/play') { res.writeHead(302, { Location: root }); res.end(); return; }
+        if (rest === '/play/' || rest === '/play/index.html') {
+            // file của preview nằm ở đường dẫn gốc, không mang mã trong link: nhớ mã bằng cookie của phiên này
+            if (live) res.setHeader('Set-Cookie', SHARE_COOKIE + '=' + m[1] + '; Path=/; HttpOnly; SameSite=Lax');
+            await sendPlay(req, res, c);
+            return;
+        }
+        if (rest.startsWith('/play/') && !own && !sc) { sendWebFile(req, res, rest.slice(6)); return; }
+        gone();
     }
 
     // ---- lượt gửi duyệt ----
@@ -134,9 +306,9 @@ function create(project, opts = {}) {
         const reviewer = String(body.reviewer || '').trim().slice(0, 60);
         if (!reviewer) throw new Error('Nhập tên người duyệt trước khi gửi.');
         const list = Array.isArray(body.decisions) ? body.decisions : [];
-        const known = new Set(store.creativeIds(project));
         const at = new Date().toISOString();
         const b = store.readBoard(project);
+        const known = new Set(store.creativeIds(project).filter((id) => store.webVisible(project, id, b)));
         const done = [];
         for (const d of list) {
             const id = String(d && d.id || '');
@@ -204,18 +376,26 @@ function create(project, opts = {}) {
 
         if (p === '/' || p === '/index.html') { sendFile(req, res, PAGE, (s) => s); return; }
 
+        if (p === '/autoplay.js') {
+            if (!isDevBrowser(req)) { send(res, 403, 'Tự chơi chỉ dùng được trên máy dev'); return; }
+            sendFile(req, res, AUTOPLAY);
+            return;
+        }
         if (p === '/api/info') {
             const b = buildInfo();
-            json(res, { game: store.gameName(project), dev, build: b, lan: lanIps().map((ip) => 'http://' + ip + ':' + port()), batchRunning: !!(job && job.running) });
+            json(res, { game: store.gameName(project), dev, auto: isDevBrowser(req), build: b, lan: lanIps().map((ip) => 'http://' + ip + ':' + port()), batchRunning: !!(job && job.running) });
             return;
         }
         if (p === '/api/list') {
-            const { meta, items } = allItems();
+            const all = allItems();
+            const items = all.items.filter((s) => !s.webHidden);
+            const counts = { all: items.length, pending: 0, approved: 0, rejected: 0, error: 0, hidden: 0 };
+            for (const s of items) counts[s.status]++;
             const bi = store.readBoard(project).items;
             json(res, {
-                game: meta.game, counts: meta.counts, active: meta.active,
+                game: all.meta.game, counts, active: items.some((s) => s.id === all.meta.active) ? all.meta.active : '',
                 items: items.map((s) => ({
-                    id: s.id, name: s.name, own: !!store.buildFile(project, store.readCreative(project, s.id)), tags: s.tags, notes: s.notes, baseline: s.baseline, status: s.status, score: s.score,
+                    id: s.id, name: s.name, own: !!s.scene || !!store.runBuild(project, store.readCreative(project, s.id)), scene: !!(s.scene && s.scene.ok), tags: s.tags, notes: s.notes, baseline: s.baseline, status: s.status, score: s.score,
                     review: s.review, error: s.error, note: s.note, at: s.at, job: s.job, thumb: s.thumb ? '/thumbs/' + s.id + '?v=' + Math.round(s.thumbMtime) : '',
                     by: (bi[s.id] || {}).by || '',
                 })),
@@ -224,7 +404,7 @@ function create(project, opts = {}) {
         }
         if (p.startsWith('/thumbs/')) {
             const id = p.slice(8);
-            const f = /^c\d{4,}$/.test(id) ? store.thumbFile(project, id) : '';
+            const f = store.webVisible(project, id) ? store.thumbFile(project, id) : '';
             if (!f) { send(res, 404, 'Không có thumbnail'); return; }
             sendFile(req, res, f);
             return;
@@ -232,22 +412,33 @@ function create(project, opts = {}) {
         if (p === '/play' || p === '/play/' || p === '/play/index.html') {
             if (p === '/play') { res.writeHead(302, { Location: '/play/' + u.search }); res.end(); return; }
             const id = u.searchParams.get('id') || '';
-            const c = /^c\d{4,}$/.test(id) ? store.readCreative(project, id) : null;
-            if (!c) { send(res, 404, 'Không có creative ' + id); return; }
-            const own = store.buildFile(project, c);
-            if (own) { sendFile(req, res, own); return; } // ver có bản build riêng: chạy đúng file đó
-            if (!buildInfo().ok) { send(res, 503, buildInfo().error); return; }
-            sendFile(req, res, path.join(webDir, 'index.html'), (html) => batch.injectHtml(html, SDK_STUB + batch.scriptTag(c)));
+            // máy dev chơi thử được cả creative chưa bật "Hiện trên web"
+            if (!store.webVisible(project, id) && !(isDevBrowser(req) && /^c\d{4,}$/.test(id) && store.readCreative(project, id))) { send(res, 404, 'Không có creative ' + id); return; }
+            const c = store.readCreative(project, id), sc = store.sceneOf(project, c);
+            if (sc && sc.ok && !u.searchParams.has('map')) { u.searchParams.set('map', '1'); res.writeHead(302, { Location: '/play/' + u.search }); res.end(); return; } // luôn chơi từ đầu, bỏ qua "Test Start Map" đang để trong scene
+            await sendPlay(req, res, c, u.searchParams.get('auto') === '1' ? 'auto' : u.searchParams.get('bar') === '1' ? 'bar' : '');
             return;
         }
-        if (p.startsWith('/play/')) {
-            const f = inside(webDir, p.slice(6));
-            if (!f) { send(res, 403, 'Đường dẫn không hợp lệ'); return; }
-            sendFile(req, res, f);
+        if (p.startsWith('/play/')) { sendWebFile(req, res, p.slice(6)); return; }
+        if (p === '/s' || p.startsWith('/s/')) { await handleShare(req, res, p); return; }
+        if (PREVIEW_PATHS.test(p)) { await sendPreviewFile(req, res, u); return; }
+        if (p === '/socket.io/socket.io.js') { send(res, 200, 'window.io=function(){return{on:function(){},emit:function(){}}};', MIME['.js']); return; } // preview cần có, board không dùng tự tải lại
+        if (p === '/api/share' && req.method === 'POST') { // {id, action}: link riêng của creative người xem đang thấy trên board
+            if (!sameOrigin(req) || !/^application\/json\b/i.test(req.headers['content-type'] || '')) { json(res, { ok: false, error: 'Yêu cầu không hợp lệ' }, 403); return; }
+            try {
+                const b = await readBody(req);
+                const id = String(b.id || '');
+                if (!store.webVisible(project, id)) { json(res, { ok: false, error: 'Không có creative ' + id }, 404); return; }
+                json(res, Object.assign({ ok: true }, await shareView(id, b.action, req.headers.host)));
+            } catch (e) { json(res, { ok: false, error: e.message }, 400); }
             return;
         }
         if (p === '/api/submit' && req.method === 'POST') {
-            try { json(res, Object.assign({ ok: true }, submit(await readBody(req)))); } catch (e) { json(res, { ok: false, error: e.message }, 400); }
+            try {
+                const r = Object.assign({ ok: true }, submit(await readBody(req)));
+                delete r.approvedTotal; // tính cả creative đang ẩn trên web: chỉ báo cho dev
+                json(res, r);
+            } catch (e) { json(res, { ok: false, error: e.message }, 400); }
             return;
         }
         if (p === '/api/reviews') {
@@ -271,7 +462,7 @@ function create(project, opts = {}) {
     }
 
     const server = http.createServer((req, res) => {
-        handle(req, res).catch((e) => { try { send(res, 500, String(e && e.stack || e)); } catch (x) { /* đã gửi */ } });
+        handle(req, res).catch((e) => { try { send(res, 500, isLoopback(req) ? String(e && e.stack || e) : 'Lỗi server'); } catch (x) { /* đã gửi */ } });
     });
     let boundPort = 0;
     function port() { return boundPort; }
@@ -304,7 +495,7 @@ function create(project, opts = {}) {
         try { fs.unlinkSync(path.join(project, '.pcf', 'web.json')); } catch (e) { /* bỏ qua */ }
     }
 
-    return { listen, stop, port, server, project };
+    return { listen, stop, port, server, project, share: shareView };
 }
 
 module.exports = { create, lanIps, DEFAULT_PORT };
