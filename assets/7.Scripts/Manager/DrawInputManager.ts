@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Camera, Vec3, Vec2, Sprite, Animation, CCFloat, CCBoolean, EventTouch, Input, input, tween, Tween, UIOpacity, UITransform, geometry, PhysicsSystem, PhysicsSystem2D, Collider, Collider2D, RigidBody2D, Layers, game, BoxCollider2D, CircleCollider2D, PolygonCollider2D, Intersection2D, director, view, warn, ParticleSystem2D } from 'cc';
+import { _decorator, Component, Node, Camera, Vec3, Vec2, Sprite, Animation, CCFloat, CCBoolean, EventTouch, Input, input, tween, Tween, UIOpacity, UITransform, geometry, PhysicsSystem, PhysicsSystem2D, Collider, Collider2D, RigidBody2D, Layers, game, BoxCollider2D, CircleCollider2D, PolygonCollider2D, Intersection2D, director, view, warn, ParticleSystem2D, Quat } from 'cc';
 import { AppLovinAnalytics } from '../Tool/AppLovinAnalytics';
 import { FxType, Ply_SoundManager } from '../ScriptTemplate/Ply_SoundManager';
 import { CharacterManager } from './CharacterManager';
@@ -1373,9 +1373,31 @@ export class DrawInputManager extends Component {
         return item.getComponent(DrawItemGraphic) || item.getComponentInChildren(DrawItemGraphic);
     }
 
+    /**
+     * Xoay phẳng quanh trục Z tới góc `euler`, theo đường ngắn nhất.
+     * Không tween thẳng eulerAngles: góc Z ngoài ±90° bị Cocos đổi thành (180, 180, z) nên X / Y cũng chạy theo,
+     * món đồ lộn trong không gian 3D và ảnh trông như bị lật.
+     */
+    private tweenRotation(node: Node, euler: Vec3): void {
+        const flat = (q: Quat) => Math.abs(q.x) < 1e-3 && Math.abs(q.y) < 1e-3;
+        const angleZ = (q: Quat) => 2 * Math.atan2(q.z, q.w) * 180 / Math.PI;
+        const from = node.rotation.clone();
+        const to = Quat.fromEuler(new Quat(), euler.x, euler.y, euler.z);
+        if (!flat(from) || !flat(to)) { // cố ý xoay cả X / Y (VD lật mặt món đồ)
+            tween(node).to(0.2, { eulerAngles: euler }).start();
+            return;
+        }
+        const start = angleZ(from);
+        let delta = (angleZ(to) - start) % 360;
+        if (delta > 180) delta -= 360;
+        else if (delta < -180) delta += 360;
+        node.angle = start; // cùng hướng, nhưng ghi lại thành (0, 0, z)
+        tween(node).to(0.2, { angle: start + delta }).start();
+    }
+
     /** Tween xoay sang DragRotation + (nếu bật) phóng to item khi cầm lên. Gọi SAU khi đã reparent sang DragLayer/Canvas. */
     private tweenGrabTransform(node: Node, graphic: DrawItemGraphic): void {
-        tween(node).to(0.2, { eulerAngles: graphic.DragRotation }).start();
+        this.tweenRotation(node, graphic.DragRotation);
 
         if (graphic.enableScaleOnDrag && graphic.dragScaleMultiplier > 0) {
             // Lấy scale gốc quy đổi theo parent hiện tại rồi nhân multiplier (dùng scale gốc để không sai số khi cầm lại lúc item đang bay về).
@@ -1386,7 +1408,7 @@ export class DrawInputManager extends Component {
 
     /** Tween xoay về SpawnRotation + (nếu bật) thu nhỏ item về scale gốc khi thả tay. Node vẫn đang dưới DragLayer/Canvas nên phải quy đổi theo parent hiện tại. */
     private tweenRestoreTransform(node: Node, graphic: DrawItemGraphic): void {
-        tween(node).to(0.2, { eulerAngles: graphic.SpawnRotation }).start();
+        this.tweenRotation(node, graphic.SpawnRotation);
 
         if (graphic.enableScaleOnDrag) {
             const target = this.getRestoreLocalScale(node, graphic);
