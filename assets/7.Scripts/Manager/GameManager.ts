@@ -99,7 +99,7 @@ export class GameManager extends Component {
         type: CCInteger,
         group: { name: '4. Test', id: 'testMap' },
         displayName: 'Test Start Map',
-        tooltip: 'Chỉ dùng khi preview: chơi thẳng từ map này, các map trước tự coi như đã xong (tóc, makeup, quần áo đúng trạng thái).\n0 = chơi từ đầu. Bản build luôn chơi từ đầu.\nCũng có thể thêm ?map=5 vào địa chỉ preview.'
+        tooltip: 'Chỉ dùng khi preview: chơi thẳng từ map này, các map trước tự coi như đã xong (tóc, makeup, quần áo đúng trạng thái).\n0 = chơi từ đầu (có intro nếu bật Has Map Intro). -1 = luôn vào intro. 1 = vào thẳng map 1, bỏ qua intro.\nBản build luôn chơi từ đầu.\nCũng có thể thêm ?map=5 vào địa chỉ preview.'
     })
     public testStartMap: number = 0;
 
@@ -188,6 +188,12 @@ export class GameManager extends Component {
         GameManager.instance = this;
         (globalThis as any).GameManager = GameManager;
 
+        // Preview: ?intro=1 / ?intro=0 thay cho ô Has Map Intro (Creative Board chạy bản HasIntro / NoIntro từ cùng một scene)
+        if (PREVIEW && typeof location !== 'undefined') {
+            const q = /[?&]intro=([01])/.exec(location.search || '');
+            if (q) this.hasMapIntro = q[1] === '1';
+        }
+
         // Tự động nhận diện Google Build nếu build qua Playable Ads Adapter (injected window.IS_GOOGLE_BUILD hoặc window.clickTag)
         if (typeof window !== 'undefined' && ((window as any).IS_GOOGLE_BUILD === true || typeof (window as any).clickTag !== 'undefined')) {
             this.isGoogleBuild = true;
@@ -203,7 +209,8 @@ export class GameManager extends Component {
 
         // Trạng thái map ban đầu do code quyết định, không phụ thuộc node active/deactive hay tư thế đang để trong editor
         const startMap = this.getTestStartMap();
-        if (startMap > 1) {
+        if (startMap < 0) this.hasMapIntro = true;
+        if (startMap > 0) {
             this.skipToMap(startMap);
         } else if (this.hasMapIntro) {
             this.TurnOnIntro();
@@ -215,14 +222,18 @@ export class GameManager extends Component {
     private getTestStartMap(): number {
         if (!PREVIEW) return 0;
         const q = typeof location !== 'undefined' ? /[?&]map=(\d+)/.exec(location.search || '') : null;
-        return Math.min(this.maps.length, q ? parseInt(q[1], 10) : this.testStartMap);
+        // ?map=1 (Creative Board luôn gửi) = chơi từ đầu, có intro hay không theo Has Map Intro
+        const n = q ? parseInt(q[1], 10) : this.testStartMap;
+        return q && n <= 1 ? 0 : Math.min(this.maps.length, n);
     }
 
     /** Vào thẳng map `n` (đếm từ 1): các map trước được hoàn thành ngầm để tóc / makeup / quần áo đúng trạng thái. */
     public skipToMap(n: number): void {
+        this.hasMapIntro = false; // đã bỏ qua intro: chạm lần đầu là chơi luôn, không chạy hiệu ứng intro rồi quay về map 1
         for (let i = 0; i < n - 1; i++) {
             const m = this.maps[i];
             this.applyPoses(m, 0);
+            EventHandler.emitEvents(m.onMapStart); // VD: đeo sẵn băng đô khi vào màn makeup
             if (DrawItemManager.Instance != null) DrawItemManager.Instance.completeMapInstantly(i, this.hintOrder(i));
         }
         this.TurnOnMap(n);
@@ -355,8 +366,13 @@ export class GameManager extends Component {
 
     /** Công cụ Test Map: hiện map trong editor (đúng node, đúng tư thế, đúng tóc/đồ) và đặt preview chơi từ map này. */
     public TestMap(map: number): void {
+        if (map < 1 && this.hasMapIntro && this.listObjectInIntro.length > 0) { // Chơi từ đầu của bản có intro
+            this.TestIntro();
+            this.testStartMap = 0;
+            return;
+        }
         const n = Math.max(1, Math.min(this.maps.length, Math.floor(map)));
-        this.testStartMap = map > 1 ? n : 0;
+        this.testStartMap = map < 1 ? 0 : n;
         if (!EDITOR_NOT_IN_PREVIEW) {
             this.skipToMap(n);
             return;
@@ -365,6 +381,12 @@ export class GameManager extends Component {
         this.TurnOnMap(n);
         const mgr = this.node.scene ? this.node.scene.getComponentInChildren(DrawItemManager) : null;
         if (mgr) mgr.previewCharacter(n - 1, (i: number) => this.hintOrder(i));
+    }
+
+    /** Công cụ Test Map: hiện màn intro trong editor và đặt preview luôn vào intro (kể cả khi đang tắt Has Map Intro). */
+    public TestIntro(): void {
+        this.testStartMap = -1;
+        this.TurnOnIntro();
     }
 
     // Khai báo UI cho custom inspector (extension ply-inspector). Không hard-code trong extension.
@@ -377,6 +399,7 @@ export class GameManager extends Component {
             ],
             buttonsHeader: '4. Công cụ Test Map (xem trong editor + preview chơi từ map đó)',
             buttons: [{ label: '▶ Chơi từ đầu', method: 'TestMap', color: 'primary', args: [0] }].concat(
+                this.listObjectInIntro.length > 0 ? [{ label: '0. Màn intro', method: 'TestIntro', color: 'primary', args: [] as number[] }] : [],
                 this.maps.map((m, i) => ({ label: `${i + 1}. ${m.mapName}`, method: 'TestMap', color: i % 2 ? 'warn' : 'success', args: [i + 1] }))
             ),
         };
