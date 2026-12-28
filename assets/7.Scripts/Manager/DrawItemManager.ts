@@ -198,12 +198,88 @@ export class DrawItemManager extends Component {
     private _skipMapHeart: boolean = false;
     private _isFlushingPending: boolean = false;
 
+    // Map đã xong, đang chờ Complete Delay để chuyển map: đồ của map cũ vẫn còn trên màn hình
+    // nhưng currentMapIndex đã là map mới -> DrawInputManager không cho cầm đồ trong lúc này.
+    private _isSwitchingMap: boolean = false;
+    public get isSwitchingMap(): boolean { return this._isSwitchingMap || this._inputLocks > 0; }
+
+    private _inputLocks: number = 0;
+    /** Không cho cầm đồ trong `seconds` giây (VD đang trượt cảnh giữa 2 map). */
+    public lockInput(seconds: number): void {
+        this._inputLocks++;
+        this.scheduleOnce(() => { this._inputLocks = Math.max(0, this._inputLocks - 1); }, seconds);
+    }
+
     protected onLoad(): void {
         DrawItemManager.Instance = this;
         (globalThis as any).DrawItemManager = DrawItemManager;
 
         this.updateMapStatusDisplay();
         // [Đã bỏ] AppLovinAnalytics.challengeStarted();
+    }
+
+    /** GameManager gọi khi vào map. Đồ dùng chung nhiều map (VD bút, dao, kim ở các map may) được tính lại từ đầu. */
+    public enterMap(mapIndex: number): void {
+        const changed = this.currentMapIndex !== mapIndex || !this._entered.has(mapIndex);
+        this.currentMapIndex = mapIndex;
+        this.updateMapStatusDisplay();
+        const cfg = this.mapConfigs[mapIndex];
+        if (!changed || !cfg) return;
+        this._entered.add(mapIndex);
+        for (const item of cfg.itemsInMap) {
+            if (item && (item.itemType === DrawItemType.DirectDraw || item.itemType === DrawItemType.DipAndDraw)) item.isCompleted = false;
+        }
+    }
+    private _entered: Set<number> = new Set<number>();
+
+    /** Hoàn thành ngầm cả map (không tim, không tiếng), dùng khi nhảy thẳng tới map sau để test. */
+    public completeMapInstantly(mapIndex: number, order: DrawItemController[]): void {
+        this.replayMap(mapIndex, order, false, new Set());
+    }
+
+    /** Chỉ dùng trong editor: đưa nhân vật về trạng thái ngay trước map `mapIndex` (tóc, makeup, quần áo). */
+    public previewCharacter(mapIndex: number, orderOf: (i: number) => DrawItemController[]): void {
+        const sk = this.characterSkeleton as any;
+        if (!sk || !sk._skeleton) return;
+        sk._skeleton.setToSetupPose();
+        const done = new Set<any>();
+        for (let i = 0; i < mapIndex; i++) this.replayMap(i, orderOf(i), true, done);
+        if (typeof sk.markForUpdateRenderData === 'function') sk.markForUpdateRenderData();
+    }
+
+    /** Làm lại các bước của 1 map theo đúng thứ tự gợi ý và điều kiện mở khoá. */
+    private replayMap(mapIndex: number, order: DrawItemController[], slotsOnly: boolean, done: Set<any>): void {
+        const cfg = this.mapConfigs[mapIndex];
+        if (!cfg) return;
+        const applyTarget = (t: MakeupTarget) => {
+            if (!t || done.has(t)) return;
+            done.add(t);
+            t.completeInstantly(slotsOnly);
+        };
+        const completeItem = (item: DrawItemController) => {
+            if (!item || done.has(item)) return;
+            done.add(item);
+            const isDraw = item.itemType === DrawItemType.DirectDraw || item.itemType === DrawItemType.DipAndDraw;
+            // Món đã xong ở map trước (VD băng đô mà vòi sen yêu cầu) thì không làm lại, tránh đeo lại lên nhân vật
+            if (!slotsOnly && !isDraw && item.isCompleted) return;
+            for (const req of item.requireItemsToUnlock as any[]) {
+                if (!req) continue;
+                const reqItem = req.getComponent(DrawItemController);
+                if (reqItem) completeItem(reqItem);
+                else applyTarget(req.getComponent(MakeupTarget));
+            }
+            if (isDraw) {
+                for (const t of cfg.targetsInMap) if (t && t.requiredMakeupID === item.makeupID) applyTarget(t);
+            }
+            item.completeInstantly(slotsOnly);
+        };
+        for (const item of order) completeItem(item);
+        for (const t of cfg.targetsInMap) applyTarget(t);
+        for (const item of cfg.itemsInMap) completeItem(item);
+        // Đồ dùng chung nhiều map phải được làm lại ở map sau
+        for (const item of cfg.itemsInMap) {
+            if (item && (item.itemType === DrawItemType.DirectDraw || item.itemType === DrawItemType.DipAndDraw)) done.delete(item);
+        }
     }
 
     /** Chạy anim vui vẻ bằng cách đổi attachment mặt cười trên Spine. */
@@ -324,7 +400,11 @@ export class DrawItemManager extends Component {
         this.updateMapStatusDisplay();
 
         if (currentConfig.completeDelay > 0) {
-            this.scheduleOnce(() => EventHandler.emitEvents(currentConfig.OnMapCompleted), currentConfig.completeDelay);
+            this._isSwitchingMap = true;
+            this.scheduleOnce(() => {
+                this._isSwitchingMap = false;
+                EventHandler.emitEvents(currentConfig.OnMapCompleted);
+            }, currentConfig.completeDelay);
         } else {
             EventHandler.emitEvents(currentConfig.OnMapCompleted);
         }
