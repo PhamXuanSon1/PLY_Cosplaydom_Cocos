@@ -1,7 +1,7 @@
 /*
  * Thanh Tự chơi cho dev trong khung chơi thử: 🤖 Tự chơi / ⏸ Dừng tự chơi (phím A), tốc độ, số món đã xong.
  * Dừng lúc nào cũng được, chơi tay tiếp được, bấm lại thì máy chơi tiếp từ chỗ đang dở.
- * Server chỉ đưa file này cho máy dev (web/server.js). window.__pcfAutoStart = true: vào game là tự chơi luôn.
+ * Server chỉ đưa file này cho máy dev, và cho link riêng được dev bật Tự chơi (web/server.js). window.__pcfAutoStart = true: vào game là tự chơi luôn.
  * Chạm/kéo thật lên canvas như người chơi, đọc trạng thái game để biết món nào làm tiếp:
  *   DrawItemManager (map hiện tại, vùng cần tô), HandHintManager (thứ tự gợi ý), DrawInputManager (đang cầm gì, đã tới bước ra store chưa).
  * Dừng trước khi game mở store.
@@ -347,7 +347,7 @@
         document.body.appendChild(bar);
     }
     function refresh() {
-        if (!ready) return;
+        if (!ready || window.__pcfNoBar) return; // trang link riêng có nút riêng, không cần thanh trong game
         if (!bar) build();
         var p = progress();
         btn.textContent = running ? '⏸ Dừng tự chơi' : over ? '🤖 Chơi lại từ đầu' : note ? '▶ Chơi tiếp' : '🤖 Tự chơi';
@@ -361,7 +361,7 @@
         setOn(!running);
     });
 
-    window.__plyAutoPlay = { get: function () { return running; }, set: function (on) { setOn(on); return running; } };
+    window.__plyAutoPlay = { get: function () { return running; }, set: function (on) { setOn(on); return running; }, state: function () { return { ready: ready, running: running, over: over, note: note }; } };
     window.__plySpeed = { get: function () { return speed; }, set: function (k) { setSpeed(k); return speed; } };
     window.__plyProgress = { get: progress };
 

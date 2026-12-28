@@ -37,6 +37,8 @@ html.pc .bar{display:none}
 html.pc .tools{display:flex;flex:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:14px 14px 10px}
 .tools b{margin-right:6px;font-weight:600}
 .tools select,.tools button{font:inherit;color:#e8eaf0;background:#242832;border:1px solid #313744;border-radius:8px;padding:7px 12px;cursor:pointer}
+.tools button:disabled{opacity:.45;cursor:default}
+.bar button:disabled{opacity:.35!important}
 .tools select:hover,.tools button:hover{border-color:#4a5263}
 html.pc .stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
 html.pc .device{flex:none;background:#000;border-radius:28px;padding:10px;box-shadow:0 0 0 2px #2b2f39,0 20px 60px rgba(0,0,0,.6);transform-origin:center center}
@@ -66,12 +68,14 @@ html.pc #dlg{position:fixed;left:24px;right:auto;top:auto;bottom:24px;margin:0;z
   <button id="tFull" title="Chơi toàn màn hình (Esc để thoát)">⛶ Toàn màn hình</button>
   <button id="tRot" title="Xoay ngang / dọc">⟲ Xoay</button>
   <button id="tAgain" title="Chơi lại từ đầu">↻ Chơi lại</button>
+  <button id="tAuto" title="Máy tự chơi từ đầu tới cuối, bấm lần nữa để dừng" hidden>🤖 Tự chơi</button>
   <button id="tPause" title="Dừng game lại để xem kỹ hoặc chụp ảnh">⏸ Tạm dừng</button>
 </div>
 <div class="stage" id="stage"><div class="device" id="device"><iframe id="game" allow="autoplay; fullscreen; vibrate" title="{{NAME}}"></iframe></div></div>
 <div class="bar" id="bar">
   <button id="more" title="Mở nút" aria-label="Mở nút" aria-expanded="false">⋯</button>
   <button id="fb" title="Gửi feedback" aria-label="Gửi feedback">💬</button>
+  <button id="auto" title="Tự chơi" aria-label="Tự chơi" hidden>🤖</button>
   <button id="pause" title="Tạm dừng" aria-label="Tạm dừng">⏸</button>
   <button id="again" title="Chơi lại từ đầu" aria-label="Chơi lại từ đầu">↻</button>
   <button id="full" title="Toàn màn hình" aria-label="Toàn màn hình" hidden>⛶</button>
@@ -114,6 +118,35 @@ html.pc #dlg{position:fixed;left:24px;right:auto;top:auto;bottom:24px;margin:0;z
   } });
   $('tPause').onclick = pause.toggle;
   $('pause').onclick = function () { open(false); pause.toggle(); };
+
+  // ---------- Tự chơi: chỉ có khi dev bật cho link này (server cũng chỉ đưa mã khi đã bật) ----------
+  var base = location.pathname.replace(/\/+$/, '');
+  function player() { try { return f.contentWindow.__plyAutoPlay || null; } catch (e) { return null; } }
+  function autoLabel() {
+    var p = player(), s = p ? p.state() : { ready: false };
+    $('tAuto').disabled = $('auto').disabled = !s.ready;
+    $('tAuto').textContent = s.running ? '⏸ Dừng tự chơi' : s.over ? '🤖 Tự chơi lại' : s.note ? '▶ Tự chơi tiếp' : '🤖 Tự chơi';
+    $('tAuto').title = s.note || 'Máy tự chơi từ đầu tới cuối, bấm lần nữa để dừng';
+    $('auto').textContent = s.running ? '⏹' : '🤖'; $('auto').title = $('tAuto').textContent; $('auto').setAttribute('aria-label', $('auto').title);
+  }
+  async function autoToggle() {
+    var p = player(); if (!p) return;
+    open(false);
+    if (p.get()) p.set(false);
+    else { if (pause.get()) await pause.set(false); if (!p.get()) p.set(true); }
+    autoLabel();
+  }
+  if ('{{AUTO}}') {
+    $('tAuto').hidden = $('auto').hidden = false; autoLabel(); setInterval(autoLabel, 500);
+    $('tAuto').onclick = $('auto').onclick = autoToggle;
+    f.addEventListener('load', function () { // bản build đóng gói chặn <script src>: lấy mã về rồi chạy trong khung game
+      var w = f.contentWindow;
+      try { if (w.__plyAutoPlay || !/\/play\//.test(w.location.pathname)) return; } catch (e) { return; }
+      fetch(base + '/autoplay.js').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (code) {
+        if (w === f.contentWindow && !w.__plyAutoPlay) { w.__pcfNoBar = true; w.eval(code); }
+      }).catch(function () { $('tAuto').hidden = $('auto').hidden = true; });
+    });
+  }
 
   // các nút thu vào ⋯ ở mép phải giữa màn hình: hai góc trên của game có ảnh mẫu và logo
   function open(on) { bar.classList.toggle('open', on); $('more').textContent = on ? '✕' : '⋯'; $('more').setAttribute('aria-expanded', on); }

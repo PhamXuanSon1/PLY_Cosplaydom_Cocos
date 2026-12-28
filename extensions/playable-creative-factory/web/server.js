@@ -286,9 +286,10 @@ function create(project, opts = {}) {
      * @param {string} [host] host người xem đang dùng: địa chỉ này đứng đầu danh sách
      */
     async function shareView(id, action, host) {
+        if (action === 'auto-on' || action === 'auto-off') { share.setAuto(project, id, action === 'auto-on'); action = 'open'; }
         const token = share.update(project, id, action);
         const c = store.readCreative(project, id);
-        const out = { id, name: c.name || id, on: !!token, lan: true, links: [] };
+        const out = { id, name: c.name || id, on: !!token, auto: share.autoAllowed(project, id), lan: true, links: [] };
         if (!token) return out;
         let bases = lanIps().map((ip) => ip + ':' + port());
         if (!bases.length) { out.lan = false; bases = ['localhost:' + port()]; }
@@ -315,9 +316,10 @@ function create(project, opts = {}) {
         const rest = m[2] || '/';
         if (rest === '/') {
             if (live ? !(await previewBase()) : own ? !fs.existsSync(own) : sc ? true : !buildInfo().ok) { page(503, notePage('Bản chơi chưa sẵn sàng', 'Hãy báo người gửi link build lại rồi mở lại link này.')); return; }
-            page(200, fs.readFileSync(SHARE_PAGE, 'utf8').replace(/{{(NAME|SRC)}}/g, (x, k) => (k === 'NAME' ? esc(c.name || id) : root + (live ? '?map=1' : ''))));
+            page(200, fs.readFileSync(SHARE_PAGE, 'utf8').replace(/{{(NAME|SRC|AUTO)}}/g, (x, k) => (k === 'NAME' ? esc(c.name || id) : k === 'AUTO' ? (share.autoAllowed(project, id) ? '1' : '') : root + (live ? '?map=1' : ''))));
             return;
         }
+        if (rest === '/autoplay.js' && share.autoAllowed(project, id)) { sendFile(req, res, AUTOPLAY); return; } // dev đã bật Tự chơi cho link này
         if (rest === '/play') { res.writeHead(302, { Location: root }); res.end(); return; }
         if (rest === '/play/' || rest === '/play/index.html') {
             const u = new URL(req.url, 'http://x'), go = live ? sceneQuery(c, store.sceneOf(project, c), u) : '';
@@ -485,6 +487,7 @@ function create(project, opts = {}) {
                 const b = await readBody(req);
                 const id = String(b.id || '');
                 if (!store.webVisible(project, id)) { json(res, { ok: false, error: 'Không có creative ' + id }, 404); return; }
+                if (/^auto-/.test(b.action) && !isDevBrowser(req)) { json(res, { ok: false, error: 'Chỉ máy dev bật / tắt được Tự chơi cho link' }, 403); return; }
                 json(res, Object.assign({ ok: true }, await shareView(id, b.action, req.headers.host)));
             } catch (e) { json(res, { ok: false, error: e.message }, 400); }
             return;

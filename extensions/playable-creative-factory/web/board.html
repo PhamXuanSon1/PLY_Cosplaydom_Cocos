@@ -271,6 +271,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     <select id="shHost" title="Máy dev có nhiều địa chỉ mạng: chọn địa chỉ cùng mạng với điện thoại"></select>
     <div class="url"><input id="shUrl" readonly><button id="shCopy" class="primary">Chép link</button></div>
     <div class="mute" id="shNote"></div>
+    <label id="shAutoRow" style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer" hidden><input type="checkbox" id="shAuto"> Cho người nhận link dùng nút 🤖 Tự chơi</label>
   </div>
   <div id="shOff">Link riêng của creative này đang tắt. Link đã gửi trước đó không mở được nữa.</div>
   <div class="row">
@@ -558,6 +559,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       if (r.links.some(function (l) { return l.host === old; })) $('shHost').value = old;
       $('shHost').hidden = r.links.length < 2;
       $('shNote').textContent = r.lan ? 'Điện thoại phải dùng cùng mạng Wi-Fi / LAN với máy dev, và máy dev đang mở project.' : 'Máy dev chưa có mạng LAN: link chỉ mở được trên chính máy đó.';
+      $('shAutoRow').style.display = state.info && state.info.auto ? 'flex' : 'none'; $('shAuto').checked = !!r.auto; // chỉ máy dev được đổi
       showShare();
       if (!$('shDlg').open) $('shDlg').showModal();
     }).catch(function () { toast('Không lấy được link: mất kết nối, hoặc máy dev chưa chạy bản mới của board.'); });
@@ -708,6 +710,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   $('plShare').addEventListener('click', function () { shareAct(state.view[state.cur].id, 'open'); });
   $('shHost').addEventListener('change', showShare);
   $('shCopy').addEventListener('click', copyShare);
+  $('shAuto').addEventListener('change', function () { shareAct(sh.id, this.checked ? 'auto-on' : 'auto-off'); });
   $('shClose').addEventListener('click', function () { $('shDlg').close(); });
   $('shRenew').addEventListener('click', function () { if (!sh.on || confirm('Tạo lại link? Link và QR đã gửi trước đó sẽ không mở được nữa.')) shareAct(sh.id, 'renew'); });
   $('shStop').addEventListener('click', function () { if (confirm('Tắt link? Người đã nhận link sẽ không mở được nữa.')) shareAct(sh.id, 'off'); });

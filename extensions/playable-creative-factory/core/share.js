@@ -1,7 +1,8 @@
 'use strict';
 /*
  * Link riêng (QR) của từng creative: ai có link chỉ chơi được đúng creative đó, kể cả khi nó đang ẩn trên Board web.
- *   .pcf/share.json   { version, links: { <id>: { token, at } | { off } } }
+ *   .pcf/share.json   { version, links: { <id>: { token, at } | { off } }, auto: { <id>: giờ bật } }
+ * auto: dev cho người nhận link dùng nút Tự chơi (mặc định không). Tạo lại link thì vẫn giữ lựa chọn này.
  * Mỗi creative có tối đa một link đang chạy. Token ngẫu nhiên 128 bit, nằm trong .pcf/ (máy dev), không vào git.
  * Không phụ thuộc editor.
  */
@@ -55,4 +56,13 @@ function states(project) {
     return out;
 }
 
-module.exports = { update, find, states };
+function autoAllowed(project, id) { return !!(read(project).auto || {})[id]; }
+function setAuto(project, id, on) {
+    if (!ID_RE.test(String(id)) || !store.readCreative(project, id)) throw new Error('Không có creative ' + id);
+    const s = read(project);
+    s.auto = Object.assign({}, s.auto);
+    if (on) s.auto[id] = new Date().toISOString(); else delete s.auto[id];
+    write(project, s);
+}
+
+module.exports = { update, find, states, autoAllowed, setAuto };

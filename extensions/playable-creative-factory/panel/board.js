@@ -145,6 +145,7 @@ const template = `
         <select id="qHost" title="Máy có nhiều địa chỉ mạng: chọn địa chỉ cùng mạng với điện thoại"></select>
         <div class="cf-row"><input id="qUrl" class="grow" readonly><button class="primary" id="qCopy">Chép link</button></div>
         <div class="cf-muted cf-small" id="qNote"></div>
+        <label style="display:flex;gap:8px;align-items:center;cursor:pointer" title="Tắt: chỉ máy này tự chơi được. Bật: trang link của creative này có thêm nút Tự chơi"><input type="checkbox" id="qAuto"> Cho người nhận link dùng nút 🤖 Tự chơi</label>
       </div>
       <div class="cf-muted qoff" id="qOff">Link riêng của creative này đang tắt. Link đã gửi trước đó không mở được nữa.</div>
       <div class="cf-row"><button id="qRenew" title="Tạo link mới, link đang gửi sẽ ngừng chạy">↻ Tạo lại link</button><span class="grow"></span><button class="bad" id="qStop" title="Người có link không mở được nữa">Tắt link</button></div>
@@ -322,7 +323,7 @@ module.exports = Editor.Panel.define({
         selbar: '#selbar', selN: '#selN', selOk: '#selOk', selNo: '#selNo', selPending: '#selPending', selShoot: '#selShoot', selBatch: '#selBatch', selWebOn: '#selWebOn', selWebOff: '#selWebOff', webN: '#webN', webAll: '#webAll', webNone: '#webNone', selUnhide: '#selUnhide', selDel: '#selDel', selAll: '#selAll', selNone: '#selNone',
         bmodal: '#bmodal', bBody: '#bBody', bClose: '#bClose', bBuildPanel: '#bBuildPanel', bRecheck: '#bRecheck', bOpenOut: '#bOpenOut', bStop: '#bStop', bRun: '#bRun',
         task: '#task', taskFill: '#taskFill', taskTxt: '#taskTxt', err: '#err', grid: '#grid', empty: '#empty', pager: '#pager',
-        qmodal: '#qmodal', qName: '#qName', qClose: '#qClose', qOn: '#qOn', qOff: '#qOff', qImg: '#qImg', qHost: '#qHost', qUrl: '#qUrl', qCopy: '#qCopy', qNote: '#qNote', qRenew: '#qRenew', qStop: '#qStop', dWeb: '#dWeb', dShare: '#dShare',
+        qmodal: '#qmodal', qName: '#qName', qClose: '#qClose', qOn: '#qOn', qOff: '#qOff', qImg: '#qImg', qHost: '#qHost', qUrl: '#qUrl', qCopy: '#qCopy', qNote: '#qNote', qAuto: '#qAuto', qRenew: '#qRenew', qStop: '#qStop', dWeb: '#dWeb', dShare: '#dShare',
         modal: '#modal', dImg: '#dImg', dNoImg: '#dNoImg', dName: '#dName', dSub: '#dSub', dPrev: '#dPrev', dNext: '#dNext', dClose: '#dClose',
         dOk: '#dOk', dNo: '#dNo', dPlay: '#dPlay', dAuto: '#dAuto', addScene: '#addScene', dApply: '#dApply', dVariant: '#dVariant', dFile: '#dFile', dUnhide: '#dUnhide', dDel: '#dDel', dNote: '#dNote', dLabel: '#dLabel', dBody: '#dBody', toast: '#toast',
         dRevBox: '#dRevBox', dRev: '#dRev', dRevLogic: '#dRevLogic', dRevModel: '#dRevModel', dRevEffort: '#dRevEffort', dRevCancel: '#dRevCancel', dRevUndo: '#dRevUndo', dRevGo: '#dRevGo', dRevSt: '#dRevSt',
@@ -578,6 +579,7 @@ module.exports = Editor.Panel.define({
             $.qNote.textContent = r.lan
                 ? 'Điện thoại phải dùng cùng mạng Wi-Fi / LAN với máy này, và máy này đang mở project.' + (r.links.length > 1 ? ' Không mở được thì chọn địa chỉ khác ở trên.' : '')
                 : '⚠ Máy này chưa có mạng LAN: link chỉ mở được trên chính máy này.';
+            $.qAuto.checked = !!r.auto;
             this.renderShare();
             $.qmodal.classList.remove('cf-hidden');
             $.qmodal.focus();
@@ -1010,6 +1012,7 @@ module.exports = Editor.Panel.define({
         $.qmodal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this.closeShare(); e.preventDefault(); } });
         $.qHost.addEventListener('change', () => this.renderShare());
         $.qCopy.addEventListener('click', () => this.copyShare());
+        $.qAuto.addEventListener('change', () => { if (this.sh) this.share(this.sh.id, $.qAuto.checked ? 'auto-on' : 'auto-off'); });
         $.qRenew.addEventListener('click', () => this.shareRenew());
         $.qStop.addEventListener('click', () => this.shareOff());
         // build hàng loạt
