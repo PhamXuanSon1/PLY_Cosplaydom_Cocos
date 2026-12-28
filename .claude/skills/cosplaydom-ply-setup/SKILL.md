@@ -47,7 +47,7 @@ Script hỗ trợ trong thư mục này:
     `backgroundColor` của `IntroLogo` = màu nền splash trong Project Settings; cỡ logo tự khớp với màn load.
 11. **Chạm rồi thả không được tính là xong**: món phải kéo (`DrawInputManager.minDragDistance`), vùng hút vừa phải (~200–250px), thời gian tô đủ để thấy thao tác
     (mắt 1–1,3 giây, môi 1,5 giây). Đồ cởi ra phải có `On Cancel Event` trả slot về như cũ.
-12. **Hand hint phải khớp thao tác của từng món**: đi dọc nét khi vẽ/cắt, quét qua từng vùng khi tô, đưa qua đưa lại khi xả nước/sấy/cắt tóc. Tay **luôn chuyển động**, không được kéo tới nơi rồi đứng im; món mới thêm vào `mapHints` đúng thứ tự.
+12. **Hand hint phải khớp thao tác của từng món**: đi dọc nét khi vẽ/cắt, kéo tới rồi **xoay tròn** ở vùng chưa tô xong khi tô (mút, phấn nền, xịt tóc; không quét gấp khúc), đưa qua đưa lại khi xả nước/sấy/cắt tóc. Tay **luôn chuyển động**, không được kéo tới nơi rồi đứng im; tay chỉ **thẳng vào chỗ cần làm** (hộp phấn, má, mắt…), không cộng độ lệch ngón tay - đầu cọ; món mới thêm vào `mapHints` đúng thứ tự.
 13. **Tâm (gốc node) của băng đô = giữa bản băng ở đỉnh đầu**, không phải tâm khung ảnh (ảnh hình vòm nên tâm khung rơi xuống trán).
     Áp dụng cho cả món đeo vào lẫn món tháo ra: dời gốc node lên, rồi dời `Visual`/`Open` và offset BoxCollider2D xuống đúng bằng đó, `snapTarget` cũng dời lên
     → hình không xê dịch, tay cầm và hand hint chỉ đúng vào băng. Tính từ ảnh: lấy cột pixel giữa, trung điểm đoạn không trong suốt trên cùng.
@@ -209,7 +209,20 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 - Một scene, hai creative: `"intro": true` / `false` trong `creatives/levels/<id>.json` (mẫu: c0023, c0024, scene `PlayScene_3Man`). Không nhân đôi scene.
 - **HasIntro**: node `Intro` (trong `ScaleGameplay`) chia đôi before | after, cả hai là spine động; after dùng animation dáng kết (đã có đủ đồ). Chạm → `Circle` → màn 1.
 - **NoIntro**: vào thẳng màn 1.
-- Cả hai: chữ `TextBottom` (Tap to cosplay) ở `UI.firstOff`, `Install` ở `UI.fisrtOn` và **không** nằm trong Objects của map nào. Chạm lần đầu thì đổi chỗ.
+- Logo: ở màn intro nằm **giữa bề ngang**, vào màn chơi thì trượt sang góc phải. Gắn `LogoDock` vào node `Logo` (Intro Node = `Intro`, Screen Center = `Canvas3D`).
+- Thử xoay ngang / dọc ở intro và mọi map trước khi báo xong.
+- Chữ `TextBottom` (Tap to cosplay) **chỉ có ở màn intro**: nằm trong `List Object In Intro`, không đặt ở `UI.firstOff`. Nút `Install` nằm trong Objects của **mọi** map, nên bản NoIntro vào là thấy Install luôn.
 - Hand hint: bước đầu 0,5 s, các lần sau 5 s không thao tác; logo bay xong mới bắt đầu đếm.
 - Trạng thái có sẵn khi vào màn (đeo băng đô, sạch bẩn) đặt ở **On Map Start** của màn đó.
 - Công cụ Test Map có nút **0. Màn intro** khi `List Object In Intro` có node. `Test Start Map`: 0 = từ đầu, -1 = luôn vào intro, 1 trở lên = vào thẳng map đó, bỏ qua intro.
+
+## Món đồ nhiều lớp
+
+- Món ghép từ nhiều ảnh phải nằm chung **một node cha `Item_<tên>`**, không để các ảnh rời trên `Item Map N`: `Item_Lens` (hộp, 2 nắp, 2 lens), `Item_EyeShadow` (hộp đóng, hộp mở, vùng chấm, vùng chạm), `Item_Blush`, `Item_Mascara` (cây, ống), `Item_BrushCup` (cốc sau, các cọ, cốc trước), `Item_Dryer` (giá sau, máy sấy, giá trước), `Item_Device` (giá sau, máy rửa mặt, giá trước), `Item_WigBox` (đáy, tóc giả, thành trước, nắp), `Item_CottonBox` (hộp, bông đầu, bông thân), `Item_Needle` (cuộn chỉ, kim). Làm vậy **ngay từ lúc dựng ver mới**, không đợi gom sau.
+- Node cha không có scale / xoay, đặt ngay tâm ảnh chính; thứ tự con = thứ tự lớp (dưới lên trên). Món cầm được vẫn mang `DrawItemController` riêng, thả tay tự về đúng cha và đúng lớp.
+- Món chỉ có một ảnh thì giữ nguyên node có `Visual`, `TipPoint`.
+
+## Màn cởi đồ
+
+- Đồ cũ (`Old_*`): `DragAwayToFade` với **Fade Distance = 260**: kéo tới đâu mờ tới đó, đủ xa thì tự biến mất, không cần thả tay. Thả sớm (dưới 120 px) thì món hiện rõ lại và bay về người.
+- Không phát tiếng vải (`Cloth`) khi cởi xong từng món; giữ tiếng vui kèm trái tim của nhóm.
