@@ -1,0 +1,15 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0022",
+  "name": "Ver 45 · Poppy Playtime",
+  "tags": [
+    "ver45",
+    "poppy",
+    "full"
+  ],
+  "scene": "db://assets/6.Scenes/PlayScene.scene",
+  "branch": "Cosplaydom_ver45_poppy",
+  "build": "creatives/builds/AppLovin_Cosplaydom_ver45_poppy.html",
+  "notes": "Chạy theo scene đang làm ở nhánh Cosplaydom_ver45_poppy (không cần build lại).\nFile build chỉ dùng khi project đang mở nhánh khác.\n14 map: rửa mặt, makeup, gội sấy, tạo kiểu, nơ, may 5 bộ phận, ghép thú bông, cởi đồ, mặc đồ, tạo dáng. Ra store ở map cuối.",
+  "created": "2026-12-28T00:00:00.000Z"
+}
