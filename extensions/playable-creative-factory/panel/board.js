@@ -17,6 +17,7 @@ const STATUS = {
     all: { label: 'Tất cả' },
     pending: { label: 'Chờ duyệt' },
     approved: { label: 'Đã duyệt' },
+    done: { label: 'Xong' },
     rejected: { label: 'Bị loại' },
     error: { label: 'Lỗi' },
     hidden: { label: 'Đã ẩn' },
@@ -171,6 +172,7 @@ const style = STYLE + `
 .tabs button.on[data-s=approved] .c { background: var(--green); color: #00210f; }
 .tabs button.on[data-s=rejected] .c { background: var(--red); color: #fff; }
 .tabs button.on[data-s=error] .c { background: #ff8a3c; color: #2a1000; }
+.tabs button.on[data-s=done] .c { background: var(--blue); color: #fff; }
 .tabs button.on[data-s=all] .c { background: var(--blue2); color: #fff; }
 .filt { flex-wrap: wrap; }
 .selbar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: rgba(79,140,255,.1); border-bottom: 1px solid rgba(79,140,255,.35); }
@@ -204,6 +206,7 @@ const style = STYLE + `
 .card.approved { border-color: rgba(47,191,113,.55); }
 .card.rejected { opacity: .62; }
 .card.rejected:hover { opacity: 1; }
+.card.done { border-color: rgba(79,140,255,.5); }
 .thumb { position: relative; aspect-ratio: 1080 / 2350; background: #121418 center/cover no-repeat; cursor: zoom-in; overflow: hidden; }
 .zs .thumb { aspect-ratio: 9 / 16; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; }
@@ -423,9 +426,11 @@ module.exports = Editor.Panel.define({
                         ? '<div class="cacts hid"><button data-act="unhide" title="Đưa trở lại board">↺ Hiện lại</button>'
                         : '<div class="cacts">' +
                         (it.status === 'approved'
-                            ? '<button class="ghost" data-act="unapprove" title="Bỏ duyệt: về Chờ duyệt">↺ Bỏ duyệt</button>'
+                            ? '<button class="ok" data-act="done" title="Đã build / giao xong: chuyển sang tab Xong">☑ Xong</button><button class="ghost" data-act="unapprove" title="Bỏ duyệt: về Chờ duyệt">↺ Bỏ duyệt</button>'
+                            : it.status === 'done'
+                            ? '<button class="ghost" data-act="approved" title="Mở lại: về Đã duyệt">↺ Mở lại</button>'
                             : '<button class="ok" data-act="approved" title="Duyệt">✔ Duyệt</button>') +
-                        '<button class="bad" data-act="rejected" title="Loại"' + (it.status === 'rejected' ? ' disabled' : '') + '>✖ Loại</button>') +
+                        (it.status === 'approved' ? '' : '<button class="bad" data-act="rejected" title="Loại"' + (it.status === 'rejected' ? ' disabled' : '') + '>✖ Loại</button>')) +
                     '<button class="play icon" data-act="play" title="Chơi thử">▶</button>' +
                     '<button class="play icon" data-act="auto" title="Tự chơi: máy tự chơi từ đầu tới bước ra store (chỉ máy dev)">🤖</button>' +
                     '<button class="del icon ghost" data-act="del" title="Xoá…">🗑</button></div></div>';
@@ -480,7 +485,7 @@ module.exports = Editor.Panel.define({
             const note = this.detailId && ids.length === 1 && ids[0] === this.detailId ? this.$.dNote.value : undefined;
             const r = await req('board-set', { project: this.project, ids, status, note });
             if (!r.ok) { this.toast('⚠ ' + r.error); return; }
-            this.toast((status === 'approved' ? '✔ Đã duyệt ' : status === 'rejected' ? '✖ Đã loại ' : '↺ Về chờ duyệt ') + ids.length + ' creative');
+            this.toast((status === 'approved' ? '✔ Đã duyệt ' : status === 'done' ? '☑ Đã chuyển sang Xong ' : status === 'rejected' ? '✖ Đã loại ' : '↺ Về chờ duyệt ') + ids.length + ' creative');
             await this.reload(true);
         },
         /**
@@ -864,9 +869,10 @@ module.exports = Editor.Panel.define({
             $.dName.innerHTML = esc(c.name || id) + ' <span class="pill ' + st + '">' + STATUS[st].label + '</span>' + (r.baseline ? ' <span class="pill info">Gốc</span>' : '') + (r.active ? ' <span class="pill info">Đang dùng</span>' : '');
             $.dSub.textContent = id + (c.base ? ' · dựa trên ' + c.base : '') + ((c.source && c.source.job) ? ' · ' + c.source.job : '') + (c.created ? ' · ' + new Date(c.created).toLocaleString() : '');
             // đã duyệt → nút thành "Bỏ duyệt" (về Chờ duyệt)
-            $.dOk.innerHTML = st === 'approved' ? '↺ Bỏ duyệt <span class="k">A</span>' : '✔ Duyệt <span class="k">A</span>';
-            $.dOk.classList.toggle('ok', st !== 'approved');
-            $.dOk.classList.toggle('ghost', st === 'approved');
+            $.dOk.innerHTML = st === 'approved' ? '↺ Bỏ duyệt <span class="k">A</span>' : (st === 'done' ? '↺ Mở lại' : '✔ Duyệt') + ' <span class="k">A</span>';
+            $.dOk.classList.toggle('ok', st !== 'approved' && st !== 'done');
+            $.dOk.classList.toggle('ghost', st === 'approved' || st === 'done');
+            $.dDone.disabled = st === 'done';
             $.dNo.disabled = st === 'rejected';
             $.dNote.value = b.note || '';
             $.dLabel.value = b.label || '';
@@ -981,7 +987,7 @@ module.exports = Editor.Panel.define({
                 this.renderSel();
                 return;
             }
-            if (act === 'approved' || act === 'rejected') this.setStatus([id], act);
+            if (act === 'approved' || act === 'rejected' || act === 'done') this.setStatus([id], act);
             else if (act === 'unapprove') this.setStatus([id], 'pending');
             else if (act === 'web') this.setWeb([id], actEl.getAttribute('aria-checked') !== 'true');
             else if (act === 'share') this.share(id, 'open');
@@ -1005,6 +1011,7 @@ module.exports = Editor.Panel.define({
         $.webAll.addEventListener('click', () => this.setWebAll(true));
         $.webNone.addEventListener('click', () => this.setWebAll(false));
         $.dWeb.addEventListener('click', () => this.setWeb([this.detailId], !((this.detail && this.detail.board) || {}).webShown));
+        $.selDone.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.setStatus(ids, 'done'); });
         $.dShare.addEventListener('click', () => this.share(this.detailId, 'open'));
         $.qClose.addEventListener('click', () => this.closeShare());
         $.qmodal.addEventListener('click', (e) => { if (e.target === $.qmodal) this.closeShare(); });
@@ -1094,6 +1101,7 @@ module.exports = Editor.Panel.define({
             await req('set-prefill', { baseOn: this.detailId });
             Editor.Message.send(PKG, 'open-panel');
             this.toast('Creative Factory: "Dựa trên" = ' + this.detailId + '. Viết yêu cầu biến thể rồi bấm Tạo.');
+        $.dDone.addEventListener('click', () => this.detailStatus('done'));
         });
         $.dDel.addEventListener('click', () => this.detailRemove());
         // sửa bằng prompt
@@ -1166,6 +1174,7 @@ module.exports = Editor.Panel.define({
         clearInterval(this._auto);
         clearTimeout(this._taskT);
         clearTimeout(this._qT);
+            else if (e.key === 'd' || e.key === 'D') { if (!$.dDone.disabled) this.detailStatus('done'); }
         clearTimeout(this._revT);
     },
 });

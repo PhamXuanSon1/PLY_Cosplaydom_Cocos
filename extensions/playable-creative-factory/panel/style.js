@@ -43,6 +43,7 @@ module.exports = `
 .cf .pill { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 10px; font-size: 10.5px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
 .cf .pill.pending { color: #ffd08a; border-color: rgba(242,169,59,.4); background: rgba(242,169,59,.1); }
 .cf .pill.approved { color: #84e6ae; border-color: rgba(47,191,113,.4); background: rgba(47,191,113,.12); }
+.cf .pill.done { color: #9cc4ff; border-color: rgba(79,140,255,.45); background: rgba(79,140,255,.14); }
 .cf .pill.rejected { color: #ff9f9d; border-color: rgba(239,83,80,.4); background: rgba(239,83,80,.1); }
 .cf .pill.error { color: #ffb37a; border-color: rgba(255,140,60,.45); background: rgba(255,120,40,.12); }
 .cf .pill.info { color: #b8a2ff; border-color: rgba(167,123,255,.4); background: rgba(167,123,255,.1); }

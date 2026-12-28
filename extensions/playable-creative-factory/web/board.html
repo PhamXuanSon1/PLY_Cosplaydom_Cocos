@@ -48,7 +48,7 @@ main{padding:16px 18px 110px}
 .thumb .noimg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
 .badges{position:absolute;top:6px;left:6px;right:6px;display:flex;gap:4px;justify-content:space-between;pointer-events:none}
 .st{font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.65);color:#fff}
-.st.approved{background:var(--ok)}.st.rejected{background:var(--bad)}.st.error{background:var(--warn);color:#222}.st.pending{background:rgba(0,0,0,.65)}
+.st.approved{background:var(--ok)}.st.done{background:#3d7bf0}.st.rejected{background:var(--bad)}.st.error{background:var(--warn);color:#222}.st.pending{background:rgba(0,0,0,.65)}
 .score{font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.65)}
 .meta{padding:8px 10px 4px;flex:1}
 .meta .id{color:var(--mute);font-size:12px}
@@ -289,8 +289,8 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var LABEL = { all: 'Tất cả', pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Bị loại', error: 'Lỗi' };
-  var ST_TEXT = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Bị loại', error: 'Lỗi' };
+  var LABEL = { all: 'Tất cả', pending: 'Chờ duyệt', approved: 'Đã duyệt', done: 'Xong', rejected: 'Bị loại', error: 'Lỗi' };
+  var ST_TEXT = { pending: 'Chờ duyệt', approved: 'Đã duyệt', done: 'Xong', rejected: 'Bị loại', error: 'Lỗi' };
 
   var state = { info: null, items: [], counts: {}, tab: 'pending', q: '', sort: 'new', view: [], cur: -1, rot: false };
   var store = {
@@ -338,7 +338,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       state.items = r.items || [];
       state.counts = r.counts || {};
       // bỏ nháp của creative không còn
-      var ids = {}; state.items.forEach(function (s) { ids[s.id] = 1; });
+      var ids = {}; state.items.forEach(function (s) { if (s.status !== 'done') ids[s.id] = 1; }); // ver đã Xong không duyệt / loại nữa
       Object.keys(drafts).forEach(function (id) { if (!ids[id]) delete drafts[id]; });
       render(keepScroll);
     });
@@ -363,7 +363,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
 
   function renderTabs() {
     var html = '';
-    ['pending', 'approved', 'rejected', 'error', 'all'].forEach(function (k) {
+    ['pending', 'approved', 'done', 'rejected', 'error', 'all'].forEach(function (k) {
       var n = k === 'all' ? state.counts.all : state.counts[k];
       if (k === 'error' && !n) return;
       html += '<button class="tab' + (state.tab === k ? ' on' : '') + '" data-tab="' + k + '">' + LABEL[k] + '<b>' + (n || 0) + '</b></button>';
@@ -387,8 +387,8 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       '</button>' +
       '<div class="meta"><div class="id">' + esc(s.id) + (s.baseline ? ' · gốc' : '') + '</div><div class="name" title="' + esc(s.name) + '">' + esc(s.name) + '</div></div>' +
       '<div class="acts">' +
-        '<button class="b-ok' + (d && d.status === 'approved' ? ' on' : '') + '" data-d="approved">✓ Duyệt</button>' +
-        '<button class="b-bad' + (d && d.status === 'rejected' ? ' on' : '') + '" data-d="rejected">✕ Loại</button>' +
+        (s.status === 'done' ? '' : '<button class="b-ok' + (d && d.status === 'approved' ? ' on' : '') + '" data-d="approved">✓ Duyệt</button>' +
+        '<button class="b-bad' + (d && d.status === 'rejected' ? ' on' : '') + '" data-d="rejected">✕ Loại</button>') +
         '<button class="b-fb" data-fb="' + i + '" title="Gửi feedback cho dev">💬' + (left(s) ? ' ' + left(s) : (s.feedback || []).length ? ' ✓' : '') + '</button>' +
       '</div></div>';
   }
@@ -415,6 +415,8 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   }
 
   function setDraft(id, status) {
+    var it = state.items.find(function (s) { return s.id === id; });
+    if (it && it.status === 'done') { toast('Ver này đã Xong, không cần duyệt nữa. Có góp ý thì bấm 💬.'); return; }
     var d = drafts[id];
     if (d && d.status === status) delete drafts[id];
     else drafts[id] = { status: status, note: (d && d.note) || texts[id] || '' }; // ghi chú gửi kèm lựa chọn

@@ -36,7 +36,7 @@ async function main() {
 
     if (flag('--list')) {
         const pg = store.page(project, { size: 500 });
-        console.log(`${pg.game}: ${pg.counts.all} creative (chờ ${pg.counts.pending}, duyệt ${pg.counts.approved}, loại ${pg.counts.rejected}, lỗi ${pg.counts.error}${pg.counts.hidden ? ', đã ẩn ' + pg.counts.hidden : ''}) · đang áp dụng ${pg.active || '—'}`);
+        console.log(`${pg.game}: ${pg.counts.all} creative (chờ ${pg.counts.pending}, duyệt ${pg.counts.approved}, xong ${pg.counts.done}, loại ${pg.counts.rejected}, lỗi ${pg.counts.error}${pg.counts.hidden ? ', đã ẩn ' + pg.counts.hidden : ''}) · đang áp dụng ${pg.active || '—'}`);
         for (const s of pg.items) console.log(`${s.id}  ${s.status.padEnd(8)} ${s.score == null ? '  -' : String(s.score).padStart(3)}  ${s.thumb ? '▣' : '□'}  ${s.name}`);
         return 0;
     }
@@ -61,6 +61,7 @@ async function main() {
         return r.ok ? 0 : 1;
     }
     if (get('--approve')) { store.setStatus(project, list(get('--approve')), 'approved'); console.log('OK'); return 0; }
+    if (get('--done')) { store.setStatus(project, list(get('--done')), 'done'); console.log('OK'); return 0; }
     if (get('--reject')) { store.setStatus(project, list(get('--reject')), 'rejected'); console.log('OK'); return 0; }
     if (get('--hide')) { console.log('Đã xoá khỏi board ' + store.setHidden(project, list(get('--hide')), true)); return 0; }
     if (get('--unhide')) { console.log('Đã hiện lại ' + store.setHidden(project, list(get('--unhide')), false)); return 0; }

@@ -96,7 +96,7 @@ async function main() {
 
     if (cmd === 'list') {
         const pg = store.page(project, { size: 200 });
-        console.log(`${pg.game}: ${pg.counts.all} creative (chờ ${pg.counts.pending}, duyệt ${pg.counts.approved}, loại ${pg.counts.rejected}, lỗi ${pg.counts.error}) · đang áp dụng: ${pg.active || '—'}`);
+        console.log(`${pg.game}: ${pg.counts.all} creative (chờ ${pg.counts.pending}, duyệt ${pg.counts.approved}, xong ${pg.counts.done}, loại ${pg.counts.rejected}, lỗi ${pg.counts.error}) · đang áp dụng: ${pg.active || '—'}`);
         for (const s of pg.items) console.log(`${s.id}  ${s.status.padEnd(8)} ${s.score == null ? '  -' : String(s.score).padStart(3)}  ${s.name}${s.tags.length ? '  [' + s.tags.join(', ') + ']' : ''}`);
         return 0;
     }

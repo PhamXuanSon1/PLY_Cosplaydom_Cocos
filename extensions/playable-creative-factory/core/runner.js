@@ -721,7 +721,7 @@ class Job {
         if (this.o.scope === 'logic') {
             const b = store.readBoard(pj);
             const ct = store.readContract(pj) || {};
-            const keep = store.creativeIds(pj).filter((id) => ((b.items[id] || {}).status === 'approved' && !(b.items[id] || {}).hidden) || id === ct.baseline).slice(0, 12);
+            const keep = store.creativeIds(pj).filter((id) => (['approved', 'done'].includes((b.items[id] || {}).status) && !(b.items[id] || {}).hidden) || id === ct.baseline).slice(0, 12);
             if (keep.length) {
                 const previewUrl = this.ctx.getPreview ? await this.ctx.getPreview() : '';
                 const rr = await render.thumbs(pj, keep, { previewUrl, cocosPath: this.o.cocosPath, outDir: path.join(dir, 'regress'), build: !previewUrl, onLog: (l) => this.log(l), onSpawn: (c) => { this.child = c; } });

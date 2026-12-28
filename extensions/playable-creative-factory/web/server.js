@@ -350,6 +350,7 @@ function create(project, opts = {}) {
             if (!known.has(id) || (status !== 'approved' && status !== 'rejected')) continue;
             const note = String(d.note || '').trim().slice(0, 1000);
             const cur = b.items[id] || {};
+            if (cur.status === 'done') continue; // đã Xong: chỉ dev mở lại được (panel Board)
             const next = Object.assign({}, cur, { status, at, by: reviewer });
             if (note) next.note = reviewer + ': ' + note;
             delete next.error;
@@ -446,7 +447,7 @@ function create(project, opts = {}) {
         if (p === '/api/list') {
             const all = allItems();
             const items = all.items.filter((s) => !s.webHidden);
-            const counts = { all: items.length, pending: 0, approved: 0, rejected: 0, error: 0, hidden: 0 };
+            const counts = { all: items.length, pending: 0, approved: 0, done: 0, rejected: 0, error: 0, hidden: 0 };
             for (const s of items) counts[s.status]++;
             const bi = store.readBoard(project).items;
             json(res, {

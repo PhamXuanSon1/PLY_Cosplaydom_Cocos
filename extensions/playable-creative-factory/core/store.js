@@ -4,7 +4,7 @@
  *   creatives/contract.json      hợp đồng của game (AI viết lúc data hoá): params, skin slot, feature, luật cốt lõi, asset
  *   creatives/levels/<id>.json   mỗi creative một file (schema pcf-creative/1)
  *   creatives/thumbs/<id>.jpg    ảnh xem nhanh (tool chụp)
- *   creatives/board.json         trạng thái duyệt (tool ghi): pending | approved | rejected | error;
+ *   creatives/board.json         trạng thái duyệt (tool ghi): pending | approved | done (đã build / giao xong) | rejected | error;
  *                                hidden = đã xoá khỏi board (file vẫn còn), deleted = đã xoá hẳn (giữ id để không cấp lại),
  *                                webShown = hiện trên Board web (không có trường này = KHÔNG hiện)
  *   creatives/_trash/<giờ>/      bản bị loại đã dọn (vẫn khôi phục được)
@@ -19,7 +19,7 @@ const { validateCreative, validateContract, ID_RE } = require('./validate');
 
 const ROOT = path.join(__dirname, '..');
 const RUNTIME_TPL = path.join(ROOT, 'templates', 'runtime');
-const STATUSES = ['pending', 'approved', 'rejected', 'error'];
+const STATUSES = ['pending', 'approved', 'done', 'rejected', 'error'];
 
 function P(project) {
     const c = path.join(project, 'creatives');
@@ -241,7 +241,7 @@ function page(project, o = {}) {
     const contract = readContract(project);
     const all = creativeIds(project).map((id) => summary(project, id, board, contract));
     const shown = all.filter((s) => !s.hidden);
-    const counts = { all: shown.length, pending: 0, approved: 0, rejected: 0, error: 0, hidden: all.length - shown.length, web: shown.filter((s) => !s.webHidden).length };
+    const counts = { all: shown.length, pending: 0, approved: 0, done: 0, rejected: 0, error: 0, hidden: all.length - shown.length, web: shown.filter((s) => !s.webHidden).length };
     for (const s of shown) counts[s.status] = (counts[s.status] || 0) + 1;
     let list = o.status === 'hidden' ? all.filter((s) => s.hidden) : shown;
     if (o.status && o.status !== 'all' && o.status !== 'hidden') list = list.filter((s) => s.status === o.status);
@@ -339,7 +339,7 @@ function markFeedback(project, id, at, by, done) {
 function record(project, id, data, force = false) {
     const b = readBoard(project);
     const cur = b.items[id] || {};
-    const userSet = cur.status === 'approved' || cur.status === 'rejected';
+    const userSet = cur.status === 'approved' || cur.status === 'done' || cur.status === 'rejected';
     const next = Object.assign({}, cur, data);
     if (userSet && !force && data.status) next.status = cur.status;
     if (!next.status) next.status = 'pending';
@@ -568,7 +568,7 @@ function info(project) {
     const ct = readContract(project);
     const board = readBoard(project);
     const ids = creativeIds(project).filter((id) => !(board.items[id] || {}).hidden);
-    const counts = { all: ids.length, pending: 0, approved: 0, rejected: 0, error: 0 };
+    const counts = { all: ids.length, pending: 0, approved: 0, done: 0, rejected: 0, error: 0 };
     for (const id of ids) { const s = (board.items[id] || {}).status || 'pending'; counts[s] = (counts[s] || 0) + 1; }
     return {
         ok: true, project, game: gameName(project), gameplay: hasGameplay(project),
