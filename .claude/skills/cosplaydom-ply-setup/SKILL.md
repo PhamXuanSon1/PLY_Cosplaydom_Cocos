@@ -17,6 +17,45 @@ Script hỗ trợ trong thư mục này:
 
 ---
 
+## ⭐ Quy tắc bắt buộc (user đã nhắc, làm sai là phải sửa lại)
+
+1. **Mỗi lần chuyển cảnh = 1 map riêng.** Đổi nền, đổi lượt đồ trên bàn, đổi bộ phận đang làm… đều là map mới.
+   Không gộp nhiều cảnh vào 1 map rồi bật/tắt cụm đồ bên trong. Khai báo cùng thứ tự ở 3 chỗ:
+   `GameManager.maps` (tên, objects, poses, openStore) · `DrawItemManager.mapConfigs` (targets, items) · `HandHintManager.mapHints`.
+   `OnMapCompleted` của mọi map = `[GameManager.TurnOnNextMap]`. Map kết (không có gì để chơi) chỉ khai ở `maps`, không khai `mapConfigs`.
+2. **BoxCollider2D của món kéo/click = cả phần ảnh của nó**, không phải chỉ 1 phần (VD vòi sen: phủ hết đầu vòi, không chỉ miệng vòi).
+   Lấy `size = kích thước ảnh × scale`, `offset` = tâm ảnh. Được to hơn ảnh cho dễ bấm (tối thiểu ~150px), không được nhỏ hơn.
+   Món gồm nhiều phần ảnh thì thêm mỗi phần 1 BoxCollider2D trên cùng node (VD vòi sen: 1 cho đầu vòi, 1 cho ống nước), chạm phần nào cũng cầm được.
+   Ngoại lệ duy nhất: món cắm trong cốc/giá thì chỉ cần phủ phần nhìn thấy.
+3. **Kích thước ảnh**
+   - **BG**: luôn resize để cạnh ngắn còn **696px** (thường là ảnh dọc → rộng 696, cao theo tỉ lệ).
+   - **Ảnh khác**: file không được lớn hơn kích thước hiển thị thật. Nếu content size × scale (tính cả scale node cha và lúc cầm lên phóng to)
+     nhỏ hơn ảnh thì thu ảnh về đúng cỡ đó. Trước khi thu: `sizeMode = CUSTOM` và giữ nguyên content size để hình không đổi.
+   - **Không dùng atlas cho ảnh**: không tạo `.pac`, meta sprite-frame để `packable = false`. (Spine thì vẫn cần atlas của nó.)
+   - Ảnh gốc luôn sao lưu ở scratchpad trước khi ghi đè.
+4. **Nhân vật luôn có idle**: `sp.Skeleton` đặt `defaultAnimation = animation = 'Idle'`, `loop = true`. Để trống là nhân vật đứng im.
+5. **Kéo cắt (scissors)**: lấy hình + anim từ prefab `assets/5.Prefabs/DrawItems/Scissors.prefab` (`Animation` clip `scissor` + `AnimStopAfterLoop`):
+   On Grab → `playLoop`, On Drop → `stopAfterLoop`. Cắt khoảng **3 giây** mới xong (`T_Cut`: `continuousMode`, `continuousRequiredSeconds = 3`;
+   item: `progressWhenStill = true`), xong hẳn mới đổi mái tóc, không để 2 mái mờ chồng lên nhau.
+6. **Dầu gội**: thời gian tạo bọt (`T_HairSoap`) = **1 giây**.
+7. **Khay đồ ngang (map mặc đồ)**: 4 món 1 hàng (ô 245px, món cao ~200px), nhãn đếm `0/11` ở góc trái, thanh cuộn bên dưới. Dùng `ItemTray` + `WorldSpaceScrollbar`.
+   **Căn cạnh dưới bằng `UI.ts`** (thêm node khay vào `Bindings` type `Bottom`). Nền khay chỉ kéo xuống tới ngay trên nút INSTALL một chút, phía dưới là nền phòng.
+8. **Tỷ lệ màn hình như game gốc** (khung 1080x1920): phần trên ~20% (ảnh góc trái, logo), nhân vật ở giữa (mắt ~46% chiều cao, rộng ~72% bề ngang),
+   mặt bàn ~24% dưới cùng. Đặt thẳng vị trí/scale trong scene; **bàn chỉ căn cạnh dưới bằng `UI.ts`**, không viết script tự co giãn hay nâng bàn lên theo màn hình.
+9. **Ảnh góc trái trên** (`LogoLeft/KhungDen/AnhDemo`) luôn hiện: ảnh nhân vật lúc xong, mặt nằm giữa khung.
+10. **Logo**: `IntroLogo` (logo bay từ màn load vào chỗ) → On Intro Finished gọi `LogoLightSweeper.StartSweep` (component để tắt sẵn), logo tới nơi mới quét sáng.
+    `backgroundColor` của `IntroLogo` = màu nền splash trong Project Settings; cỡ logo tự khớp với màn load.
+11. **Chạm rồi thả không được tính là xong**: món phải kéo (`DrawInputManager.minDragDistance`), vùng hút vừa phải (~200–250px), thời gian tô đủ để thấy thao tác
+    (mắt 1–1,3 giây, môi 1,5 giây). Đồ cởi ra phải có `On Cancel Event` trả slot về như cũ.
+12. **Hand hint phải khớp thao tác của từng món**: đi dọc nét khi vẽ/cắt, quét qua từng vùng khi tô, đưa qua đưa lại khi xả nước/sấy/cắt tóc. Tay **luôn chuyển động**, không được kéo tới nơi rồi đứng im; món mới thêm vào `mapHints` đúng thứ tự.
+13. **Tâm (gốc node) của băng đô = giữa bản băng ở đỉnh đầu**, không phải tâm khung ảnh (ảnh hình vòm nên tâm khung rơi xuống trán).
+    Áp dụng cho cả món đeo vào lẫn món tháo ra: dời gốc node lên, rồi dời `Visual`/`Open` và offset BoxCollider2D xuống đúng bằng đó, `snapTarget` cũng dời lên
+    → hình không xê dịch, tay cầm và hand hint chỉ đúng vào băng. Tính từ ảnh: lấy cột pixel giữa, trung điểm đoạn không trong suốt trên cùng.
+    Đồ hình vòm/vòng khác cũng làm vậy: gốc node nằm trên phần có hình.
+14. Sau khi đổi map/đồ: bấm thử từng nút ở **Công cụ Test Map** (mục 9).
+
+---
+
 ## 0. Đọc input của user
 
 1. **Kịch bản/brief ảnh**: số map, item từng map, thứ tự, text, ảnh "after" (AnhDemo), hand hint.
@@ -37,8 +76,8 @@ Script hỗ trợ trong thư mục này:
   - `Scene/<charRoot>` (có `Animation` + `PhysicsSyncAfterAnim`) → `<charSpine>` (sp.Skeleton + `Character` +
     `SpineEmotionController`), con: `HeartSpawnPOs`, `CircleFillWhite`(progress), `HeartSpawnPOsMap3`, `Map2Targets`, `Map3Targets`.
   - `Scene/Item Map 2`, `Scene/Table/{Image/P2_table_3, Item Map 3}`, `Tut/Hand`.
-- Managers (`Manager/...`): `GameManager` (list object từng map + `map2ToMap3Sequence`), `DrawItemManager`
-  (`mapConfigs`, `heartRewardGroups`, `availableMakeupIDs`), `HandHintManager` (`mapX_Hints`, `delayBeforeHint`),
+- Managers (`Manager/...`): `GameManager` (`maps[]`: objects + tư thế từng map, `slideNodes`, `fadeNodes`), `DrawItemManager`
+  (`mapConfigs`, `heartRewardGroups`, `availableMakeupIDs`), `HandHintManager` (`mapHints[]`, `delayBeforeHint`),
   `DrawInputManager` (`drawItemLayerMask=1`, `makeupTargetLayer=2`, `enableGoToStoreOnClick`), `CharacterManager`,
   `ProgressTrackingManager.totalItemsRequired`.
 - Spine: liệt kê slot/attachment/animation từ file json (node), tìm slot quần áo `base_*`, slot dirt/freckles/scars,
@@ -65,7 +104,7 @@ Script hỗ trợ trong thư mục này:
 - **Thứ tự: đồ lớn trước, đồ bé sau** (áo → quần → giày/găng…) bằng `requireItemsToUnlock`; hint theo đúng thứ tự đó.
 - Collider chồng nhau (áo/quần) thì cắt collider món dưới cho khỏi lấn.
 - Kiểm tra căn ảnh: trên preview tắt slot quần áo + bật sprite để so với spine.
-- MapConfig Map1: `itemsInMap` = 4 món, `OnMapCompleted = [GameManager.TurnOnMap2]`, `completeDelay≈0.3`.
+- MapConfig Map1: `itemsInMap` = 4 món, `OnMapCompleted = [GameManager.TurnOnNextMap]`, `completeDelay≈0.3`.
   HeartRewardGroup cho cả bộ đồ.
 
 ## 3. Map 2 – dụng cụ trên người
@@ -88,26 +127,25 @@ Mẫu tương tác:
 
 Target của nhân vật đặt dưới `<spine>/Map2Targets` (đi theo animation zoom).
 MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
-`OnMapCompleted = [DrawInputManager.enableGoToStoreOnClick, GameManager.GoToMap3WithAnimation]`, **`completeDelay = 0`**
+`OnMapCompleted = [GameManager.TurnOnNextMap]`, **`completeDelay = 0`**
 (map tự hoãn tới lúc thả tay + item bay về 0.2s → zoom chạy ngay khi thả tay).
 
-## 4. Chuyển Map 2 → 3
+## 4. Chuyển map (zoom, trượt, mờ)
 
-- Clip `IntroMap3` trên charRoot: track `scale` + `position` của spine node, **chỉ phóng to, tuyến tính, 2 key**
-  (không thu nhỏ trước), ~1s. Sinh bằng `scripts/mkanim.js`, đích bust: scale ≈ 2.5× scale gốc, Y sao cho đầu ở ~1/3 trên.
-- Animation component charRoot: `clips=[IntroMap3]`, `playOnLoad=false`; xoá clip cũ của ver trước.
-- `GameManager.map2ToMap3Sequence = [{targetAnimator: charRoot, triggerName:'IntroMap3', delayAfter: <độ dài clip>,
-  onStepStart:[Item Map 2 . ActiveColliderVsNode.deactiveObj]}]`, `autoSwitchToMap3AtEnd=true`.
-- Lists: `m1=[charRoot, Install, LogoLeft]`, `m2=[charRoot, Item Map 2, Install, LogoLeft]`, `m3=[charRoot, Install, LogoLeft, Table]`.
+- **Zoom nhân vật / nền**: khai `poses` của map đích (`node`, `position`, `scale`, `poseDuration`), không cần file `.anim`.
+  Map 1 luôn khai tư thế ban đầu để editor đang để tư thế nào thì vào game vẫn đúng.
+- Node vừa trượt cảnh vừa zoom: để trượt ở node cha (`BG_X` trong `slideNodes`), zoom ở node con (`BG_X/View` trong `poses`). Chung 1 node là 2 tween đè nhau.
+- `slideNodes`: nền + cụm đồ trượt ngang khi sang cảnh mới. `fadeNodes`: cụm mờ đi/hiện lên khi nền giữ nguyên.
+- `openStore = true` ở map bắt đầu cho ra store.
 
 ## 5. Map 3 – bàn đồ + store
 
-- `Table` hiện bằng `TurnOnMap3`; **`Item Map 3` phải để active sẵn** trong scene (FadeInChildren chạy ở onEnable).
+- `Table` nằm trong `objects` của map; **`Item Map N` là 1 cụm riêng cho từng map** (FadeInChildren chạy ở onEnable).
 - `FadeInChildren` trên Item Map 3: `direction=FromBottom(4)`, `offset 80`, `duration 0.4`, `stagger 0.1`, `useScale=true`.
 - Đồ đặt lên mặt bàn, cho to (scale node ~0.8–0.9 với ảnh ~300–480px), dàn đều x ≈ -340/-115/115/345.
 - **Món đầu tiên là DirectDraw** (hand hint kéo + xoay, không phải tap): makeupID riêng, TipPoint, kèm
   `<spine>/Map3Targets/Target_X` (layer 2, continuous, collider to) ở tóc/mặt. MapConfig Map3: target đó + món đó,
-  `OnMapCompleted=[enableGoToStoreOnClick]`. Store đã bật từ cuối map 2 nên click đâu cũng `GotoStore`.
+  `OnMapCompleted=[GameManager.TurnOnNextMap]`. Map cần ra store thì bật `openStore` → click đâu cũng `GotoStore`.
 
 ## 6. Cấu hình chung
 
@@ -138,3 +176,30 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 - Chơi hết: map1 (thử kéo món bé trước phải bị chặn) → map2 (từng dụng cụ, auto complete 80%) → đo scale zoom theo thời gian
   → map3 đồ fade in + hand hint DirectDraw → click bất kỳ log `Gotostore` / `CTA_CLICKED`.
 - Chụp màn hình các mốc; báo user rõ cái đã test và cái chưa (vd chưa xem giữa animation, chưa thêm text).
+
+## 9. Công cụ Test Map
+
+- Inspector của `GameManager` → **Công cụ Test Map**: mỗi map 1 nút (tự sinh theo `maps`). Bấm vào: scene view hiện đúng map đó
+  (node, tư thế, tóc/makeup/quần áo như đã chơi tới đó) và preview sẽ **chơi thẳng từ map đó**. `▶ Chơi từ đầu` để trả về bình thường.
+- Nhanh hơn khi test: thêm `?map=5` vào địa chỉ preview. Bản build luôn bỏ qua phần test, không sợ quên tắt.
+- Cơ chế: các map trước được "chơi lại ngầm" theo thứ tự hint + điều kiện mở khoá (`completeInstantly`), nên hint và `requireItemsToUnlock` phải khai đúng.
+
+## 9b. Đưa ver lên Creative Board
+
+- Ver mới **chạy theo scene**, không build file HTML để đưa lên board: `creatives/levels/<id>.json` khai `scene` + `branch` (nhánh git của ver),
+  hoặc bấm **＋ Thêm ver từ scene** trong panel. Chỉ các ver cũ mất asset (ver35–44) mới dùng `build`.
+- Mặc định **không** bật "Hiện trên web"; user tự chọn ver nào cho người khác xem.
+- Kiểm nhanh cả ver: bấm **🤖 Tự chơi** (chỉ máy dev), phải chạy tới "Xong: đã tới bước ra store". Báo "Kẹt ở map…" là chỗ cần sửa.
+
+## 10. Script cho đoạn thủ công (vẽ – cắt – khâu) và bẫy mới gặp
+
+- `OutlineReveal` (trên node Mask, `type = 2` GRAPHICS_STENCIL; đặt nhầm `1` là elip → vừa chạm đã hiện cả hình) + `MakeupTarget.outline`: đi bút/dao theo viền, đi tới đâu hiện tới đó.
+  Điểm viền lấy mẫu từ ảnh marker bằng PIL, ~13px/điểm, xếp theo thứ tự nét, mỗi nét cách nhau bằng `|`; bán kính cọ ~42px.
+- `CraftPart`: cắt xong → vải thừa rơi, các miếng chập lại → nhồi bông → khâu → phồng lên.
+- `Character.playEndPose('anim tạo dáng, anim lặp')`: bỏ các slot đang ép rồi mới chạy, nếu không áo/tay bị kẹt theo trạng thái cũ.
+- **Đừng gắn listener touch vào node phủ lên đồ kéo được**: Cocos nuốt sự kiện, `DrawInputManager` (nghe `input` toàn cục) không cầm được đồ.
+- Món rời bàn (snap/kéo bỏ) phải đứng **cuối danh sách con**, nếu không các món khác bị lệch thứ tự vẽ.
+- Đóng gói spine: không trim vùng `mesh`, chỉ trim `region`.
+- Rip Unity → Cocos: camera ortho 12 = 1080×1920 → 1 unit = 80px, ảnh = kích thước gốc × 0.8.
+- Pane preview bị ẩn thì game chỉ chạy 1–6 fps, dễ tưởng nhầm là bug.
+- Không sửa script song song lúc đang dựng scene: script biên dịch lại làm scene bị nạp lại, mất phần chưa lưu. Lưu scene sau mỗi bước.
