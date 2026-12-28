@@ -250,12 +250,14 @@ function create(project, opts = {}) {
     /**
      * Tham số trang chơi của creative chạy theo scene, '' nếu đã đủ. map=1: luôn chơi từ đầu, bỏ qua "Test Start Map" đang để trong scene.
      * intro: creative.intro (true / false) cho phép một scene có hai bản HasIntro / NoIntro (GameManager đọc ?intro=).
+     * store: creative.storeFromMap (số map, đếm từ 1) = từ map đó chạm đâu cũng ra store (GameManager đọc ?store=).
      */
     function sceneQuery(c, sc, u) {
         if (!sc || !sc.ok) return '';
         const q = new URLSearchParams(u.search);
         if (!q.has('map')) q.set('map', '1');
         if (typeof c.intro === 'boolean' && !q.has('intro')) q.set('intro', c.intro ? '1' : '0');
+        if (Number.isInteger(c.storeFromMap) && !q.has('store')) q.set('store', String(c.storeFromMap));
         return q.toString() === new URLSearchParams(u.search).toString() ? '' : '?' + q;
     }
 
