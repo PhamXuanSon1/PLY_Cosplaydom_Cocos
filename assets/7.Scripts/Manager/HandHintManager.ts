@@ -4,6 +4,7 @@ import { DrawInputManager } from './DrawInputManager';
 import { DrawItemController, DrawItemType } from '../DrawItem/DrawItemController';
 import { DrawItemGraphic } from '../DrawItem/DrawItemGraphic';
 import { MakeupTarget } from '../DrawItem/MakeupTarget';
+import { IntroLogo } from '../Intro/IntroLogo';
 
 const { ccclass, property, executeInEditMode } = _decorator;
 
@@ -199,6 +200,8 @@ export class HandHintManager extends Component {
         return true;
     }
 
+    private introLogo: IntroLogo | null | undefined = undefined;
+
     protected update(dt: number): void {
         if (this.showHintPath) {
             this.updateHintPathDebug();
@@ -215,6 +218,9 @@ export class HandHintManager extends Component {
         }
 
         if (this.isCounting) {
+            // Logo còn đang bay vào chỗ thì chưa đếm, tránh tay hiện đè lên logo
+            if (this.introLogo === undefined) this.introLogo = this.node.scene ? this.node.scene.getComponentInChildren(IntroLogo) : null;
+            if (this.introLogo && this.introLogo.isValid && this.introLogo.IsPlaying) return;
             this.idleTime += dt;
             const targetDelay = this.getCurrentMapDelay();
             this.currentStatus = `Đang chờ... ${this.idleTime.toFixed(1)}s / ${targetDelay}s`;
