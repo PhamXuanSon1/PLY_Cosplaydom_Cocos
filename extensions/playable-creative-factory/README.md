@@ -85,6 +85,20 @@ Ver đang làm thì chạy **thẳng theo scene**: sửa scene, lưu, mở lại
 
 Hai file `creatives/levels/<id>.json` trỏ cùng `scene`, khác nhau ở `"intro": true` / `false`. Board thêm `?intro=1` / `?intro=0` vào trang chơi, `GameManager` dùng giá trị đó thay cho ô **Has Map Intro** (chỉ ở preview). Khi build thật thì đặt ô **Has Map Intro** trong scene cho đúng bản rồi build từng bản.
 
+### Độ nét khi xem trên máy tính
+
+Màn hình máy tính thường chỉ có 1 điểm ảnh cho mỗi px, nên khung điện thoại 390 px dễ răng cưa và mờ. Trang chơi thử (board, link riêng, cửa sổ ▶) cho game vẽ ở độ nét 2x như điện thoại rồi thu lại (`HIDPI` trong `web/server.js`). Chỉ áp dụng khi xem bằng máy tính, không đụng tới file build.
+
+### Gửi feedback
+
+Trên Board web, ngoài **Duyệt** và **Loại**, người xem viết góp ý rồi bấm **💬 Gửi feedback**: gửi ngay cho dev, không đổi trạng thái duyệt, gửi bao nhiêu lần cũng được. Nút 💬 trên thẻ mở thẳng ô góp ý và hiện số góp ý chưa sửa. Máy dev hiện popup ở góc phải dưới màn hình (tên, nội dung, ảnh; `core/popup.js`), ở đó tới khi bấm **Xem trong Creative Board** hoặc ✕; Cocos Creator phải đang mở project. Trong panel Board, thẻ có nhãn 💬 và khung chi tiết liệt kê từng góp ý. Lưu ở `creatives/board.json` (`feedback`).
+
+Kèm được tối đa 3 ảnh mỗi góp ý: **📷 Chụp màn game** lấy đúng hình đang hiện rồi khoanh đỏ chỗ sai, **🖼 Thêm ảnh** chọn ảnh có sẵn, hoặc dán bằng Ctrl+V. Ảnh lưu ở `creatives/feedback/<id>/`, người mở được Board web và panel Cocos xem được. Nút **⏸ Tạm dừng** dừng cả hình, tiếng và Tự chơi để xem kỹ. Trên trang link riêng mở bằng máy tính, nút feedback ở góc trái dưới. Code: `web/playkit.js` (chạy trong trang game), `web/playtools.js` (giao diện, dùng chung cho board và link riêng).
+
+Dev sửa xong thì bấm **✓ Sửa xong** ở góp ý đó (panel Board trong Cocos, hoặc Board web mở bằng `localhost`); người xem board thấy **✓ Đã sửa** kèm giờ, bấm nhầm thì **↺ Mở lại**. Số trên nhãn 💬 là số góp ý chưa sửa. **Góp ý không bao giờ bị xoá**: không có nút xoá, không giới hạn số lượng, xoá creative thì góp ý vẫn còn trong `board.json`. Đừng thêm nút xoá.
+
+Ghi chú gửi kèm Duyệt / Loại vẫn như cũ. Trang link riêng (QR) cũng có 💬 Gửi feedback, chỉ gửi được cho đúng creative của link đó; người nhận link không thấy góp ý của người khác.
+
 ### Tự chơi (chỉ máy dev)
 
 Cửa sổ chơi thử (▶ trong panel Board) và khung chơi trên Board web mở bằng `http://localhost:7710/` có thanh nút ở cạnh dưới:
@@ -94,10 +108,12 @@ Cửa sổ chơi thử (▶ trong panel Board) và khung chơi trên Board web m
 - Tới bước ra store thì dừng, không mở store. Báo **Kẹt ở map…** nghĩa là tới đó không còn món nào làm được: chỗ cần xem lại của ver đó. Bấm **Chơi lại từ đầu** để tải lại rồi tự chơi.
 - Nút **🤖** trên thẻ (hoặc trong khung chi tiết) mở cửa sổ và tự chơi luôn.
 
-- Người khác không dùng được: thanh chỉ hiện khi mở bằng `localhost` trên chính máy dev, và server từ chối đưa `/autoplay.js` cho mọi máy khác (kể cả qua tunnel). Mở bằng IP LAN trên máy dev cũng tính là máy khác. Trang link riêng (QR) không có tự chơi.
+- Người khác không dùng được: thanh chỉ hiện khi mở bằng `localhost` trên chính máy dev, và server từ chối đưa `/autoplay.js` cho mọi máy khác (kể cả qua tunnel). Mở bằng IP LAN trên máy dev cũng tính là máy khác. Riêng trang link (QR): dev tích **Cho người nhận link dùng nút 🤖 Tự chơi** trong hộp QR (panel Cocos, hoặc board mở bằng `localhost`) thì link của creative đó có nút Tự chơi; mặc định tắt, bật từng creative.
 - Dùng cho các ver có `DrawItemManager` / `DrawInputManager` / `HandHintManager` (`web/autoplay.js`); game kiểu khác sẽ báo không hỗ trợ.
 
 ### Link riêng (QR) cho từng creative
+
+Mở link trên máy tính thì game nằm trong khung điện thoại, có chọn thiết bị, xoay, chơi lại, toàn màn hình như Board web. Mở trên điện thoại thì game phủ kín màn hình, các nút thu trong **⋯** ở mép phải (`web/share.html`).
 
 Gửi cho người khác xem **đúng một creative**: bấm **▦ QR** trên thẻ (hoặc trong khung chi tiết, hoặc trong trình chơi thử của Board web) → quét QR hoặc **Chép link** (`http://<IP máy dev>:7710/s/<mã ngẫu nhiên>`).
 
