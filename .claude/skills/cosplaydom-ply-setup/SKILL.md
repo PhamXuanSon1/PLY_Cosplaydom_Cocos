@@ -203,3 +203,13 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 - Rip Unity → Cocos: camera ortho 12 = 1080×1920 → 1 unit = 80px, ảnh = kích thước gốc × 0.8.
 - Pane preview bị ẩn thì game chỉ chạy 1–6 fps, dễ tưởng nhầm là bug.
 - Không sửa script song song lúc đang dựng scene: script biên dịch lại làm scene bị nạp lại, mất phần chưa lưu. Lưu scene sau mỗi bước.
+
+## Cặp HasIntro / NoIntro
+
+- Một scene, hai creative: `"intro": true` / `false` trong `creatives/levels/<id>.json` (mẫu: c0023, c0024, scene `PlayScene_3Man`). Không nhân đôi scene.
+- **HasIntro**: node `Intro` (trong `ScaleGameplay`) chia đôi before | after, cả hai là spine động; after dùng animation dáng kết (đã có đủ đồ). Chạm → `Circle` → màn 1.
+- **NoIntro**: vào thẳng màn 1.
+- Cả hai: chữ `TextBottom` (Tap to cosplay) ở `UI.firstOff`, `Install` ở `UI.fisrtOn` và **không** nằm trong Objects của map nào. Chạm lần đầu thì đổi chỗ.
+- Hand hint: bước đầu 0,5 s, các lần sau 5 s không thao tác; logo bay xong mới bắt đầu đếm.
+- Trạng thái có sẵn khi vào màn (đeo băng đô, sạch bẩn) đặt ở **On Map Start** của màn đó.
+- Công cụ Test Map có nút **0. Màn intro** khi `List Object In Intro` có node. `Test Start Map`: 0 = từ đầu, -1 = luôn vào intro, 1 trở lên = vào thẳng map đó, bỏ qua intro.
