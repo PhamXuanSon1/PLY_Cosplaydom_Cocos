@@ -334,6 +334,12 @@ module.exports = Editor.Panel.define({
         onWebReview(r) {
             if (!r) return;
             this.reload(true);
+            if (r.open) { this.openDetail(r.open); return; }
+            if (r.feedback) {
+                if (this.detailId === r.feedback.id) this.openDetail(this.detailId); // đang mở đúng creative: hiện góp ý mới ngay
+                this.toast('💬 ' + r.feedback.by + ' góp ý ' + r.feedback.id + ': ' + (r.feedback.text.slice(0, 120) || '(gửi ảnh)'));
+                return;
+            }
             this.toast('🌐 ' + r.by + ' gửi duyệt: ' + r.approved.length + ' duyệt, ' + r.rejected.length + ' loại');
         },
         toast(t) {
@@ -394,6 +400,8 @@ module.exports = Editor.Panel.define({
                 if (it.baseline) badges.push('<span class="pill info">Gốc</span>');
                 if (r.active === it.id) badges.push('<span class="pill info">Đang dùng</span>');
                 if (it.scene) badges.push(it.scene.ok ? '<span class="pill info" title="Chạy thẳng theo scene đang làm, không dùng file build">Theo scene</span>' : '<span class="pill" title="' + esc(it.scene.error) + '">Khác nhánh</span>');
+                const todo = it.feedback.filter((f) => !f.done).length;
+                if (it.feedback.length) badges.push('<span class="pill info" title="' + (todo ? todo + ' góp ý chưa sửa, mở creative để đọc' : 'Đã sửa hết ' + it.feedback.length + ' góp ý') + '">💬 ' + (todo || '✓') + '</span>');
                 const rs = this.reviseOf(it.id);
                 if (rs === 'running') badges.push('<span class="pill rev-on">✎ Đang sửa</span>');
                 else if (rs === 'queued') badges.push('<span class="pill rev-q">✎ Chờ sửa</span>');
@@ -864,6 +872,18 @@ module.exports = Editor.Panel.define({
             this.renderWebSwitch();
             const rv = b.review || {};
             const secs = [];
+            const fb = Array.isArray(b.feedback) ? b.feedback : [];
+            if (fb.length) {
+                const left = fb.filter((f) => !f.done).length;
+                const fbDir = encodeURI('file:///' + r.file.replace(/\\/g, '/').replace(/levels\/[^/]+$/, 'feedback/' + id + '/')).replace(/#/g, '%23');
+                // việc chưa sửa lên trước, mới nhất lên trước
+                const rows = fb.map((f, i) => ({ f, i })).sort((x, y) => (!!x.f.done - !!y.f.done) || (y.i - x.i));
+                secs.push('<div class="sec"><h4>💬 Feedback từ người xem · ' + (left ? '<span class="warn-t">' + left + ' chưa sửa</span>' : '<span class="ok-t">đã sửa hết</span>') + ' / ' + fb.length + '</h4>' + rows.map(({ f, i }) =>
+                    '<div style="display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><div style="flex:1;min-width:0' + (f.done ? ';opacity:.6' : '') + '"><b>' + esc(f.by) + '</b> <span class="cf-muted">' + esc(new Date(f.at).toLocaleString()) + '</span>' +
+                    (f.done ? ' <span class="ok-t">✓ Đã sửa ' + esc(new Date(f.done).toLocaleString()) + '</span>' : '') + '<div style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(f.text) + '</div>' +
+                    ((f.images || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + f.images.map((n) => '<img data-fbimg title="Bấm để phóng to / thu nhỏ" style="height:120px;max-width:100%;border-radius:6px;cursor:zoom-in" src="' + esc(fbDir + encodeURIComponent(n)) + '">').join('') + '</div>' : '') + '</div>' +
+                    '<button data-fbdone="' + i + '" class="' + (f.done ? 'ghost' : 'ok') + '" title="' + (f.done ? 'Chưa ổn: đưa về chưa sửa' : 'Đánh dấu góp ý này đã sửa xong') + '">' + (f.done ? '↺ Mở lại' : '✓ Sửa xong') + '</button></div>').join('') + '</div>');
+            }
             if (b.score != null || rv.summary) {
                 secs.push('<div class="sec"><h4>Đánh giá AI' + (b.score != null ? ' · <span class="' + (b.score >= 80 ? 'ok-t' : b.score >= 60 ? 'warn-t' : 'bad-t') + '">' + b.score + '/100</span>' : '') + (rv.verdict ? ' · ' + (rv.verdict === 'pass' ? '<span class="ok-t">đạt</span>' : '<span class="bad-t">chưa đạt</span>') : '') + '</h4>' +
                     '<div class="kv">' + (rv.prompt_match != null ? '<span>Khớp yêu cầu</span><span>' + rv.prompt_match + '%</span>' : '') + (rv.rules_ok != null ? '<span>Giữ luật cốt lõi</span><span>' + (rv.rules_ok ? '<span class="ok-t">có</span>' : '<span class="bad-t">không</span>') + '</span>' : '') + (rv.playable != null ? '<span>Chơi được</span><span>' + (rv.playable ? '<span class="ok-t">có</span>' : '<span class="bad-t">không</span>') + '</span>' : '') + '</div>' +
@@ -1103,6 +1123,20 @@ module.exports = Editor.Panel.define({
             const it = ((this.data && this.data.items) || []).find((x) => x.id === id); if (it) it.label = r.label;
             this.renderGrid();
             this.toast(r.label ? 'Tên khi build của ' + id + ': ' + r.label : 'Đã xoá tên khi build của ' + id + ' (dùng id)');
+        });
+        $.dBody.addEventListener('click', async (e) => {
+            const im = e.target.closest('[data-fbimg]');
+            if (im) { const big = im.style.height === 'auto'; im.style.height = big ? '120px' : 'auto'; im.style.cursor = big ? 'zoom-in' : 'zoom-out'; return; }
+            const el = e.target.closest('[data-fbdone]');
+            if (!el || !this.detail) return;
+            const id = this.detailId, f = ((this.detail.board || {}).feedback || [])[+el.dataset.fbdone];
+            if (!f) return;
+            el.disabled = true;
+            const r = await req('board-feedback-done', { project: this.project, id, at: f.at, by: f.by, done: !f.done });
+            if (!r || !r.ok) { this.toast((r && r.error) || 'Không lưu được'); el.disabled = false; return; }
+            this.toast(f.done ? '↺ Đã đưa góp ý về chưa sửa' : '✓ Đã đánh dấu sửa xong');
+            this.reload(true);
+            if (this.detailId === id) this.openDetail(id);
         });
         $.dNote.addEventListener('change', () => {
             const b = (this.detail && this.detail.board) || {};

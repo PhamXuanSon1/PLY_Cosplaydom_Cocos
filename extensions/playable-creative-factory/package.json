@@ -42,6 +42,7 @@
             "board-page": { "methods": ["boardPage"] },
             "board-creative": { "methods": ["boardCreative"] },
             "board-set": { "methods": ["boardSet"] },
+            "board-feedback-done": { "methods": ["boardFeedbackDone"] },
             "board-apply": { "methods": ["boardApply"] },
             "board-play": { "methods": ["boardPlay"] },
             "board-add-scene": { "methods": ["boardAddScene"] },

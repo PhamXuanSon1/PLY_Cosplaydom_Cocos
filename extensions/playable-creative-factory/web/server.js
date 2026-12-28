@@ -31,6 +31,8 @@ const qr = require('../core/qr');
 const PAGE = path.join(__dirname, 'board.html');
 const SHARE_PAGE = path.join(__dirname, 'share.html');
 const AUTOPLAY = path.join(__dirname, 'autoplay.js');
+const PLAYKIT = path.join(__dirname, 'playkit.js');
+const PLAYTOOLS = path.join(__dirname, 'playtools.js');
 const DEFAULT_PORT = 7710;
 /** Đường dẫn gốc của preview Cocos (không trùng đường dẫn nào của board). socket.io không chuyển: chỉ dùng để tự tải lại trang. */
 const PREVIEW_PATHS = /^\/(?:(?:scripting|preview-app|engine_external|assets|query-extname|missing-asset|scene)\/|(?:settings\.js|index\.css)$)/;
@@ -43,6 +45,8 @@ const MIME = {
     '.wasm': 'application/wasm', '.bin': 'application/octet-stream', '.cconb': 'application/octet-stream', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
 /** PlayableSDK giả cho bản chơi thử: báo về board khi bấm CTA / hết game; hàm khác không làm gì. */
+/** Tạm dừng + chụp màn game cho trang bao ngoài (web/playkit.js). */
+const kitTag = () => '<script id="pcf-kit">' + fs.readFileSync(PLAYKIT, 'utf8').replace(/<\/script/gi, '<\\/script') + '</script>';
 const SDK_STUB = '<script id="pcf-web-sdk">(function(){var post=function(t){try{parent.postMessage({pcf:t},"*")}catch(e){}};' +
     'var base={channel:"Preview",download:function(){post("cta")},game_end:function(){post("end")},game_start:function(){}};' +
     'window.PlayableSDK=typeof Proxy=="function"?new Proxy(base,{get:function(o,k){return k in o?o[k]:(typeof k!="string"||k=="then"||k=="toJSON")?undefined:function(){}}}):base;})();</script>';
@@ -136,10 +140,10 @@ function create(project, opts = {}) {
         res.end(body);
     }
     function json(res, o, code = 200) { send(res, code, JSON.stringify(o), 'application/json; charset=utf-8'); }
-    function readBody(req) {
+    function readBody(req, max = MAX_BODY) {
         return new Promise((resolve, reject) => {
             let n = 0; const chunks = [];
-            req.on('data', (d) => { n += d.length; if (n > MAX_BODY) { reject(new Error('Dữ liệu quá lớn')); req.destroy(); } else chunks.push(d); });
+            req.on('data', (d) => { n += d.length; if (n > max) { reject(new Error('Dữ liệu quá lớn')); req.destroy(); } else chunks.push(d); });
             req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { reject(new Error('JSON không hợp lệ')); } });
             req.on('error', reject);
         });
@@ -200,7 +204,7 @@ function create(project, opts = {}) {
             .replace(/(id="opts-debug-mode"\s+value=")[^"]*"/, '$1NONE"')
             .replace(/settings\.js\?scene=[\w-]+/, 'settings.js?scene=' + sc.uuid); // đúng scene của ver, kể cả khi editor đang mở scene khác
         const css = '<style>.toolbar{display:none!important}html,body,.content,.contentWrap,#GameDiv{margin:0!important;padding:0!important;border:0!important;width:100%!important;height:100%!important;background:#000}</style>';
-        send(res, 200, batch.injectHtml(html, '<base href="/">' + SDK_STUB).replace(/<\/head>/i, () => css + '</head>') + tail, MIME['.html'], { 'Cache-Control': 'no-store' });
+        send(res, 200, batch.injectHtml(html, '<base href="/">' + kitTag() + SDK_STUB).replace(/<\/head>/i, () => css + '</head>') + tail, MIME['.html'], { 'Cache-Control': 'no-store' });
     }
     /** Người này có đang được xem một creative chạy theo scene không: máy dev, creative đang hiện trên web, hoặc có link riêng. */
     function maySeeScene(req) {
@@ -249,10 +253,10 @@ function create(project, opts = {}) {
         const tail = bar && isDevBrowser(req) ? autoTag(bar === 'auto') : '';
         if (sc && sc.ok) return sendScenePage(req, res, sc, tail);
         const own = store.runBuild(project, c);
-        if (own) { sendFile(req, res, own, tail ? (html) => html + tail : null); return; } // ver có bản build riêng: chạy đúng file đó
+        if (own) { sendFile(req, res, own, (html) => batch.injectHtml(html, kitTag()) + tail); return; } // ver có bản build riêng: chạy đúng file đó
         if (sc) { send(res, 503, notePage('Chưa chơi được', sc.error), MIME['.html']); return; }
         if (!buildInfo().ok) { send(res, 503, buildInfo().error); return; }
-        sendFile(req, res, path.join(webDir, 'index.html'), (html) => batch.injectHtml(html, SDK_STUB + batch.scriptTag(c)) + tail);
+        sendFile(req, res, path.join(webDir, 'index.html'), (html) => batch.injectHtml(html, kitTag() + SDK_STUB + batch.scriptTag(c)) + tail);
     }
     /** File của build/web-mobile (script, ảnh…). Trang .html chỉ đi qua sendPlay, không đưa bản gốc. */
     function sendWebFile(req, res, rel) {
@@ -383,6 +387,20 @@ function create(project, opts = {}) {
         return batchView();
     }
 
+    /** Nhận góp ý từ Board web hoặc trang link riêng: gửi ngay cho dev, không đổi trạng thái duyệt. pick(body) trả về id creative được phép, '' là không. */
+    async function takeFeedback(req, res, pick) {
+        if (!sameOrigin(req) || !/^application\/json\b/i.test(req.headers['content-type'] || '')) { json(res, { ok: false, error: 'Yêu cầu không hợp lệ' }, 403); return; }
+        try {
+            const b = await readBody(req, 14 * 1024 * 1024), id = pick(b); // tối đa 3 ảnh
+            if (!id) { json(res, { ok: false, error: 'Creative này không còn nhận góp ý.' }, 404); return; }
+            const f = store.addFeedback(project, id, b.reviewer, b.text, b.images);
+            const c = store.readCreative(project, id) || {};
+            log('[Board web] ' + f.by + ' góp ý ' + id);
+            try { if (opts.onFeedback) opts.onFeedback(Object.assign({ id, name: c.name || id }, f)); } catch (e) { /* bỏ qua */ }
+            json(res, { ok: true, item: f });
+        } catch (e) { json(res, { ok: false, error: e.message }, 400); }
+    }
+
     async function handle(req, res) {
         const u = new URL(req.url, 'http://x');
         const p = u.pathname;
@@ -390,6 +408,15 @@ function create(project, opts = {}) {
 
         if (p === '/' || p === '/index.html') { sendFile(req, res, PAGE, (s) => s); return; }
 
+        if (p === '/playtools.js') { sendFile(req, res, PLAYTOOLS); return; }
+        const im = /^\/fbimg\/(c\d{4,})\/([\w.-]+)$/.exec(p); // ảnh gửi kèm góp ý: người mở được Board web mới xem được
+        if (im) {
+            const f = store.webVisible(project, im[1]) || isDevBrowser(req) ? store.feedbackImageFile(project, im[1], im[2]) : '';
+            if (!f) { send(res, 404, 'Không có ảnh'); return; }
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            sendFile(req, res, f);
+            return;
+        }
         if (p === '/autoplay.js') {
             if (!isDevBrowser(req)) { send(res, 403, 'Tự chơi chỉ dùng được trên máy dev'); return; }
             sendFile(req, res, AUTOPLAY);
@@ -409,7 +436,7 @@ function create(project, opts = {}) {
             json(res, {
                 game: all.meta.game, counts, active: items.some((s) => s.id === all.meta.active) ? all.meta.active : '',
                 items: items.map((s) => ({
-                    id: s.id, name: s.name, own: !!s.scene || !!store.runBuild(project, store.readCreative(project, s.id)), scene: !!(s.scene && s.scene.ok), tags: s.tags, notes: s.notes, baseline: s.baseline, status: s.status, score: s.score,
+                    id: s.id, name: s.name, own: !!s.scene || !!store.runBuild(project, store.readCreative(project, s.id)), scene: !!(s.scene && s.scene.ok), tags: s.tags, notes: s.notes, baseline: s.baseline, status: s.status, feedback: s.feedback, score: s.score,
                     review: s.review, error: s.error, note: s.note, at: s.at, job: s.job, thumb: s.thumb ? '/thumbs/' + s.id + '?v=' + Math.round(s.thumbMtime) : '',
                     by: (bi[s.id] || {}).by || '',
                 })),
@@ -435,6 +462,8 @@ function create(project, opts = {}) {
             return;
         }
         if (p.startsWith('/play/')) { sendWebFile(req, res, p.slice(6)); return; }
+        const fm = req.method === 'POST' && /^\/s\/([A-Za-z0-9_-]+)\/feedback$/.exec(p); // {reviewer, text}: chỉ góp ý được cho creative của link này
+        if (fm) { await takeFeedback(req, res, () => share.find(project, fm[1])); return; }
         if (p === '/s' || p.startsWith('/s/')) { await handleShare(req, res, p); return; }
         if (PREVIEW_PATHS.test(p)) { await sendPreviewFile(req, res, u); return; }
         if (p === '/socket.io/socket.io.js') { send(res, 200, 'window.io=function(){return{on:function(){},emit:function(){}}};', MIME['.js']); return; } // preview cần có, board không dùng tự tải lại
@@ -453,6 +482,18 @@ function create(project, opts = {}) {
                 const r = Object.assign({ ok: true }, submit(await readBody(req)));
                 delete r.approvedTotal; // tính cả creative đang ẩn trên web: chỉ báo cho dev
                 json(res, r);
+            } catch (e) { json(res, { ok: false, error: e.message }, 400); }
+            return;
+        }
+        if (p === '/api/feedback' && req.method === 'POST') { // {id, reviewer, text}
+            await takeFeedback(req, res, (b) => { const id = String(b.id || ''); return store.webVisible(project, id) ? id : ''; });
+            return;
+        }
+        if (p === '/api/feedback/done' && req.method === 'POST') { // {id, at, by, done}: chỉ máy dev đánh dấu đã sửa xong / mở lại
+            if (!isDevBrowser(req) || !sameOrigin(req) || !/^application\/json\b/i.test(req.headers['content-type'] || '')) { json(res, { ok: false, error: 'Chỉ máy dev' }, 403); return; }
+            try {
+                const b = await readBody(req);
+                json(res, { ok: true, item: store.markFeedback(project, String(b.id || ''), b.at, b.by, !!b.done) });
             } catch (e) { json(res, { ok: false, error: e.message }, 400); }
             return;
         }

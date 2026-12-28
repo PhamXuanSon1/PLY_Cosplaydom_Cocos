@@ -16,6 +16,7 @@ const http = require('http');
 dropCache(); // reload extension: nạp code mới của core/ và web/, không dùng bản đang nằm trong cache
 const U = require('./core/util');
 const store = require('./core/store');
+const popup = require('./core/popup');
 const render = require('./core/render');
 const sources = require('./core/sources');
 const assetsDir = require('./core/assets');
@@ -42,7 +43,7 @@ async function startWeb() {
     if (web) return webInfo;
     const p = editorProject();
     if (!fs.existsSync(store.P(p).root)) return null;
-    const w = webBoard.create(p, { port: webBoard.DEFAULT_PORT, onLog: (l) => console.log(l), onSubmit: notifyReview, previewUrl: () => previewUrl(p) });
+    const w = webBoard.create(p, { port: webBoard.DEFAULT_PORT, onLog: (l) => console.log(l), onSubmit: notifyReview, onFeedback: notifyFeedback, previewUrl: () => previewUrl(p) });
     web = w;
     try {
         webInfo = await w.listen();
@@ -60,11 +61,36 @@ function openWebLocal() { if (webInfo) { try { require('electron').shell.openExt
 function notifyReview(r) {
     const msg = r.by + ' gửi duyệt: ' + r.approved.length + ' duyệt, ' + r.rejected.length + ' loại (đã duyệt tổng ' + r.approvedTotal + ').';
     console.log('[Creative Board web] ' + msg + ' ' + r.file);
-    try { Editor.Message.send('playable-creative-factory', 'web-review', r); } catch (e) { /* panel chưa mở */ }
+    tellDev(r, 'Creative Board: có lượt duyệt mới', msg);
+}
+
+/** Người xem bấm "Gửi feedback" cho một creative. */
+function notifyFeedback(f) {
+    console.log('[Creative Board web] ' + f.by + ' góp ý ' + f.id + ': ' + f.text);
+    try {
+        const p = editorProject();
+        popup.show(Object.assign({}, f, { images: (f.images || []).map((n) => store.feedbackImageFile(p, f.id, n)).filter(Boolean) }), { file: path.join(store.P(p).work, 'popup.html'), onOpen: openFeedback });
+        try { Editor.Message.send('playable-creative-factory', 'web-review', { feedback: f }); } catch (e) { /* panel chưa mở */ }
+        return;
+    } catch (e) { console.warn('[Creative Board web] không hiện được popup: ' + (e && e.message || e)); }
+    tellDev({ feedback: f }, 'Creative Board: feedback cho ' + f.id, f.by + ': ' + (f.text.slice(0, 160) || '(gửi ảnh)') + (f.images ? ' [' + f.images.length + ' ảnh]' : ''));
+}
+
+/** Bấm "Xem" trên popup: mở panel Board đúng creative đó. */
+async function openFeedback(id) {
+    const name = 'playable-creative-factory.board';
+    const had = await Editor.Panel.has(name);
+    await Editor.Panel.open(name);
+    setTimeout(() => { try { Editor.Message.send('playable-creative-factory', 'web-review', { open: id }); } catch (e) { /* panel vừa đóng */ } }, had ? 100 : 2000);
+}
+
+/** Báo panel Board và hiện thông báo hệ điều hành (bấm để mở board). */
+function tellDev(data, title, body) {
+    try { Editor.Message.send('playable-creative-factory', 'web-review', data); } catch (e) { /* panel chưa mở */ }
     try {
         const { Notification } = require('electron');
         if (Notification && Notification.isSupported()) {
-            const n = new Notification({ title: 'Creative Board: có lượt duyệt mới', body: msg + ' Bấm để mở board.' });
+            const n = new Notification({ title, body: body + ' Bấm để mở board.' });
             n.on('click', openWebLocal);
             n.show();
         }
@@ -392,6 +418,11 @@ exports.methods = {
         try { const n = store.setStatus(p, q.ids || [], q.status, q.note); return { ok: true, n }; } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    /** Góp ý: đánh dấu đã sửa xong / mở lại (không có lệnh xoá góp ý). */
+    boardFeedbackDone(q) {
+        try { return { ok: true, item: store.markFeedback(project(q && q.project), q.id, q.at, q.by, !!q.done) }; } catch (e) { return { ok: false, error: e.message }; }
+    },
+
     async boardApply(q) {
         const p = project(q && q.project);
         try {
@@ -613,5 +644,6 @@ exports.unload = function () {
     clearTimeout(reviseTimer); reviseQueue = [];
     stopBridge();
     stopWeb();
+    try { popup.close(); } catch (e) { /* bỏ qua */ }
     dropCache(); delete require.cache[__filename];
 };

@@ -14,6 +14,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { validateCreative, validateContract, ID_RE } = require('./validate');
 
 const ROOT = path.join(__dirname, '..');
@@ -28,6 +29,7 @@ function P(project) {
         board: path.join(c, 'board.json'),
         levels: path.join(c, 'levels'),
         thumbs: path.join(c, 'thumbs'),
+        feedback: path.join(c, 'feedback'), // ảnh gửi kèm góp ý: feedback/<id>/<tên>.jpg
         trash: path.join(c, '_trash'),
         active: path.join(project, 'assets', '9.Levels', 'creatives', 'active.json'),
         work: path.join(project, '.pcf'),
@@ -214,6 +216,7 @@ function summary(project, id, board, contract) {
         review: b.review || null,
         error: b.error || '',
         note: b.note || '',
+        feedback: Array.isArray(b.feedback) ? b.feedback : [],
         at: b.at || '',
         revisions: (b.revisions || []).filter((x) => !x.reverted).length,
         label: b.label || '',
@@ -273,6 +276,63 @@ function setStatus(project, ids, status, note) {
     }
     writeBoard(project, b);
     return ids.length;
+}
+
+const FB_IMAGE = /^[0-9T]{15}-[0-9a-f]{8}\.(?:jpg|png|webp)$/;
+/** Ảnh gửi kèm góp ý (dataURL) → [{ext, data}]. Chỉ nhận đúng ảnh JPEG / PNG / WebP (kiểm bằng byte đầu file), tối đa 3 ảnh, mỗi ảnh 3 MB. */
+function feedbackImages(list) {
+    if (list == null) return [];
+    if (!Array.isArray(list) || list.length > 3) throw new Error('Tối đa 3 ảnh mỗi góp ý.');
+    return list.map((u) => {
+        const m = /^data:image\/[a-z]+;base64,([A-Za-z0-9+/=]+)$/.exec(String(u));
+        const data = m ? Buffer.from(m[1], 'base64') : Buffer.alloc(0);
+        if (data.length > 3 * 1024 * 1024) throw new Error('Ảnh quá nặng (tối đa 3 MB).');
+        const ext = data.length < 16 ? '' : data.readUInt32BE(0) === 0x89504e47 ? '.png' : (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) ? '.jpg'
+            : (data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP') ? '.webp' : '';
+        if (!ext) throw new Error('File gửi kèm không phải ảnh.');
+        return { ext, data };
+    });
+}
+/** File ảnh của một góp ý, '' nếu tên không hợp lệ hoặc không có. */
+function feedbackImageFile(project, id, name) {
+    if (!ID_RE.test(String(id)) || !FB_IMAGE.test(String(name))) return '';
+    const f = path.join(P(project).feedback, id, name);
+    return fs.existsSync(f) ? f : '';
+}
+
+/** Góp ý của người xem cho một creative, KHÔNG đổi trạng thái duyệt. Góp ý không bao giờ bị xoá: không giới hạn số lượng, không có hàm xoá. */
+function addFeedback(project, id, by, text, images) {
+    const who = String(by || '').trim().slice(0, 60), t = String(text || '').trim().slice(0, 1000);
+    if (!who) throw new Error('Nhập tên của bạn trước khi gửi.');
+    const pics = feedbackImages(images);
+    if (!t && !pics.length) throw new Error('Chưa viết góp ý.');
+    const b = readBoard(project), cur = b.items[id] || { status: 'pending' };
+    const f = { by: who, text: t, at: new Date().toISOString() };
+    if (pics.length) {
+        const dir = path.join(P(project).feedback, id);
+        fs.mkdirSync(dir, { recursive: true });
+        f.images = pics.map((x) => {
+            const name = f.at.replace(/[-:]/g, '').slice(0, 15) + '-' + crypto.randomBytes(4).toString('hex') + x.ext;
+            fs.writeFileSync(path.join(dir, name), x.data);
+            return name;
+        });
+    }
+    b.items[id] = Object.assign({}, cur, { feedback: (Array.isArray(cur.feedback) ? cur.feedback : []).concat([f]) });
+    writeBoard(project, b);
+    return f;
+}
+
+/** Đánh dấu một góp ý đã sửa xong (done = giờ), hoặc mở lại. Góp ý nhận ra bằng giờ gửi + người gửi. Nội dung giữ nguyên. */
+function markFeedback(project, id, at, by, done) {
+    const b = readBoard(project), cur = b.items[id];
+    const list = cur && Array.isArray(cur.feedback) ? cur.feedback : [];
+    const i = list.findIndex((f) => f.at === at && f.by === by);
+    if (i < 0) throw new Error('Không tìm thấy góp ý này.');
+    const f = Object.assign({}, list[i]);
+    if (done) f.done = new Date().toISOString(); else delete f.done;
+    b.items[id] = Object.assign({}, cur, { feedback: list.map((x, k) => (k === i ? f : x)) });
+    writeBoard(project, b);
+    return f;
 }
 
 /** Ghi kết quả của tool/AI vào board (không đè trạng thái người dùng đã duyệt, trừ khi force). */
@@ -366,7 +426,7 @@ function setWebHidden(project, ids, hidden) {
 
 /**
  * Xoá hẳn: creatives/levels/<id>.json + thumbnail (không vào _trash, không hoàn tác).
- * Board giữ một dòng { deleted } để id không bị cấp lại. Không xoá creative gốc (baseline của hợp đồng).
+ * Board giữ một dòng { deleted } để id không bị cấp lại, kèm góp ý của người xem (góp ý không bao giờ bị xoá). Không xoá creative gốc (baseline của hợp đồng).
  * active.json là bản chép riêng: không đụng tới (scene vẫn chạy creative đang áp dụng).
  */
 function deleteCreatives(project, ids) {
@@ -381,7 +441,8 @@ function deleteCreatives(project, ids) {
         let any = false;
         for (const f of files) { if (fs.existsSync(f)) { fs.unlinkSync(f); any = true; } }
         if (!any) { skipped.push({ id, reason: 'không còn file' }); continue; }
-        b.items[id] = { deleted: at };
+        const fb = (b.items[id] || {}).feedback;
+        b.items[id] = Object.assign({ deleted: at }, Array.isArray(fb) && fb.length ? { feedback: fb } : {});
         deleted.push(id);
     }
     writeBoard(project, b);
@@ -520,6 +581,6 @@ function info(project) {
 
 module.exports = {
     P, STATUSES, readJson, writeJson, hasGameplay, isCocosProject, gameName, runtimeStatus, installRuntime,
-    readContract, readBoard, writeBoard, creativeIds, readCreative, buildFile, runBuild, sceneOf, gitBranch, addScene, nextIds, thumbFile, summary, page, setStatus, record,
+    readContract, readBoard, writeBoard, creativeIds, readCreative, buildFile, runBuild, sceneOf, gitBranch, addScene, nextIds, thumbFile, summary, page, setStatus, addFeedback, markFeedback, feedbackImageFile, record,
     activeId, apply, trashRejected, visibleIds, setHidden, webVisible, setWebHidden, deleteCreatives, validateOne, info, listFiles, backupRevision, undoRevision, annotateRevision, revertRevision, safeFile, setLabel,
 };
