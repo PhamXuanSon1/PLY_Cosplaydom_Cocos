@@ -1,0 +1,17 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0025",
+  "name": "Ver 45 · Poppy · 1st click map 2 · Có intro",
+  "tags": [
+    "ver45",
+    "poppy",
+    "1stClickMap2",
+    "HasIntro"
+  ],
+  "scene": "db://assets/6.Scenes/PlayScene_3Man.scene",
+  "branch": "Cosplaydom_ver45_poppy",
+  "intro": true,
+  "storeFromMap": 2,
+  "notes": "Chỉ chơi màn cởi đồ. Cởi xong sang màn 2, chạm đâu cũng ra store.",
+  "created": "2026-12-28T08:30:00.000Z"
+}
