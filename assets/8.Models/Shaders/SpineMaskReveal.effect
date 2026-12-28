@@ -1,0 +1,121 @@
+// Spine giống builtin-spine, thêm: slot có màu xanh dương mang mã 251/247/243/239 (trên 255) chỉ hiện ở chỗ
+// maskTexture đã tô (mỗi mã ứng với 1 kênh R/G/B/A). Mask nằm trong không gian world. Dùng cho SpineMaskReveal.ts.
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: sprite-vs:vert
+      frag: sprite-fs:frag
+      depthStencilState:
+        depthTest: false
+        depthWrite: false
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      rasterizerState:
+        cullMode: none
+      properties:
+        alphaThreshold: { value: 0.5 }
+        maskTexture: { value: black }
+        maskRect: { value: [0.0, 0.0, 1.0, 1.0], editor: { type: vec4 } }
+}%
+
+CCProgram sprite-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 v_light;
+  out vec2 uv0;
+  out vec2 v_world;
+
+  #if TWO_COLORED
+    in vec4 a_color2;
+    out vec4 v_dark;
+  #endif
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1);
+
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+
+    v_world = pos.xy;
+    pos = cc_matViewProj * pos;
+
+    uv0 = a_texCoord;
+
+    v_light = a_color;
+    #if TWO_COLORED
+      v_dark = a_color2;
+    #endif
+
+    return pos;
+  }
+}%
+
+CCProgram sprite-fs %{
+  precision highp float;
+  #include <builtin/internal/alpha-test>
+
+  uniform MaskRevealConstants {
+    vec4 maskRect;
+  };
+
+  in vec4 v_light;
+  #if TWO_COLORED
+    in vec4 v_dark;
+  #endif
+  in vec2 uv0;
+  in vec2 v_world;
+  #pragma builtin(local)
+  layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
+  uniform sampler2D maskTexture;
+
+  // Kênh mask (0..3) đọc từ dấu trên màu slot, -1 = slot bình thường
+  float revealChannel (float b) {
+    float code = b * 255.0;
+    for (int i = 0; i < 4; i++) {
+      if (abs(code - (251.0 - float(i) * 4.0)) < 1.5) return float(i);
+    }
+    return -1.0;
+  }
+
+  vec4 frag () {
+
+    vec4 o = vec4(1, 1, 1, 1);
+    #if TWO_COLORED
+      vec4 texColor = vec4(1, 1, 1, 1);
+
+      texColor *= texture(cc_spriteTexture, uv0);
+      o.a = texColor.a * v_light.a;
+      o.rgb = ((texColor.a - 1.0) * v_dark.a + 1.0 - texColor.rgb) * v_dark.rgb + texColor.rgb * v_light.rgb;
+    #else
+      o *= texture(cc_spriteTexture, uv0);
+      o *= v_light;
+    #endif
+
+    float ch = revealChannel(v_light.b);
+    if (ch > -0.5) {
+      vec2 maskUV = (v_world - maskRect.xy) / maskRect.zw;
+      float m = 0.0;
+      if (maskUV.x >= 0.0 && maskUV.y >= 0.0 && maskUV.x <= 1.0 && maskUV.y <= 1.0) {
+        vec4 mk = texture(maskTexture, maskUV);
+        m = ch < 0.5 ? mk.r : (ch < 1.5 ? mk.g : (ch < 2.5 ? mk.b : mk.a));
+      }
+      o.a *= m;
+    }
+
+    ALPHA_TEST(o);
+    return o;
+  }
+}%
