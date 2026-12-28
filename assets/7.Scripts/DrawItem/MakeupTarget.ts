@@ -233,6 +233,16 @@ export class MakeupTarget extends Component {
         return changed;
     }
 
+    /** Vùng đầu tiên chưa tô đủ (hand hint chỉ vào đây). null: không tô theo vùng hoặc đã đủ hết. */
+    public nextRevealZone(): UITransform | null {
+        if (!this.spineReveal) return null;
+        for (const z of this.revealZones) {
+            if (!z || !z.isValid) continue;
+            if (this.revealChannel < 0 || this.spineReveal.coverage(z, this.revealChannel) < this.revealCoverage) return z;
+        }
+        return null;
+    }
+
     private getRevealProgress(): number {
         const own = this.getComponent(UITransform);
         const zones = this.revealZones.filter(z => z && z.isValid);

@@ -2,7 +2,6 @@ import { _decorator, Component, Node, CCFloat, Animation, tween, Tween, Vec3, An
 import { DrawItemManager } from './DrawItemManager';
 import { DrawInputManager } from './DrawInputManager';
 import { DrawItemController, DrawItemType } from '../DrawItem/DrawItemController';
-import { DrawItemGraphic } from '../DrawItem/DrawItemGraphic';
 import { MakeupTarget } from '../DrawItem/MakeupTarget';
 import { IntroLogo } from '../Intro/IntroLogo';
 
@@ -398,21 +397,20 @@ export class HandHintManager extends Component {
             }
         } else if (nextItem.itemType === DrawItemType.DirectDraw) {
             const target = this.findTargetFor(nextItem, mapIndex);
-            // Tay chỉ vào chỗ ĐẶT NGÓN TAY để đầu bút / cọ / dao trúng vùng cần làm, vì đầu dụng cụ nằm lệch khỏi ngón tay
-            const lead = this.getFingerLead(nextItem);
+            // Tay chỉ THẲNG vào chỗ cần làm. Không bù độ lệch ngón tay - đầu dụng cụ: gợi ý không vẽ dụng cụ nên bù vào sẽ thành chỉ sai chỗ
             if (target != null && nextItem.hintDragTarget != null && nextItem.hintDragTarget.isValid) {
                 // Item tự chỉ điểm kéo tới (VD vòi sen: kéo lên trên đầu rồi đưa qua đưa lại cho nước rơi xuống)
                 this.animateDragAndRub(startPos, nextItem.hintDragTarget.worldPosition.clone(), this.getHintWorldRadius(target));
             } else if (target != null && nextItem.progressWhenStill) {
                 // VD kéo cắt, máy sấy: đưa tới nơi rồi đưa qua đưa lại trên vùng cần làm
-                this.animateDragAndRub(startPos, this.getTargetPos(target).add(lead), this.getHintWorldRadius(target));
+                this.animateDragAndRub(startPos, this.getTargetPos(target), this.getHintWorldRadius(target));
             } else if (target != null) {
                 const path: Vec3[] = [];
                 if (nextItem.dipTarget != null && nextItem.needsDip(target.requiredMakeupID)) {
-                    path.push(nextItem.dipTarget.worldPosition.clone().add(lead));
+                    path.push(nextItem.dipTarget.worldPosition.clone());
                 }
                 const dips = path.length;
-                for (const p of this.getStrokePath(target)) path.push(p.add(lead));
+                path.push(...this.getStrokePath(target, dips > 0));
                 this.animateAlong(startPos, path, dips);
             } else {
                 console.warn(`[HandHint] Không tìm thấy MakeupTarget có ID ${nextItem.makeupID}`);
@@ -468,24 +466,20 @@ export class HandHintManager extends Component {
             .start();
     }
 
-    /** Độ lệch từ đầu dụng cụ (Tip Point) về ngón tay khi đang cầm, theo world. */
-    private getFingerLead(item: DrawItemController): Vec3 {
-        if (item.dragFollowSpeed <= 0 || !item.hitAtTipPoint || !item.tipPoint) return new Vec3();
-        const g = item.getComponent(DrawItemGraphic);
-        const a = (g ? g.DragRotation.z : 0) * Math.PI / 180;
-        const grow = g && g.enableScaleOnDrag ? g.dragScaleMultiplier : 1;
-        const w = Math.abs(item.node.worldScale.x) || 1;
-        const t = item.tipPoint.position;
-        const x = item.dragOffset.x + (t.x * Math.cos(a) - t.y * Math.sin(a)) * grow;
-        const y = item.dragOffset.y + (t.x * Math.sin(a) + t.y * Math.cos(a)) * grow;
-        return new Vec3(-x * w, -y * w, 0);
-    }
-
-    /** Đường tay cần đi để làm xong 1 target: theo nét vẽ, quét qua từng vùng phải tô, hoặc xoay tròn tại chỗ. */
-    private getStrokePath(target: MakeupTarget): Vec3[] {
+    /**
+     * Đường tay cần đi để làm xong 1 target: theo nét vẽ, hoặc xoay tròn tại chỗ.
+     * Target tô theo vùng: xoay tròn ở vùng ĐẦU TIÊN chưa tô xong (tô xong vùng đó thì lần sau chỉ sang vùng kế).
+     * `sweep` (món có chấm phấn, VD cọ má): quét ngang qua mọi vùng.
+     */
+    private getStrokePath(target: MakeupTarget, sweep: boolean = false): Vec3[] {
         if (target.outline != null) return target.outline.getHintPath();
         const path: Vec3[] = [];
         const zones = target.spineReveal != null ? target.revealZones.filter(z => z && z.isValid) : [];
+        if (zones.length > 0 && !sweep) {
+            const box = (target.nextRevealZone() || zones[0]).getBoundingBoxToWorld();
+            const unit = Math.abs(this.handIcon && this.handIcon.parent ? this.handIcon.parent.worldScale.x : 1) || 1;
+            return this.circlePath(new Vec3(box.center.x, box.center.y, 0), Math.max(50 * unit, 0.28 * Math.sqrt(box.width * box.height)));
+        }
         if (zones.length > 0) {
             for (const z of zones) {
                 const r = z.getBoundingBoxToWorld();
@@ -500,8 +494,17 @@ export class HandHintManager extends Component {
         }
         const c = this.getTargetPos(target);
         if (!target.continuousMode) return [c];
-        const r = this.getHintWorldRadius(target);
-        for (let i = 0; i <= 16; i++) path.push(new Vec3(c.x + Math.cos(i * Math.PI / 4) * r, c.y + Math.sin(i * Math.PI / 4) * r, 0));
+        return this.circlePath(c, this.getHintWorldRadius(target));
+    }
+
+    /** 2 vòng tròn quanh `c`. Vòng càng to càng chia nhiều đoạn để không bị gãy khúc. */
+    private circlePath(c: Vec3, r: number): Vec3[] {
+        const steps = Math.max(8, Math.min(24, Math.round(r / 5)));
+        const path: Vec3[] = [];
+        for (let i = 0; i <= steps * 2; i++) {
+            const a = i * 2 * Math.PI / steps;
+            path.push(new Vec3(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, 0));
+        }
         return path;
     }
 
