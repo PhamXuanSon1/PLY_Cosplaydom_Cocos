@@ -226,3 +226,9 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 
 - Đồ cũ (`Old_*`): `DragAwayToFade` và bật **Fade On Release**: chạm vào món, **thả tay ra là món rơi mờ và biến mất**, không đòi kéo xa.
 - Không phát tiếng vải (`Cloth`) khi cởi xong từng món; giữ tiếng vui kèm trái tim của nhóm.
+
+## Bản 3 màn
+
+- Màn 2: hộp phấn mắt và hộp lens **mở sẵn**, không có bước chạm mở.
+- Màn cuối: tay gợi ý **kéo băng đô ra** (`HeadBand_Remove`), dùng kiểu gợi ý DragAwayToFade bình thường (kéo ngang), không làm hướng riêng; chạm đâu cũng ra store.
+- Bản `1stClickMap2` (chỉ chơi màn cởi đồ): cùng scene, thêm `"storeFromMap": 2` trong `creatives/levels/<id>.json` (mẫu: c0025, c0026). Board → **📦 Build hàng loạt** tự xuất đúng từng bản (mỗi scene build một lần), chỉ build tay mới phải đặt `GameManager` → **Store From Map** = 2.
