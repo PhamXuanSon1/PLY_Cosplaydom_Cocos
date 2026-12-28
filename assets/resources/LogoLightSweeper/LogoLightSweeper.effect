@@ -1,0 +1,103 @@
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: sprite-vs:vert
+      frag: sprite-fs:frag
+      depthStencilState:
+        depthTest: false
+        depthWrite: false
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      rasterizerState:
+        cullMode: none
+      properties:
+        lightColor: { value: [1.0, 0.9804, 0.9216, 1.0], editor: { type: color } }
+        uvTransformX: { value: [1, 0, 0, 0] }
+        uvTransformY: { value: [0, 1, 0, 0] }
+        sweepPosition: { value: -0.2, editor: { slide: true, range: [-0.2, 1.2], step: 0.01 } }
+        bandWidth: { value: 0.18, editor: { slide: true, range: [0.01, 1], step: 0.01 } }
+        bandIntensity: { value: 0.75, editor: { slide: true, range: [0, 1], step: 0.01 } }
+        bandTilt: { value: 0.1 }
+        bandSoftness: { value: 0.7, editor: { slide: true, range: [0.05, 1], step: 0.01 } }
+}%
+
+CCProgram sprite-vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  #if SAMPLE_FROM_RT
+    #include <common/common-define>
+  #endif
+
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 color;
+  out vec2 uv0;
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1);
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+    #if USE_PIXEL_ALIGNMENT
+      pos = cc_matView * pos;
+      pos.xyz = floor(pos.xyz);
+      pos = cc_matProj * pos;
+    #else
+      pos = cc_matViewProj * pos;
+    #endif
+    uv0 = a_texCoord;
+    #if SAMPLE_FROM_RT
+      CC_HANDLE_RT_SAMPLE_FLIP(uv0);
+    #endif
+    color = a_color;
+    return pos;
+  }
+}%
+
+CCProgram sprite-fs %{
+  precision highp float;
+
+  in vec4 color;
+  in vec2 uv0;
+
+  uniform Constants {
+    vec4 lightColor;
+    vec4 uvTransformX;
+    vec4 uvTransformY;
+    float sweepPosition;
+    float bandWidth;
+    float bandIntensity;
+    float bandTilt;
+    float bandSoftness;
+  };
+
+  #pragma builtin(local)
+  layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
+
+  vec4 frag () {
+    vec4 o = vec4(1.0, 1.0, 1.0, 1.0);
+    o *= texture(cc_spriteTexture, uv0);
+    o *= color;
+
+    float halfWidth = max(bandWidth * 0.5, 0.001);
+    vec3 atlasUV = vec3(uv0, 1.0);
+    vec2 logoUV = vec2(dot(uvTransformX.xyz, atlasUV), dot(uvTransformY.xyz, atlasUV));
+    float distanceFromCenter = abs(logoUV.x + (logoUV.y - 0.5) * bandTilt - sweepPosition) / halfWidth;
+    float halo = 1.0 - smoothstep(1.0 - clamp(bandSoftness, 0.05, 1.0), 1.0, distanceFromCenter);
+    float core = 1.0 - smoothstep(0.0, 0.35, distanceFromCenter);
+    float band = halo * 0.7 + core * 0.3;
+    // Screen blend brightens the artwork without replacing its original detail.
+    o.rgb = 1.0 - (1.0 - o.rgb) * (1.0 - lightColor.rgb * band * clamp(bandIntensity, 0.0, 1.0) * lightColor.a);
+
+    return o;
+  }
+}%
