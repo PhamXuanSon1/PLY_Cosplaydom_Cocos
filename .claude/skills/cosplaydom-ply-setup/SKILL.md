@@ -224,5 +224,5 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 
 ## Màn cởi đồ
 
-- Đồ cũ (`Old_*`): `DragAwayToFade` với **Fade Distance = 260**: kéo tới đâu mờ tới đó, đủ xa thì tự biến mất, không cần thả tay. Thả sớm (dưới 120 px) thì món hiện rõ lại và bay về người.
+- Đồ cũ (`Old_*`): `DragAwayToFade` và bật **Fade On Release**: chạm vào món, **thả tay ra là món rơi mờ và biến mất**, không đòi kéo xa.
 - Không phát tiếng vải (`Cloth`) khi cởi xong từng món; giữ tiếng vui kèm trái tim của nhóm.
