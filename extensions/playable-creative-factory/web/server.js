@@ -45,6 +45,18 @@ const MIME = {
     '.wasm': 'application/wasm', '.bin': 'application/octet-stream', '.cconb': 'application/octet-stream', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
 /** PlayableSDK giả cho bản chơi thử: báo về board khi bấm CTA / hết game; hàm khác không làm gì. */
+/**
+ * Màn hình máy tính thường chỉ có 1 điểm ảnh cho 1 px CSS: khung điện thoại 390 px vẽ ra bị răng cưa, mờ hơn điện thoại thật.
+ * Cho game vẽ ở độ nét 2x như điện thoại (Cocos cũng tối đa 2x) rồi trình duyệt thu lại. Khung quá lớn (toàn màn hình) thì giữ như cũ cho khỏi giật.
+ */
+const HIDPI = '<script id="pcf-hidpi">(function(){try{var real=window.devicePixelRatio||1;if(real>=2||!matchMedia("(hover:hover) and (pointer:fine)").matches)return;' +
+    'Object.defineProperty(window,"devicePixelRatio",{configurable:true,get:function(){return innerWidth*innerHeight>1.5e6?real:2}})}catch(e){}})()</script>';
+/** Trang preview của Cocos giữ cứng cỡ khung lúc mở: xoay ngang / dọc hay đổi thiết bị thì hình bị kéo bẹt. Báo cỡ mới cho engine, kể cả lúc đang ở màn tải (bản build tự làm việc này). */
+const REFIT = '<script id="pcf-refit">(function(){var w=0,h=0;function fit(){var C=window.cc;if(!C||!C.screen||!C.Size||!C.game||!C.game.canvas||!C.director||!C.director.root)return;' +
+    'if(innerWidth===w&&innerHeight===h)return;var turn=w&&(w>h)!==(innerWidth>innerHeight);w=innerWidth;h=innerHeight;' +
+    // xoay lúc chưa vào game: màn tải của preview không vẽ lại nên bị đen, nạp lại trang cho sạch
+    'if(turn&&!C.director.getScene()){location.reload();return}var d=Math.min(window.devicePixelRatio||1,2);C.screen.windowSize=new C.Size(w*d,h*d)}' +
+    'addEventListener("resize",function(){fit();setTimeout(fit,300)});setInterval(fit,150)})()</script>';
 /** Tạm dừng + chụp màn game cho trang bao ngoài (web/playkit.js). */
 const kitTag = () => '<script id="pcf-kit">' + fs.readFileSync(PLAYKIT, 'utf8').replace(/<\/script/gi, '<\\/script') + '</script>';
 const SDK_STUB = '<script id="pcf-web-sdk">(function(){var post=function(t){try{parent.postMessage({pcf:t},"*")}catch(e){}};' +
@@ -204,7 +216,7 @@ function create(project, opts = {}) {
             .replace(/(id="opts-debug-mode"\s+value=")[^"]*"/, '$1NONE"')
             .replace(/settings\.js\?scene=[\w-]+/, 'settings.js?scene=' + sc.uuid); // đúng scene của ver, kể cả khi editor đang mở scene khác
         const css = '<style>.toolbar{display:none!important}html,body,.content,.contentWrap,#GameDiv{margin:0!important;padding:0!important;border:0!important;width:100%!important;height:100%!important;background:#000}</style>';
-        send(res, 200, batch.injectHtml(html, '<base href="/">' + kitTag() + SDK_STUB).replace(/<\/head>/i, () => css + '</head>') + tail, MIME['.html'], { 'Cache-Control': 'no-store' });
+        send(res, 200, batch.injectHtml(html, '<base href="/">' + HIDPI + REFIT + kitTag() + SDK_STUB).replace(/<\/head>/i, () => css + '</head>') + tail, MIME['.html'], { 'Cache-Control': 'no-store' });
     }
     /** Người này có đang được xem một creative chạy theo scene không: máy dev, creative đang hiện trên web, hoặc có link riêng. */
     function maySeeScene(req) {
@@ -253,10 +265,10 @@ function create(project, opts = {}) {
         const tail = bar && isDevBrowser(req) ? autoTag(bar === 'auto') : '';
         if (sc && sc.ok) return sendScenePage(req, res, sc, tail);
         const own = store.runBuild(project, c);
-        if (own) { sendFile(req, res, own, (html) => batch.injectHtml(html, kitTag()) + tail); return; } // ver có bản build riêng: chạy đúng file đó
+        if (own) { sendFile(req, res, own, (html) => batch.injectHtml(html, HIDPI + kitTag()) + tail); return; } // ver có bản build riêng: chạy đúng file đó
         if (sc) { send(res, 503, notePage('Chưa chơi được', sc.error), MIME['.html']); return; }
         if (!buildInfo().ok) { send(res, 503, buildInfo().error); return; }
-        sendFile(req, res, path.join(webDir, 'index.html'), (html) => batch.injectHtml(html, kitTag() + SDK_STUB + batch.scriptTag(c)) + tail);
+        sendFile(req, res, path.join(webDir, 'index.html'), (html) => batch.injectHtml(html, HIDPI + kitTag() + SDK_STUB + batch.scriptTag(c)) + tail);
     }
     /** File của build/web-mobile (script, ảnh…). Trang .html chỉ đi qua sendPlay, không đưa bản gốc. */
     function sendWebFile(req, res, rel) {
