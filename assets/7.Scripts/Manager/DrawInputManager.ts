@@ -183,7 +183,25 @@ export class DrawInputManager extends Component {
     private hoveredTargets: MakeupTarget[] = [];
     private currentFrameTargets: MakeupTarget[] = [];
 
+    @property({ displayName: 'Min Drag Distance', tooltip: 'Phải kéo món đồ đi ít nhất chừng này (px) thì thả tay mới tính là xong (SnapToTarget / DragAwayToFade). Chỉ chạm rồi thả thì món bay về chỗ cũ.' })
+    public minDragDistance: number = 120;
+
     private isDropping: boolean = false;
+
+    // Quãng xa nhất ngón tay đã kéo món đang cầm, tính từ lúc chạm (px theo khung thiết kế)
+    private grabTouchPos: Vec3 = new Vec3();
+    private draggedDistance: number = 0;
+
+    private trackDragDistance(pos: Vec3): void {
+        const s = this.currentDrawItemController ? this.getStageScale(this.currentDrawItemController.node) : 1;
+        this.draggedDistance = Math.max(this.draggedDistance, Vec3.distance(pos, this.grabTouchPos) / s);
+    }
+
+    /** Tỉ lệ khung hình hiện tại (1080 px thiết kế rộng bao nhiêu world). */
+    private getStageScale(node: Node): number {
+        const w = view.getVisibleSize().width;
+        return Math.min(1.1, w > 0 ? w / 1080 : 1) || 1;
+    }
 
     protected onLoad(): void {
         DrawInputManager.Instance = this;
@@ -556,6 +574,15 @@ export class DrawInputManager extends Component {
         return results;
     }
 
+    /** Món này còn thao tác cần làm ở map hiện tại không. */
+    private hasPendingWork(ctrl: DrawItemController): boolean {
+        if (ctrl.itemType === DrawItemType.DirectDraw || ctrl.itemType === DrawItemType.DipAndDraw) {
+            const mgr = DrawItemManager.Instance;
+            return mgr != null && mgr.GetItemProgressInCurrentMap(ctrl) >= 0;
+        }
+        return !ctrl.isCompleted;
+    }
+
     public mouseDown(event?: EventTouch): void {
         this.lastDragEvent = null;
         const handHintMgr = HandHintManager.Instance || (globalThis as any).HandHintManager?.Instance || (window as any).HandHintManager?.Instance;
@@ -568,10 +595,17 @@ export class DrawInputManager extends Component {
         // Chặn grab item mới nếu đang giữ item hoặc đang trong quá trình thả
         if (this.currentDrawItem || this.isDropping) return;
 
+        // Đang chờ chuyển map: không cho cầm đồ của map cũ
+        if (DrawItemManager.Instance != null && DrawItemManager.Instance.isSwitchingMap) return;
+
         const hitControllers = this.raycastNodes(event, DrawItemController, this.drawItemLayerMask);
         // Nhiều item chồng collider lên nhau: ưu tiên item đã mở khoá, để item đang khoá nằm đè không chặn mất item cần kéo.
         // Chỉ báo sai khi tất cả item chạm trúng đều đang khoá.
-        const controllers = hitControllers.filter(c => c.isUnlocked()).concat(hitControllers.filter(c => !c.isUnlocked()));
+        // Trong các món đã mở khoá: món CÒN VIỆC ở bước hiện tại đứng trước món đã dùng xong (VD 2 cây cọ cắm chung 1 cốc).
+        const unlocked = hitControllers.filter(c => c.isUnlocked());
+        const controllers = unlocked.filter(c => this.hasPendingWork(c))
+            .concat(unlocked.filter(c => !this.hasPendingWork(c)))
+            .concat(hitControllers.filter(c => !c.isUnlocked()));
         for (let i = 0; i < controllers.length; i++) {
             const controller = controllers[i];
 
@@ -636,6 +670,8 @@ export class DrawInputManager extends Component {
                 this.currentDrawItemController = controller;
 
                 const touchWorldPos = this.getTouchWorldPos(event);
+                this.grabTouchPos.set(touchWorldPos);
+                this.draggedDistance = 0;
 
                 if (this.currentDrawItemController.itemType === DrawItemType.DirectDraw || this.currentDrawItemController.itemType === DrawItemType.DipAndDraw) {
                     if (this.progressContainer) {
@@ -699,6 +735,10 @@ export class DrawInputManager extends Component {
                 this.modifySortingOrder(this.currentDrawItem.node, 10);
 
                 Vec3.subtract(this.offset, this.currentDrawItem.node.worldPosition, touchWorldPos);
+                if (controller.dragFollowSpeed > 0) {
+                    this.lastDragEvent = event;
+                    this.dragGoal.set(touchWorldPos);
+                }
 
                 Tween.stopAllByTarget(this.currentDrawItem.node);
 
@@ -721,22 +761,44 @@ export class DrawInputManager extends Component {
     private lastDragEvent: EventTouch | null = null;
     private lastDragFrame: number = -1;
 
-    protected update(): void {
+    // Đồ trượt theo tay (Drag Follow Speed > 0): vị trí ngón tay mới nhất, đồ được kéo dần tới đó trong update()
+    private dragGoal: Vec3 = new Vec3();
+
+    protected update(dt: number): void {
         const ctrl = this.currentDrawItemController;
         if (!this.currentDrawItem || !ctrl || !this.lastDragEvent) return;
+        if (ctrl.dragFollowSpeed > 0) {
+            const node = this.currentDrawItem.node;
+            const k = Math.min(1, dt * ctrl.dragFollowSpeed);
+            const s = Math.abs(ctrl.node.worldScale.x) || 1;
+            const goal = new Vec3(this.dragGoal.x + ctrl.dragOffset.x * s, this.dragGoal.y + ctrl.dragOffset.y * s, node.worldPosition.z);
+            const p = new Vec3();
+            Vec3.lerp(p, node.worldPosition, goal, k);
+            node.setWorldPosition(p);
+            this.mouseDrag(this.lastDragEvent, true);
+            return;
+        }
         if (!ctrl.hitParticles || ctrl.hitParticles.length === 0) return;
         if (this.lastDragFrame === director.getTotalFrames()) return;
         this.mouseDrag(this.lastDragEvent);
     }
 
-    public mouseDrag(event?: EventTouch): void {
+    public mouseDrag(event?: EventTouch, fromUpdate: boolean = false): void {
         if (!this.currentDrawItem || !event) return;
+        const follow = !!this.currentDrawItemController && this.currentDrawItemController.dragFollowSpeed > 0;
+        this.trackDragDistance(this.getTouchWorldPos(event));
+        if (follow && !fromUpdate) {
+            // Chỉ ghi nhận vị trí tay, việc di chuyển đồ + dò vùng tô làm 1 lần mỗi frame trong update()
+            this.lastDragEvent = event;
+            this.dragGoal.set(this.getTouchWorldPos(event));
+            return;
+        }
         this.lastDragEvent = event;
         this.lastDragFrame = director.getTotalFrames();
 
         const touchWorldPos = this.getTouchWorldPos(event);
         const targetPos = touchWorldPos.clone().add(this.offset);
-        this.currentDrawItem.node.setWorldPosition(targetPos);
+        if (!follow) this.currentDrawItem.node.setWorldPosition(targetPos);
 
         if (this.currentDrawItemController && this.currentDrawItemController.tipPoint) {
             if (this.progressContainer && this.progressContainer.active && this.progressFillImage) {
@@ -750,7 +812,9 @@ export class DrawInputManager extends Component {
                 }
             }
 
-            if (this.currentDrawItemController.itemType === DrawItemType.DipAndDraw && !this.currentDrawItemController.hasDipped) {
+            const dipIds = this.currentDrawItemController.dipForMakeupIDs;
+            const isDipByID = !!dipIds && dipIds.length > 0;
+            if ((this.currentDrawItemController.itemType === DrawItemType.DipAndDraw || isDipByID) && !this.currentDrawItemController.hasDipped) {
                 if (this.currentDrawItemController.dipTarget) {
                     const dipTargetComp = this.currentDrawItemController.dipTarget.getComponent(DipTarget);
                     const canDip = dipTargetComp ? dipTargetComp.isOpen : true;
@@ -761,7 +825,7 @@ export class DrawInputManager extends Component {
 
                     if (dist < this.dipDistanceThreshold && canDip) {
                         this.currentDrawItemController.hasDipped = true;
-                        this.currentDrawItemController.emitCompleteEvent();
+                        if (!isDipByID) this.currentDrawItemController.emitCompleteEvent();
                         if (dipTargetComp) dipTargetComp.emitDipEvent();
                     }
                 }
@@ -782,6 +846,7 @@ export class DrawInputManager extends Component {
                     const target = targets[i];
 
                     if (this.currentDrawItemController.matchesMakeupID(target.requiredMakeupID)) {
+                        if (this.currentDrawItemController.needsDip(target.requiredMakeupID)) continue;
                         if (!this.currentDrawItemController.isUnlocked()) {
                             isWrongItem = true;
                             break;
@@ -796,7 +861,11 @@ export class DrawInputManager extends Component {
                         const dt = game.deltaTime > 0 ? game.deltaTime : 0.016;
                         // Item dùng Hit Particles: nước vẫn rơi khi tay đứng yên -> không truyền vị trí chuột để target không chặn "chuột đứng im"
                         const usesHitParticles = !!(this.currentDrawItemController.hitParticles && this.currentDrawItemController.hitParticles.length > 0);
-                        target.applyMakeup(dt, usesHitParticles ? undefined : touchWorldPos);
+                        const tipNode = this.currentDrawItemController.tipPoint;
+                        const paintPos = tipNode && tipNode.isValid ? tipNode.worldPosition : touchWorldPos;
+                        const paintRadius = this.currentDrawItemController.paintRadius * (Math.abs(this.currentDrawItemController.node.worldScale.x) || 1);
+                        const still = usesHitParticles || this.currentDrawItemController.progressWhenStill;
+                        target.applyMakeup(dt, still ? undefined : touchWorldPos, paintPos, paintRadius);
                         const afterDraws = target.CurrentDrawTimes;
                         const isAppliedNow = target.isApplied;
 
@@ -925,7 +994,7 @@ export class DrawInputManager extends Component {
                 }
 
                 if (this.currentDrawItemController && this.currentDrawItemController.itemType === DrawItemType.SnapToTarget) {
-                    if (this.currentDrawItemController.snapTarget) {
+                    if (this.currentDrawItemController.snapTarget && this.draggedDistance >= this.minDragDistance) {
                         const dist = Vec3.distance(this.currentDrawItem.node.worldPosition, this.currentDrawItemController.snapTarget.worldPosition);
                         if (dist <= this.currentDrawItemController.snapRadius * this.snapRadiusMultiplier) { // scale radius cho 2D pixels
                             if (!this.currentDrawItemController.isUnlocked()) {
@@ -1023,7 +1092,7 @@ export class DrawInputManager extends Component {
 
                     if (this.currentDrawItemController.closedSpriteObj) this.currentDrawItemController.closedSpriteObj.active = true;
                     if (this.currentDrawItemController.openSpriteObj) this.currentDrawItemController.openSpriteObj.active = false;
-                } else if (this.currentDrawItemController && this.currentDrawItemController.itemType === DrawItemType.DragAwayToFade) {
+                } else if (this.currentDrawItemController && this.currentDrawItemController.itemType === DrawItemType.DragAwayToFade && this.draggedDistance >= this.minDragDistance) {
                     if (!this.currentDrawItemController.isCompleted) {
                         this.currentDrawItemController.isCompleted = true;
                         const progressMgr = (globalThis as any).ProgressTrackingManager?.Instance || (window as any).ProgressTrackingManager?.Instance;
@@ -1119,6 +1188,7 @@ export class DrawInputManager extends Component {
 
                 const itemNode = this.currentDrawItem.node;
                 const spawnWorldPos = this.currentDrawItem.RefreshSpawnWorldPos().clone();
+                const cancelled = this.currentDrawItemController.itemType === DrawItemType.DragAwayToFade ? this.currentDrawItemController : null;
 
                 // Trả item về cha gốc TRƯỚC rồi mới cho map hoàn thành. Nếu map chuyển lúc item
                 // còn nằm ở DragLayer/Canvas thì việc tắt cả cụm item của map (VD ItemMap2) không
@@ -1128,6 +1198,7 @@ export class DrawInputManager extends Component {
                 const finishReturn = () => {
                     if (hasReturned) return;
                     hasReturned = true;
+                    if (cancelled) cancelled.emitCancelEvent();
                     this.modifySortingOrder(itemNode, -10);
                     this.forceSyncItemPhysics(itemNode);
                 };
@@ -1419,32 +1490,13 @@ export class DrawInputManager extends Component {
         }
 
         const gameMgr = (globalThis as any).GameManager?.instance || (window as any).GameManager?.instance;
-        if (gameMgr && typeof gameMgr.TurnOnMap1 === 'function') {
-            gameMgr.TurnOnMap1();
+        if (gameMgr && typeof gameMgr.TurnOnMap === 'function') {
+            gameMgr.TurnOnMap(1);
         }
     }
 
     public TurnOnMap1(): void {
         this.turnOnMap1();
-    }
-
-    public turnOnMap2(): void {
-        this.isPlayingIntro = false;
-        const gameMgr = (globalThis as any).GameManager?.instance || (window as any).GameManager?.instance;
-        if (gameMgr && typeof gameMgr.SetListActive === 'function') {
-            gameMgr.SetListActive(gameMgr.listObjectInMap2, true);
-        }
-        const drawItemMgr = (globalThis as any).DrawItemManager?.Instance || (window as any).DrawItemManager?.Instance;
-        if (drawItemMgr) drawItemMgr.currentMapIndex = 1;
-
-        const handHintMgr = (globalThis as any).HandHintManager?.Instance || (window as any).HandHintManager?.Instance;
-        if (handHintMgr && typeof handHintMgr.ShowHintWithDelay === 'function') {
-            handHintMgr.ShowHintWithDelay();
-        }
-    }
-
-    public TurnOnMap2(): void {
-        this.turnOnMap2();
     }
 
     public turnOffIntro(): void {
@@ -1456,42 +1508,6 @@ export class DrawInputManager extends Component {
 
     public TurnOffIntro(): void {
         this.turnOffIntro();
-    }
-
-    public turnOnMap3(): void {
-        const gameMgr = (globalThis as any).GameManager?.instance || (window as any).GameManager?.instance;
-        if (gameMgr && typeof gameMgr.SetListActive === 'function') {
-            gameMgr.SetListActive(gameMgr.listObjectInMap2, false);
-            gameMgr.SetListActive(gameMgr.listObjectInMap3, true);
-        }
-        const drawItemMgr = (globalThis as any).DrawItemManager?.Instance || (window as any).DrawItemManager?.Instance;
-        if (drawItemMgr) drawItemMgr.currentMapIndex = 2;
-
-        const handHintMgr = (globalThis as any).HandHintManager?.Instance || (window as any).HandHintManager?.Instance;
-        if (handHintMgr && typeof handHintMgr.ShowHintWithDelay === 'function') {
-            handHintMgr.ShowHintWithDelay();
-        }
-    }
-
-    public TurnOnMap3(): void {
-        this.turnOnMap3();
-    }
-
-    public turnOnMap4(): void {
-        const gameMgr = (globalThis as any).GameManager?.instance || (window as any).GameManager?.instance;
-        if (gameMgr && typeof gameMgr.SetListActive === 'function') {
-            gameMgr.SetListActive(gameMgr.listObjectInMap3, false);
-            gameMgr.SetListActive(gameMgr.listObjectInMap4, true);
-        }
-        const handHintMgr = (globalThis as any).HandHintManager?.Instance || (window as any).HandHintManager?.Instance;
-        if (handHintMgr && typeof handHintMgr.ShowHintWithDelay === 'function') {
-            handHintMgr.ShowHintWithDelay();
-        }
-        this.enableGoToStoreOnClick();
-    }
-
-    public TurnOnMap4(): void {
-        this.turnOnMap4();
     }
 
     public mouseDownPascal(): void {

@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Enum, CCString, CCBoolean, CCFloat, EventHandler, Graphics, Color, UITransform, ParticleSystem2D } from 'cc';
+import { _decorator, Component, Node, Enum, CCString, CCBoolean, CCFloat, EventHandler, Graphics, Color, UITransform, ParticleSystem2D, Vec2 } from 'cc';
 import { EDITOR } from 'cc/env';
 import { FxType, Ply_SoundManager } from '../ScriptTemplate/Ply_SoundManager';
 
@@ -98,6 +98,49 @@ export class DrawItemController extends Component {
         if (id === this.makeupID) return true;
         return !!this.extraMakeupIDs && this.extraMakeupIDs.indexOf(id) !== -1;
     }
+
+    @property({
+        type: [CCString],
+        group: { name: '1. Basic Info', id: 'basicInfo' },
+        displayName: 'Dip For Makeup IDs',
+        tooltip: "Các ID cần chấm vào Dip Target trước rồi mới tô được (VD cọ lớn: tán nền thì tô luôn, má hồng thì phải chấm hộp phấn trước)."
+    })
+    public dipForMakeupIDs: string[] = [];
+
+    /** true nếu ID này cần chấm phấn mà cọ chưa chấm. */
+    public needsDip(id: string): boolean {
+        return !this.hasDipped && !!this.dipTarget && !!this.dipForMakeupIDs && this.dipForMakeupIDs.indexOf(id) !== -1;
+    }
+
+    @property({
+        type: CCFloat,
+        group: { name: '1. Basic Info', id: 'basicInfo' },
+        displayName: 'Paint Radius',
+        tooltip: "Bán kính cọ (px) khi tô lên Makeup Target có Spine Reveal."
+    })
+    public paintRadius: number = 70;
+
+    @property({
+        group: { name: '1. Basic Info', id: 'basicInfo' },
+        displayName: 'Progress When Still',
+        tooltip: "BẬT: chỉ cần giữ đồ trong vùng là tính (VD máy sấy). TẮT: phải di chuyển tay mới tính."
+    })
+    public progressWhenStill: boolean = false;
+
+    @property({
+        type: CCFloat,
+        group: { name: '1. Basic Info', id: 'basicInfo' },
+        displayName: 'Drag Follow Speed',
+        tooltip: "0 = đồ dính chặt vào ngón tay như cũ. > 0 = đồ trượt theo ngón tay có độ trễ nhẹ (game gốc dùng 30)."
+    })
+    public dragFollowSpeed: number = 0;
+
+    @property({
+        group: { name: '1. Basic Info', id: 'basicInfo' },
+        displayName: 'Drag Offset',
+        tooltip: "Khi Drag Follow Speed > 0: vị trí đồ so với ngón tay (px) lúc cầm, để tay không che đầu cọ."
+    })
+    public dragOffset: Vec2 = new Vec2(0, 0);
 
     @property({
         type: CCFloat,
@@ -307,6 +350,14 @@ export class DrawItemController extends Component {
     public OnCompleteEvent: EventHandler[] = [];
 
     @property({
+        type: [EventHandler],
+        group: { name: '4. Audio & Events', id: 'audioEvents' },
+        displayName: 'On Cancel Event',
+        tooltip: "Chạy khi món DragAwayToFade bị thả ra lúc CHƯA kéo đủ xa (chỉ chạm rồi thả): món bay về chỗ cũ, dùng để hoàn lại những gì On Grab đã đổi (VD bật lại slot áo trên nhân vật)."
+    })
+    public OnCancelEvent: EventHandler[] = [];
+
+    @property({
         group: { name: '5. Completion', id: 'completionSettings' },
         displayName: 'Enable Auto Complete',
         tooltip: "Bật cái này nếu muốn tự động hoàn thành tất cả các mục tiêu còn lại khi đạt đến một mức % nhất định (Ví dụ 70%). Chỉ dành cho DirectDraw và DipAndDraw."
@@ -341,6 +392,18 @@ export class DrawItemController extends Component {
             }
         }
         this._isCompleted = value;
+    }
+
+    /** Coi như đã làm xong mà không tim / tiếng / hiệu ứng (dùng khi nhảy map để test). slotsOnly: chỉ đổi hình trên nhân vật. */
+    public completeInstantly(slotsOnly: boolean): void {
+        const run = (events: EventHandler[]) => {
+            EventHandler.emitEvents(slotsOnly ? events.filter(e => e && !!e.target && !!e.target.getComponent('Character')) : events);
+        };
+        if (this.itemType === DrawItemType.DragAwayToFade) run(this.OnGrabEvent);
+        run(this.OnCompleteEvent);
+        if (slotsOnly) return;
+        this._isCompleted = true;
+        if (this.itemType === DrawItemType.DragAwayToFade || this.itemType === DrawItemType.SnapToTarget) this.node.active = false;
     }
 
     private _lastDebugTipPointNode: Node | null = null;
@@ -551,6 +614,10 @@ export class DrawItemController extends Component {
 
     public emitTipPointHitEvent(): void {
         EventHandler.emitEvents(this.OnTipPointHitEvent);
+    }
+
+    public emitCancelEvent(): void {
+        EventHandler.emitEvents(this.OnCancelEvent);
     }
 
     public emitCompleteEvent(): void {
