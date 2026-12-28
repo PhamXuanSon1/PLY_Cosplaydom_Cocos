@@ -10,6 +10,7 @@ import { DipTarget } from '../DrawItem/DipTarget';
 import { MakeupTarget } from '../DrawItem/MakeupTarget';
 import { GameManager } from './GameManager';
 import { World } from './World';
+import { ui as sceneUI } from './UI';
 import { DrawItemManager } from './DrawItemManager';
 import { HandHintManager } from './HandHintManager';
 import { PhysicsSyncAfterAnim } from '../DrawItem/PhysicsSyncAfterAnim';
@@ -292,7 +293,7 @@ export class DrawInputManager extends Component {
             if (!hasMapIntro) {
                 // Không có Map Intro: click đầu tiên chỉ đánh dấu bắt đầu chơi (analytics, First On/Off) rồi xử lý input luôn
                 this.isClickFirst = true;
-                const ui = World.instance ? World.instance.ui : null;
+                const ui = (World.instance ? World.instance.ui : null) || sceneUI; // scene không có node World thì lấy thẳng UI
                 if (ui) ui.firstMove();
                 const progressMgr = (globalThis as any).ProgressTrackingManager?.Instance || (window as any).ProgressTrackingManager?.Instance;
                 if (progressMgr && typeof progressMgr.StartChallenge === 'function') {
@@ -1481,6 +1482,10 @@ export class DrawInputManager extends Component {
     public turnOnMap1(): void {
         this.isClickFirst = true;
         this.isPlayingIntro = false;
+
+        // First On / First Off của UI (VD: ẩn chữ Tap to cosplay, hiện nút Install) chạy cả khi có Map Intro
+        const ui = (World.instance ? World.instance.ui : null) || sceneUI; // scene không có node World thì lấy thẳng UI
+        if (ui) ui.firstMove();
 
         const progressMgr = (globalThis as any).ProgressTrackingManager?.Instance || (window as any).ProgressTrackingManager?.Instance;
         if (progressMgr && typeof progressMgr.StartChallenge === 'function') {
