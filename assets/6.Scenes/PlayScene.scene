@@ -9731,7 +9731,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "0dxVD/H1dNHKn3lWJvgOX3"
@@ -9801,7 +9801,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "ffqwdJ9NtJypvT2s16/umy"
@@ -11870,7 +11870,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "00sYUDG9ZICIb+/Sr0b6MM"
@@ -11931,7 +11931,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "67fU2+HGZE3rZ72ZLX5oT/"
@@ -12533,7 +12533,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "9fibN0CsZJArHTrm/Mkvqz"
@@ -12605,7 +12605,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "83wm3Y57VH8KNTIOC5C1VB"
@@ -19295,7 +19295,7 @@
         "__id__": 526
       }
     ],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "50lD5pfdNL3YWAF4B/z7a2"
@@ -19827,7 +19827,7 @@
         "__id__": 570
       }
     ],
-    "fadeDistance": 260,
+    "fadeOnRelease": true,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "74VqcUDIVL3psPmyWxznBu"
@@ -19900,7 +19900,7 @@
         "__id__": 566
       }
     ],
-    "fadeDistance": 260,
+    "fadeOnRelease": true,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "dfT9BsukVHQaeYtCIrmrLm"
@@ -20266,7 +20266,7 @@
         "__id__": 562
       }
     ],
-    "fadeDistance": 260,
+    "fadeOnRelease": true,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "edad5R59dNXIgdB/ZGyRL2"
@@ -21053,7 +21053,7 @@
         "__id__": 612
       }
     ],
-    "fadeDistance": 260,
+    "fadeOnRelease": true,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "650fpjTqJOR5R/PtpiDHLX"
@@ -21126,7 +21126,7 @@
         "__id__": 608
       }
     ],
-    "fadeDistance": 260,
+    "fadeOnRelease": true,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "25JABzCD5Ab6gXsKLhwLPa"
@@ -21492,7 +21492,7 @@
         "__id__": 604
       }
     ],
-    "fadeDistance": 260,
+    "fadeOnRelease": true,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "2f81Yj3ZJKvapyFoby0tUx"
@@ -22279,7 +22279,7 @@
         "__id__": 640
       }
     ],
-    "fadeDistance": 260,
+    "fadeOnRelease": true,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "b22rce4MlLhp/NzExJlfvg"
@@ -22355,7 +22355,7 @@
         "__id__": 636
       }
     ],
-    "fadeDistance": 260,
+    "fadeOnRelease": true,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "c3FjU3alhJ8ot9YKy0xAN2"
@@ -26317,7 +26317,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "31zAbazFpJzI8/tkX38zJi"
@@ -29038,7 +29038,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "86wl8pPbVGlZCMioiBQ+Pm"
@@ -29354,7 +29354,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "a3IGICb9tC3ZNvs8lZFfSE"
@@ -29926,7 +29926,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "c6uiUErRZPMI7c/JUkH2P/"
@@ -30242,7 +30242,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "bdIPJ3LnRHCbBxQDaA386R"
@@ -30901,7 +30901,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "b62eQ8PH9MX7fcIt42BTIW"
@@ -31356,7 +31356,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "52hScAcC9G3rQ/QayJoPte"
@@ -31791,7 +31791,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "1bDFTb/jJMxpJ7V8UDdClA"
@@ -32226,7 +32226,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "cdK+jeGGhBLbe3/QDIg1Fl"
@@ -32653,7 +32653,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "02PnWSG2pGEZ/BEQ0dYJ7D"
@@ -33189,7 +33189,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "46gdXFL31H6oZ7Mpu1bDhs"
@@ -33731,7 +33731,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "71qZS3v+JDiYitHX5eEZl1"
@@ -34282,7 +34282,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "17wlXhCy1PEa5Ycj/zB3Dm"
@@ -35086,7 +35086,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "17Q7JpYgRNwaczBoG3/Qr+"
@@ -35884,7 +35884,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "69iuRGBXxJa4gJ2SQmw9B0"
@@ -35943,7 +35943,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "b4ktxgr7JKkZsgoMQQkpKB"
@@ -36276,7 +36276,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "baDDpjkPhCxa64SrT9y+oV"
@@ -37502,7 +37502,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "82TRlSWHdCZZPlh7hz8GPR"
@@ -37572,7 +37572,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "44jULLzupF95QeTevoXErP"
@@ -37923,7 +37923,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "8dXYpqGExNL6O1qCccYpsw"
@@ -38479,7 +38479,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "a7PJJZOD1Gvq793sY0esTv"
@@ -39222,7 +39222,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "d3PScLhC5Mf5+rCQgfR/Gd"
@@ -39973,7 +39973,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "a8OKbW05ZFdZkP4fzaKV+A"
@@ -40322,7 +40322,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "devClHDthIGLlHv2sgGQ4F"
@@ -40936,7 +40936,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "dcbRYtt9pIkq+zS2AgejP0"
@@ -43371,7 +43371,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "6fzX3KekRGvqlTWnhwRZXu"
@@ -46051,7 +46051,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "f7b4ZHqhFPnoihV/ZjQzmF"
@@ -46476,7 +46476,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "13iG4hdn9BZ6g9ce8VpHPn"
@@ -46879,7 +46879,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "fdSl/72iFDZIrTxZDjVhKB"
@@ -47322,7 +47322,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "74CvwaUrhCWIv53AHCrrbH"
@@ -50307,7 +50307,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "b3r3GF4IxMXo44yVjE7xyL"
@@ -50660,7 +50660,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "23mPuMt4lNs59kfhdD8qD6"
@@ -51013,7 +51013,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "89dFSDUUFLtauSU5fA7jqj"
@@ -51366,7 +51366,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "c5TsDcsL5LiLY6P3r8kY+G"
@@ -51715,7 +51715,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "31VUf8ybtOIY5ipyo5LEZc"
@@ -52071,7 +52071,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "fc7TCLEhhICKZ4F2PDQ4VK"
@@ -52427,7 +52427,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "3dLRnN5AVALJtaIwBBt9zX"
@@ -52780,7 +52780,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "27M8lNPtxFcY4BM/YLKxxA"
@@ -53133,7 +53133,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "08wbfoHUpC7YzE4aISqNFg"
@@ -53486,7 +53486,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "a27jgGW2tHeYRFO8qIdbBM"
@@ -53842,7 +53842,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "68zgtm2etNPrS7mjJ9gx/D"
@@ -54321,7 +54321,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "7coJYTdRxOKqNNfh8HBpJK"
@@ -55027,7 +55027,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "51rUBuWflFeLGZDuDSQzKH"
@@ -55709,7 +55709,7 @@
     "OnTipPointHitEvent": [],
     "OnCompleteEvent": [],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "85cEvmpFRB645souhVUABS"
@@ -65358,7 +65358,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "acF8Zu1ZZHAbszCeUTkApB"
@@ -65707,7 +65707,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "9auz05q+JOQ46Mp7Hto1q/"
@@ -66056,7 +66056,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "abs3jMQkxLO4lO2dyPIoIJ"
@@ -66405,7 +66405,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "8d1Krdi2JOw545vdj2U9vE"
@@ -66767,7 +66767,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "1dZan2yPdHlL94D0mdPLbq"
@@ -67120,7 +67120,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "8b3cnziWVI3IQ1Odtz9iBO"
@@ -67473,7 +67473,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "0bby5gA4JF5KKjzCug/X3E"
@@ -67826,7 +67826,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "94+T+H9uVHopEb35uHwqcY"
@@ -68179,7 +68179,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "efDqrfWapKYKMIRDppdMeU"
@@ -68532,7 +68532,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "94aZb7bg9GT66g/2wGyejU"
@@ -68885,7 +68885,7 @@
       }
     ],
     "OnCancelEvent": [],
-    "fadeDistance": 0,
+    "fadeOnRelease": false,
     "enableAutoComplete": false,
     "autoCompleteThreshold": 0.7,
     "_id": "e6roGlxG5BGbTO8cl2O8hV"
