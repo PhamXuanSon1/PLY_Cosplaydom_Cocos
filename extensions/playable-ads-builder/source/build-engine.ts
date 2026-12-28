@@ -149,9 +149,50 @@ try {
     console.warn(`[playable-ads-builder] Không load được "fluent-ffmpeg"/"ffmpeg-static", audio sẽ giữ nguyên (không nén mp3). Chi tiết lỗi: ${errorDetail(err)}`);
 }
 
+/** mp3 từ mức này trở xuống coi như đã nén sẵn: nén lại chỉ thêm nhiễu, gần như không nhẹ hơn. */
+const MP3_KEEP_KBPS = 128;
+const MP3_KBPS_V1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+const MP3_KBPS_V2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+
+/** Bitrate trung bình (kbps) của file mp3, đọc qua header từng frame. 0 nếu không phải mp3 Layer III đọc được. */
+function mp3Kbps(buf: Buffer): number {
+    let pos = 0;
+    if (buf.length > 10 && buf.toString('latin1', 0, 3) === 'ID3') {
+        pos = 10 + ((buf[6] & 0x7f) << 21 | (buf[7] & 0x7f) << 14 | (buf[8] & 0x7f) << 7 | (buf[9] & 0x7f));
+    }
+    let bytes = 0;
+    let seconds = 0;
+    while (pos + 4 <= buf.length) {
+        const version = (buf[pos + 1] >> 3) & 3; // 3 = MPEG1, 2 = MPEG2, 0 = MPEG2.5
+        const kbps = (version === 3 ? MP3_KBPS_V1 : MP3_KBPS_V2)[buf[pos + 2] >> 4];
+        const rateIndex = (buf[pos + 2] >> 2) & 3;
+        const isFrame = buf[pos] === 0xff && (buf[pos + 1] & 0xe0) === 0xe0 && version !== 1 && ((buf[pos + 1] >> 1) & 3) === 1 && !!kbps && rateIndex !== 3;
+        if (!isFrame) {
+            pos++;
+            continue;
+        }
+        const rate = [44100, 48000, 32000][rateIndex] / (version === 3 ? 1 : version === 2 ? 2 : 4);
+        const samples = version === 3 ? 1152 : 576;
+        const size = Math.floor(samples / 8 * kbps * 1000 / rate) + ((buf[pos + 2] >> 1) & 1);
+        bytes += size;
+        seconds += samples / rate;
+        pos += size;
+    }
+    return seconds > 0 ? bytes * 8 / seconds / 1000 : 0;
+}
+
 async function compressAudio(filePath: string, tempDir: string, bitrate: number): Promise<{ relativeExt: string; data: Buffer }> {
+    const isMp3 = path.extname(filePath).toLowerCase() === '.mp3';
+    const original = await fs.readFile(filePath);
     if (!ffmpegLib) {
-        return { relativeExt: path.extname(filePath), data: await fs.readFile(filePath) };
+        return { relativeExt: path.extname(filePath), data: original };
+    }
+    if (isMp3) {
+        const kbps = mp3Kbps(original);
+        if (kbps > 0 && kbps <= MP3_KEEP_KBPS + 1) {
+            console.log(`[playable-ads-builder] Giữ nguyên audio ${path.basename(filePath)}: đã là mp3 ${Math.round(kbps)} kbps.`);
+            return { relativeExt: path.extname(filePath), data: original };
+        }
     }
     try {
         await fs.ensureDir(tempDir);
@@ -159,10 +200,13 @@ async function compressAudio(filePath: string, tempDir: string, bitrate: number)
         await new Promise<void>((resolve, reject) => {
             ffmpegLib(filePath).audioBitrate(bitrate).toFormat('mp3').on('error', reject).on('end', () => resolve()).save(outFile);
         });
-        return { relativeExt: '.mp3', data: await fs.readFile(outFile) };
+        const data = await fs.readFile(outFile);
+        // nén xong mà không nhẹ hơn thì dùng bản gốc
+        if (isMp3 && data.length >= original.length) return { relativeExt: path.extname(filePath), data: original };
+        return { relativeExt: '.mp3', data };
     } catch (err) {
         console.warn(`[playable-ads-builder] Nén audio thất bại, dùng file gốc: ${filePath}. Chi tiết lỗi: ${errorDetail(err)}`);
-        return { relativeExt: path.extname(filePath), data: await fs.readFile(filePath) };
+        return { relativeExt: path.extname(filePath), data: original };
     }
 }
 
