@@ -11,6 +11,8 @@
  *   node shoot.js --url ... --creative c.json --play           mở cửa sổ thật để chơi thử (không tự đóng)
  *
  * items.json: [{ "id": "c0003", "file": "creatives/levels/c0003.json", "out": "creatives/thumbs/c0003.jpg" }, …]
+ * items.json có thể thêm "html": "<file .html>" (bản build có sẵn): mục đó chạy file ấy thay cho --url / --dir.
+ *   node shoot.js --html ban-build.html --play                 chơi thử một file build có sẵn
  * --steps '[{"tap":[0.5,0.6]},{"wait":500}]' chạy trước khi chụp (toạ độ 0..1 theo canvas), ví dụ để qua màn hướng dẫn.
  * Kết quả: dòng cuối stdout "PCF_SHOOT <json>" = { ok, results: { id: { ok, applied, errors[], out, ms } } }.
  */
@@ -28,6 +30,7 @@ for (let i = 0; i < argv.length; i++) {
     const a = argv[i], next = () => argv[++i];
     if (a === '--url') opt.url = next();
     else if (a === '--dir') opt.dir = next();
+    else if (a === '--html') opt.html = next();
     else if (a === '--items') opt.items = next();
     else if (a === '--creative') opt.creative = next();
     else if (a === '--out') opt.out = next();
@@ -43,11 +46,11 @@ for (let i = 0; i < argv.length; i++) {
     else { console.error('Lỗi: không hiểu tham số ' + a); process.exit(2); }
 }
 if (typeof WebSocket === 'undefined') { console.error('Lỗi: cần Node >= 22 (WebSocket có sẵn). Node hiện tại ' + process.version); process.exit(2); }
-if (!opt.url && !opt.dir) { console.error('Lỗi: cần --url (server preview của Cocos) hoặc --dir (bản build web-mobile)'); process.exit(2); }
-
 let items = [];
 if (opt.items) items = JSON.parse(fs.readFileSync(opt.items, 'utf8'));
-else if (opt.creative) items = [{ id: path.basename(opt.creative, '.json'), file: opt.creative, out: opt.out || path.basename(opt.creative, '.json') + '.jpg' }];
+if (!opt.url && !opt.dir && !opt.html && !(items.length && items.every((it) => it.html))) { console.error('Lỗi: cần --url (server preview của Cocos) hoặc --dir (bản build web-mobile)'); process.exit(2); }
+
+if (!opt.items && opt.creative) items = [{ id: path.basename(opt.creative, '.json'), file: opt.creative, out: opt.out || path.basename(opt.creative, '.json') + '.jpg' }];
 if (!items.length && !opt.play) { console.error('Lỗi: không có creative nào (--items hoặc --creative)'); process.exit(2); }
 let steps = [];
 if (opt.steps) { const s = opt.steps.trim(); steps = JSON.parse(s.startsWith('[') ? s : fs.readFileSync(s, 'utf8')); }
@@ -139,7 +142,17 @@ async function main() {
     const browser = findBrowser();
     if (!browser) { console.error('Lỗi: không tìm thấy Edge/Chrome. Dùng --browser <exe>.'); process.exit(2); }
     let server = null, url = opt.url;
-    if (!url) {
+    const htmlServers = new Map(); // thư mục → server cho các bản build .html có sẵn
+    const htmlUrl = async (file) => {
+        const f = path.resolve(file), dir = path.dirname(f);
+        if (!fs.existsSync(f)) throw new Error('không có file build ' + f);
+        if (!htmlServers.has(dir)) htmlServers.set(dir, await serve(dir));
+        return 'http://127.0.0.1:' + htmlServers.get(dir).address().port + '/' + encodeURIComponent(path.basename(f));
+    };
+    if (opt.html) {
+        try { url = await htmlUrl(opt.html); } catch (e) { console.error('Lỗi: ' + e.message); process.exit(2); }
+        server = htmlServers.get(path.dirname(path.resolve(opt.html)));
+    } else if (!url && opt.dir) {
         const root = path.resolve(opt.dir);
         if (!fs.existsSync(path.join(root, 'index.html'))) { console.error('Lỗi: không có ' + path.join(root, 'index.html')); process.exit(2); }
         server = await serve(root);
@@ -159,6 +172,7 @@ async function main() {
         try { proc.kill(); } catch (e) { /* bỏ qua */ }
         if (process.platform === 'win32') { try { cp.spawnSync('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true }); } catch (e) { /* bỏ qua */ } }
         if (reap) { try { reap.closeProfile(profile); } catch (e) { /* bỏ qua */ } }
+        for (const s of htmlServers.values()) if (s !== server) { s.close(); if (s.closeAllConnections) s.closeAllConnections(); }
         if (server) { server.close(); if (server.closeAllConnections) server.closeAllConnections(); }
         setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* bỏ qua */ } }, 500);
     };
@@ -221,7 +235,7 @@ async function main() {
                 await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: true });
                 await S('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
                 await S('Page.addScriptToEvaluateOnNewDocument', { source: SDK_STUB + 'window.__PCF_CREATIVE__=' + data + ';' });
-                await S('Page.navigate', { url });
+                await S('Page.navigate', { url: it.html ? await htmlUrl(it.html) : url });
                 const ev = async (expr) => {
                     const x = await S('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
                     return x.exceptionDetails ? null : x.result.value;
@@ -230,10 +244,12 @@ async function main() {
                 while (Date.now() - t0 < opt.boot) {
                     info = await ev(FIND_CANVAS).catch(() => null);
                     if (info && info.ready) break;
+                    // bản build release không lộ window.cc: có canvas và đã qua 8 s thì coi như chạy
+                    if (it.html && info && info.w > 50 && Date.now() - t0 > 8000) { info.ready = true; break; }
                     await sleep(250);
                 }
                 if (!info || !info.ready) throw new Error('game chưa sẵn sàng sau ' + opt.boot + ' ms');
-                r.applied = !!(info.pcf && info.pcf.applied && info.pcf.id === JSON.parse(data).id);
+                r.applied = !!it.html || !!(info.pcf && info.pcf.applied && info.pcf.id === JSON.parse(data).id);
                 if (!r.applied) r.errors.push('creative không được áp dụng (window.__pcf.id = ' + JSON.stringify(info.pcf && info.pcf.id) + '): scene chưa có CreativeLoader, hoặc đang chạy bản build release');
                 for (const st of steps) {
                     if (st.wait != null) await sleep(st.wait);

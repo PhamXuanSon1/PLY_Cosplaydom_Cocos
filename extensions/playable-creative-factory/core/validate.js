@@ -26,7 +26,7 @@ const ID_RE = /^c\d{4,}$/;
 const HEX_RE = /^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const SKIN_KINDS = ['prefab', 'mesh', 'material', 'sprite', 'tint', 'scale', 'hidden'];
 const ASSET_KIND_OF_SKIN = { prefab: 'prefab', mesh: 'mesh', material: 'material', sprite: 'sprite' };
-const TOP_KEYS = new Set(['$schema', 'id', 'name', 'base', 'tags', 'level', 'params', 'skin', 'palette', 'features', 'text', 'notes', 'source', 'created', 'thumb']);
+const TOP_KEYS = new Set(['$schema', 'id', 'name', 'base', 'tags', 'level', 'params', 'skin', 'palette', 'features', 'text', 'notes', 'source', 'created', 'thumb', 'build']);
 
 function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
 
@@ -83,7 +83,7 @@ function validateCreative(c, contract, opts = {}) {
     // level
     const lvSpec = (contract && contract.level) || {};
     if (c.level === undefined || c.level === null) {
-        if (!lvSpec.optional) E('thiếu "level" (dữ liệu level theo schema của game)');
+        if (!lvSpec.optional && !c.build) E('thiếu "level" (dữ liệu level theo schema của game)');
     } else if (typeof c.level !== 'object') E('"level" phải là object hoặc mảng');
     else if (Array.isArray(lvSpec.requiredKeys) && isObj(c.level)) {
         for (const k of lvSpec.requiredKeys) if (c.level[k] === undefined) E('level thiếu trường bắt buộc "' + k + '"');

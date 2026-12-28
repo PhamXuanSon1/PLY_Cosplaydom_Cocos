@@ -404,7 +404,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   }
   function playUrl(id) { return '/play/?id=' + encodeURIComponent(id); }
   function openPlayer(i) {
-    if (!state.info || !state.info.build || !state.info.build.ok) { toast((state.info && state.info.build && state.info.build.error) || 'Chưa có bản chơi thử.'); return; }
+    if (!(state.view[i] && state.view[i].own) && (!state.info || !state.info.build || !state.info.build.ok)) { toast((state.info && state.info.build && state.info.build.error) || 'Chưa có bản chơi thử.'); return; }
     state.cur = i;
     var s = state.view[i];
     if (!s) return;

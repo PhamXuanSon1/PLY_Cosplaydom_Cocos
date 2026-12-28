@@ -215,7 +215,7 @@ function create(project, opts = {}) {
             json(res, {
                 game: meta.game, counts: meta.counts, active: meta.active,
                 items: items.map((s) => ({
-                    id: s.id, name: s.name, tags: s.tags, notes: s.notes, baseline: s.baseline, status: s.status, score: s.score,
+                    id: s.id, name: s.name, own: !!store.buildFile(project, store.readCreative(project, s.id)), tags: s.tags, notes: s.notes, baseline: s.baseline, status: s.status, score: s.score,
                     review: s.review, error: s.error, note: s.note, at: s.at, job: s.job, thumb: s.thumb ? '/thumbs/' + s.id + '?v=' + Math.round(s.thumbMtime) : '',
                     by: (bi[s.id] || {}).by || '',
                 })),
@@ -234,6 +234,8 @@ function create(project, opts = {}) {
             const id = u.searchParams.get('id') || '';
             const c = /^c\d{4,}$/.test(id) ? store.readCreative(project, id) : null;
             if (!c) { send(res, 404, 'Không có creative ' + id); return; }
+            const own = store.buildFile(project, c);
+            if (own) { sendFile(req, res, own); return; } // ver có bản build riêng: chạy đúng file đó
             if (!buildInfo().ok) { send(res, 503, buildInfo().error); return; }
             sendFile(req, res, path.join(webDir, 'index.html'), (html) => batch.injectHtml(html, SDK_STUB + batch.scriptTag(c)));
             return;

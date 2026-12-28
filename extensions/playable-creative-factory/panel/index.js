@@ -197,7 +197,7 @@ module.exports = Editor.Panel.define({
         },
         persist() {
             const $ = this.$;
-            save({ project: $.project.value, prompt: $.prompt.value, count: $.count.value, baseOn: $.baseOn.value, scope: this.scopeVal(), video: $.video.value, html: $.html.value, apk: $.apk.value, unity: $.unity.value, assets: $.assets.value, model: $.model.value, modelCustom: $.modelCustom.value, effort: $.effort.value, rounds: $.rounds.value, atts: this.atts || [] });
+            save({ forEditor: Editor.Project.path, project: $.project.value, prompt: $.prompt.value, count: $.count.value, baseOn: $.baseOn.value, scope: this.scopeVal(), video: $.video.value, html: $.html.value, apk: $.apk.value, unity: $.unity.value, assets: $.assets.value, model: $.model.value, modelCustom: $.modelCustom.value, effort: $.effort.value, rounds: $.rounds.value, atts: this.atts || [] });
         },
         validateForm() {
             const $ = this.$, f = this.form(), running = this.status === 'running';
@@ -422,6 +422,8 @@ module.exports = Editor.Panel.define({
         $.effort.innerHTML = EFFORTS.map((e) => '<option value="' + e + '">' + e + '</option>').join('');
         $.chips.innerHTML = CHIPS.map((c, i) => '<button class="chip" data-i="' + i + '" title="' + esc(c.text) + '">' + esc(c.label) + '</button>').join('');
         const v = load();
+        // localStorage dùng chung cho mọi project Cocos: chỉ nhớ "Project game" đã chọn trong chính project này
+        if (v.forEditor !== Editor.Project.path) v.project = Editor.Project.path;
         for (const k of ['project', 'prompt', 'baseOn', 'video', 'html', 'apk', 'unity', 'assets', 'modelCustom']) if (v[k] != null) $[k].value = v[k];
         $.count.value = v.count || '4';
         $.model.value = v.model || 'claude-opus-5-5';

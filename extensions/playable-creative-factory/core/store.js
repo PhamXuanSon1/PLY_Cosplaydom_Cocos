@@ -110,6 +110,16 @@ function creativeIds(project) {
 
 function readCreative(project, id) { return readJson(path.join(P(project).levels, id + '.json'), null); }
 
+/**
+ * Creative là một bản build HTML có sẵn (trường "build": đường dẫn file .html tính từ project, vd. các ver đã làm trước đây).
+ * Chơi thử / chụp ảnh chạy thẳng file đó, không cần runtime Creative. Trả về đường dẫn tuyệt đối, '' nếu không phải.
+ */
+function buildFile(project, c) {
+    if (!c || typeof c.build !== 'string' || !/\.html?$/i.test(c.build)) return '';
+    const f = path.resolve(project, c.build);
+    return f.toLowerCase().startsWith(path.resolve(project).toLowerCase() + path.sep) ? f : '';
+}
+
 /** n id mới liên tiếp (tính cả id trong thùng rác và id đã giữ chỗ để không dùng lại). */
 function nextIds(project, n, reserved = []) {
     let max = 0; // c0000 luôn dành cho baseline (creative gốc), kể cả khi chưa data hoá
@@ -232,6 +242,7 @@ function activeId(project) { const a = readJson(P(project).active, null); return
 function apply(project, id) {
     const c = readCreative(project, id);
     if (!c) throw new Error('Không có creative ' + id);
+    if (c.build) throw new Error(id + ' là bản build có sẵn (' + c.build + '), không áp dụng vào scene được. Muốn sửa ver này thì mở nhánh git của nó.');
     if (!fs.existsSync(path.dirname(P(project).active))) throw new Error('Project chưa cài runtime Creative (assets/9.Levels/creatives). Chạy một job để data hoá trước.');
     writeJson(P(project).active, c);
     return P(project).active;
@@ -428,6 +439,6 @@ function info(project) {
 
 module.exports = {
     P, STATUSES, readJson, writeJson, hasGameplay, isCocosProject, gameName, runtimeStatus, installRuntime,
-    readContract, readBoard, writeBoard, creativeIds, readCreative, nextIds, thumbFile, summary, page, setStatus, record,
+    readContract, readBoard, writeBoard, creativeIds, readCreative, buildFile, nextIds, thumbFile, summary, page, setStatus, record,
     activeId, apply, trashRejected, visibleIds, setHidden, deleteCreatives, validateOne, info, listFiles, backupRevision, undoRevision, annotateRevision, revertRevision, safeFile, setLabel,
 };

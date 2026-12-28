@@ -90,17 +90,25 @@ async function target(project, ctx = {}) {
 async function thumbs(project, ids, ctx = {}) {
     ids = (ids || []).filter((id) => fs.existsSync(path.join(store.P(project).levels, id + '.json')));
     if (!ids.length) return { ok: true, results: {} };
-    const t = ctx.target || await target(project, ctx);
+    // creative là bản build có sẵn: chụp thẳng từ file .html của nó
+    const isBuild = (id) => !!store.buildFile(project, store.readCreative(project, id));
+    const own = ids.filter(isBuild);
+    if (own.length && own.length < ids.length) {
+        const a = await thumbs(project, own, ctx);
+        const b = await thumbs(project, ids.filter((id) => !own.includes(id)), ctx);
+        return { ok: a.ok && b.ok, error: a.error || b.error, results: Object.assign({}, a.results, b.results) };
+    }
+    const t = own.length ? { how: 'bản build có sẵn' } : ctx.target || await target(project, ctx);
     if (t.error) return { ok: false, error: t.error, results: {} };
     const outDir = ctx.outDir || store.P(project).thumbs;
-    const items = ids.map((id) => ({ id, file: path.join(store.P(project).levels, id + '.json'), out: path.join(outDir, id + '.jpg') }));
+    const items = ids.map((id) => ({ id, file: path.join(store.P(project).levels, id + '.json'), out: path.join(outDir, id + '.jpg'), html: own.length ? store.buildFile(project, store.readCreative(project, id)) : undefined }));
     const work = path.join(project, '.pcf', 'render');
     fs.mkdirSync(work, { recursive: true });
     const itemsFile = path.join(work, 'items-' + Date.now() + '.json');
     fs.writeFileSync(itemsFile, JSON.stringify(items));
     const ct = store.readContract(project) || {};
     const th = ct.thumb || {};
-    const args = [t.url ? '--url' : '--dir', t.url || t.dir, '--items', itemsFile, '--wait', String(th.wait || 1500)];
+    const args = [...(own.length ? [] : [t.url ? '--url' : '--dir', t.url || t.dir]), '--items', itemsFile, '--wait', String(th.wait || (own.length ? 3000 : 1500))];
     if (Array.isArray(th.steps) && th.steps.length) args.push('--steps', JSON.stringify(th.steps));
     const r = await runShoot(args, { cwd: project, onLog: ctx.onLog, onSpawn: ctx.onSpawn });
     try { fs.unlinkSync(itemsFile); } catch (e) { /* bỏ qua */ }
@@ -114,6 +122,11 @@ async function thumbs(project, ids, ctx = {}) {
 async function play(project, id, ctx = {}) {
     const file = path.join(store.P(project).levels, id + '.json');
     if (!fs.existsSync(file)) return { ok: false, error: 'Không có creative ' + id };
+    const own = store.buildFile(project, store.readCreative(project, id));
+    if (own) {
+        if (!fs.existsSync(own)) return { ok: false, error: 'Mất file build của ' + id + ': ' + own };
+        return runShoot(['--html', own, '--play'], { cwd: project, early: true });
+    }
     const t = await target(project, Object.assign({}, ctx, { build: false }));
     if (t.error) return { ok: false, error: t.error };
     return runShoot([t.url ? '--url' : '--dir', t.url || t.dir, '--creative', file, '--play'], { cwd: project, early: true });
