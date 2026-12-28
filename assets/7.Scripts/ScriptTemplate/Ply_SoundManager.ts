@@ -26,6 +26,26 @@ export enum FxType {
     Correct2 = 13,
     /** Tieng nuoc chay cua voi sen (loop khi cam voi sen). */
     WaterShower = 14,
+    /** Bop kem / sua rua mat / dau goi. */
+    Cream = 15,
+    /** Lau khan. */
+    Towel = 16,
+    /** May say toc (loop). */
+    Dryer = 17,
+    /** May rua mat (loop). */
+    WashMachine = 18,
+    /** Lap lanh khi cham phan. */
+    Magic = 19,
+    /** Mo nap hop. */
+    BoxOpen = 20,
+    /** Ve but tren vai. */
+    Marker = 21,
+    /** Cat vai. */
+    CutPaper = 22,
+    /** Khau kim. */
+    Sew = 23,
+    /** Mac / coi do. */
+    Cloth = 24,
 }
 Enum(FxType);
 
@@ -106,6 +126,36 @@ class FxAudio {
 
     @property(SoundData)
     waterShower: SoundData = new SoundData();
+
+    @property(SoundData)
+    cream: SoundData = new SoundData();
+
+    @property(SoundData)
+    towel: SoundData = new SoundData();
+
+    @property(SoundData)
+    dryer: SoundData = new SoundData();
+
+    @property(SoundData)
+    washMachine: SoundData = new SoundData();
+
+    @property(SoundData)
+    magic: SoundData = new SoundData();
+
+    @property(SoundData)
+    boxOpen: SoundData = new SoundData();
+
+    @property(SoundData)
+    marker: SoundData = new SoundData();
+
+    @property(SoundData)
+    cutPaper: SoundData = new SoundData();
+
+    @property(SoundData)
+    sew: SoundData = new SoundData();
+
+    @property(SoundData)
+    cloth: SoundData = new SoundData();
 }
 
 /**
@@ -336,6 +386,16 @@ export class Ply_SoundManager extends Ply_Singleton {
             case FxType.Water: return this.fxAudio.water;
             case FxType.Correct2: return this.fxAudio.correct2;
             case FxType.WaterShower: return this.fxAudio.waterShower;
+            case FxType.Cream: return this.fxAudio.cream;
+            case FxType.Towel: return this.fxAudio.towel;
+            case FxType.Dryer: return this.fxAudio.dryer;
+            case FxType.WashMachine: return this.fxAudio.washMachine;
+            case FxType.Magic: return this.fxAudio.magic;
+            case FxType.BoxOpen: return this.fxAudio.boxOpen;
+            case FxType.Marker: return this.fxAudio.marker;
+            case FxType.CutPaper: return this.fxAudio.cutPaper;
+            case FxType.Sew: return this.fxAudio.sew;
+            case FxType.Cloth: return this.fxAudio.cloth;
             default: return null;
         }
     }
