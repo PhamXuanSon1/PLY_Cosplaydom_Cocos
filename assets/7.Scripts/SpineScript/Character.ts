@@ -143,6 +143,39 @@ export class Character extends Component {
     }
 
 
+    @property({ tooltip: "Animation nhắm mắt (để trống = không dùng). Gọi closeEyes / openEyes từ On Grab / On Drop của item." })
+    public eyeCloseAnim: string = '';
+    @property({ tooltip: "Animation mở mắt lại" })
+    public eyeOpenAnim: string = '';
+    private eyesClosed: boolean = false;
+
+    /** Nhắm mắt (chạy trên track riêng nên không ảnh hưởng idle / cảm xúc). */
+    public closeEyes(): void {
+        if (!this.spineSkeleton || !this.eyeCloseAnim || this.eyesClosed) return;
+        this.eyesClosed = true;
+        this.spineSkeleton.setAnimation(2, this.eyeCloseAnim, false);
+    }
+
+    public openEyes(): void {
+        if (!this.spineSkeleton || !this.eyeOpenAnim || !this.eyesClosed) return;
+        this.eyesClosed = false;
+        this.spineSkeleton.setAnimation(2, this.eyeOpenAnim, false);
+    }
+
+    /**
+     * Tạo dáng kết: chạy anim đầu 1 lần rồi lặp anim sau. CustomEventData = "End game, End game idle".
+     * Anim tạo dáng tự đổi tay / áo / phụ kiện nên bỏ hết các slot đang ép để không đè lên anim.
+     */
+    public playEndPose(customEventData: string): void {
+        if (!this.spineSkeleton) return;
+        const names = (customEventData || '').split(',').map(s => s.trim()).filter(s => !!s);
+        if (names.length === 0) return;
+        this.forcedAttachments.clear();
+        this.openEyes();
+        this.spineSkeleton.setAnimation(0, names[0], names.length === 1);
+        if (names.length > 1) this.spineSkeleton.addAnimation(0, names[1], true);
+    }
+
     // Tắt 1 slot cụ thể
     public turnOffSlotAttachment(slotName: string): void {
         if(!this.spineSkeleton) return;
