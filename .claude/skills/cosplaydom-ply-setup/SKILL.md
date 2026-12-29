@@ -209,7 +209,7 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 - Một scene, hai creative: `"intro": true` / `false` trong `creatives/levels/<id>.json` (mẫu: c0023, c0024, scene `PlayScene_3Man`). Không nhân đôi scene.
 - **HasIntro**: node `Intro` (trong `ScaleGameplay`) chia đôi before | after, cả hai là spine động; after dùng animation dáng kết (đã có đủ đồ). Chạm → `Circle` → màn 1.
 - **NoIntro**: vào thẳng màn 1.
-- Logo: ở màn intro nằm **giữa bề ngang**, vào màn chơi thì trượt sang góc phải. Gắn `LogoDock` vào node `Logo` (Intro Node = `Intro`, Screen Center = `Canvas3D`).
+- Logo: ở màn intro nằm **giữa bề ngang**, vào màn chơi thì trượt sang góc phải. Gắn `LogoDock` vào node `Logo` (Intro Node = `Intro`, Screen Center = `Canvas3D`). `LogoDock` tự hạ logo xuống dưới tai thỏ / Dynamic Island ở cả intro lẫn màn chơi (**Avoid Notch**), không đặt tay.
 - Thử xoay ngang / dọc ở intro và mọi map trước khi báo xong.
 - Chữ `TextBottom` (Tap to cosplay) **chỉ có ở màn intro**: nằm trong `List Object In Intro`, không đặt ở `UI.firstOff`. Nút `Install` nằm trong Objects của **mọi** map, nên bản NoIntro vào là thấy Install luôn.
 - Hand hint: bước đầu 0,5 s, các lần sau 5 s không thao tác; logo bay xong mới bắt đầu đếm.
