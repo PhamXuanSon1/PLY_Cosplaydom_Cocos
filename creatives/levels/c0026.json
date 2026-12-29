@@ -8,8 +8,7 @@
     "1stClickMap2",
     "NoIntro"
   ],
-  "scene": "db://assets/6.Scenes/PlayScene_3Man.scene",
-  "branch": "Cosplaydom_ver45_poppy",
+  "scene": "db://assets/6.Scenes/PlayScene_ver45_poppy.scene",
   "intro": false,
   "storeFromMap": 2,
   "notes": "Chỉ chơi màn cởi đồ. Cởi xong sang màn 2, chạm đâu cũng ra store.",

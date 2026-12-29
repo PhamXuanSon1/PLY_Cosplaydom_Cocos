@@ -7,8 +7,7 @@
     "poppy",
     "HasIntro"
   ],
-  "scene": "db://assets/6.Scenes/PlayScene_3Man.scene",
-  "branch": "Cosplaydom_ver45_poppy",
+  "scene": "db://assets/6.Scenes/PlayScene_ver45_poppy.scene",
   "intro": true,
   "notes": "",
   "created": "2026-12-28T05:40:00.000Z"
