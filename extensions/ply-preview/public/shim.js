@@ -337,7 +337,8 @@
 
     // Preview scene từ Cocos: chưa đóng gói nên không có PlayableSDK. Tạo bản giả để CTA / game_end của game được ghi lại.
     // Gán thẳng (không qua setter bọc) để mỗi lần CTA chỉ ghi 1 dòng và không có dòng store link trống.
-    if (CFG.cocosPreview && sdk === undefined) {
+    // Bản chưa đóng gói khác (CFG.fakeSdk, ví dụ creative trên Creative Board web) cũng vậy.
+    if ((CFG.cocosPreview || CFG.fakeSdk) && sdk === undefined) {
         sdk = {
             __plyWrapped: true,
             channel: CH || 'Preview', google_url: '', apple_url: '',

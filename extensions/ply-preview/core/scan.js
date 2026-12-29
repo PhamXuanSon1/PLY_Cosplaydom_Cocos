@@ -238,7 +238,11 @@ function scanRoot(root) {
     }
 
     if (fs.existsSync(root)) walk(root, 0);
+    return finish(items, warnings, t0);
+}
 
+/** Gom item thành version (theo thư mục + tên version), sắp xếp, đếm file vượt giới hạn */
+function finish(items, warnings, t0) {
     const groups = new Map();
     for (const it of items) {
         const key = (it.dir ? it.dir + '/' : '') + it.version.toLowerCase();
@@ -260,4 +264,167 @@ function scanRoot(root) {
     return { items, groups: list, warnings, scanMs: Date.now() - t0 };
 }
 
-module.exports = { scanRoot, splitName, normalizeChannel, CHANNELS, NEEDS_STORE, SKIP_DIRS, looksLikePlayable, zipEntryOf, idOf, limitFor, ORDER };
+// ---------------------------------------------------------------- bản bất đồng bộ (server dùng bản này)
+// Cùng kết quả với scanRoot nhưng không chặn tiến trình: trong Cocos Creator, tool chạy chung tiến trình với editor,
+// quét đồng bộ một thư mục lớn hoặc ổ mạng chậm sẽ làm editor khựng. Đọc đĩa qua fs.promises, nén ước lượng qua zlib bất đồng bộ.
+const fsp = fs.promises;
+const deflateRawAsync = require('util').promisify(zlib.deflateRaw);
+function limiter(n) {
+    let active = 0;
+    const q = [];
+    const next = () => {
+        if (active >= n || !q.length) return;
+        active++;
+        const job = q.shift();
+        job.fn().then(job.ok, job.no).finally(() => { active--; next(); });
+    };
+    return (fn) => new Promise((ok, no) => { q.push({ fn, ok, no }); next(); });
+}
+const lim = limiter(16);
+
+async function readHeadTailAsync(abs, size) {
+    const fh = await fsp.open(abs, 'r');
+    try {
+        const head = Buffer.alloc(Math.min(size, 128 * 1024));
+        await fh.read(head, 0, head.length, 0);
+        let tail = Buffer.alloc(0);
+        if (size > head.length) {
+            tail = Buffer.alloc(Math.min(size - head.length, 64 * 1024));
+            await fh.read(tail, 0, tail.length, size - tail.length);
+        }
+        return head.toString('latin1') + tail.toString('latin1');
+    } finally {
+        await fh.close();
+    }
+}
+async function looksLikePlayableAsync(abs, st) {
+    const hit = htmlCache.get(abs);
+    if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.ok;
+    let ok = false;
+    try { ok = PLAYABLE_MARK.test(await lim(() => readHeadTailAsync(abs, st.size))); } catch (e) { ok = false; }
+    htmlCache.set(abs, { mtimeMs: st.mtimeMs, size: st.size, ok });
+    return ok;
+}
+async function isPlayableDirAsync(dir) {
+    if (splitName(path.basename(dir)).channel) return true;
+    try {
+        const p = path.join(dir, 'index.html');
+        const st = await fsp.stat(p);
+        return PLAYABLE_MARK.test(await lim(() => readHeadTailAsync(p, st.size)));
+    } catch (e) {
+        return false;
+    }
+}
+async function dirStatsAsync(dir) {
+    const files = [];
+    let mtime = 0;
+    const stack = [dir];
+    while (stack.length && files.length < 5000) {
+        const d = stack.pop();
+        let ents;
+        try { ents = await lim(() => fsp.readdir(d, { withFileTypes: true })); } catch (e) { continue; }
+        await Promise.all(ents.map(async (e) => {
+            const p = path.join(d, e.name);
+            if (e.isDirectory()) stack.push(p);
+            else if (e.isFile()) {
+                try { const st = await lim(() => fsp.stat(p)); files.push({ p, size: st.size, mtime: st.mtimeMs }); if (st.mtimeMs > mtime) mtime = st.mtimeMs; } catch (er) { /* bỏ qua */ }
+            }
+        }));
+    }
+    const size = files.reduce((n, f) => n + f.size, 0);
+    const sig = files.length + ':' + size + ':' + mtime;
+    const hit = dirCache.get(dir);
+    if (hit && hit.sig === sig) return hit.stats;
+    if (size > 60 * MB || files.length > 3000) {
+        const stats0 = { size, files: files.length, mtime, zipSize: size };
+        dirCache.set(dir, { sig, stats: stats0 });
+        return stats0;
+    }
+    let zipSize = 22;
+    await Promise.all(files.map((f) => lim(async () => {
+        const nameLen = Buffer.byteLength(path.relative(dir, f.p));
+        let comp = f.size;
+        try { comp = Math.min(f.size, (await deflateRawAsync(await fsp.readFile(f.p), { level: 6 })).length); } catch (e) { /* giữ kích thước thô */ }
+        zipSize += comp + 30 + 46 + 2 * nameLen;
+    })));
+    const stats = { size, files: files.length, mtime, zipSize };
+    dirCache.set(dir, { sig, stats });
+    return stats;
+}
+const zipCache = new Map(); // abs -> { mtimeMs, size, entries }
+async function readZipAsync(abs, st) {
+    const hit = zipCache.get(abs);
+    if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit;
+    const cd = await lim(() => zip.readCentralAsync(abs));
+    zipCache.set(abs, cd);
+    return cd;
+}
+
+async function scanRootAsync(root) {
+    const t0 = Date.now();
+    const items = [];
+    const warnings = [];
+    const toRel = (abs) => path.relative(root, abs).split(path.sep).join('/') || '.';
+    function add(abs, kind, extra) {
+        const rel = toRel(abs);
+        const base = kind === 'dir' ? path.basename(abs) : path.basename(abs).replace(/\.(html?|zip)$/i, '');
+        let { channel, version } = splitName(base);
+        if (!channel && kind === 'zip' && extra.configJson) channel = 'TikTok';
+        const l = limitFor(channel, kind);
+        const dirRel = rel === '.' ? '' : path.posix.dirname(rel);
+        items.push(Object.assign({
+            id: idOf(rel), rel, file: path.basename(abs), kind, channel, version,
+            dir: dirRel === '.' ? '' : dirRel,
+            limit: l.bytes, maxFiles: l.maxFiles, limitNote: l.note,
+            needsStore: channel ? NEEDS_STORE.has(channel) : false,
+        }, extra));
+    }
+    const seen = new Set();
+    async function walk(dir, depth) {
+        let real;
+        try { real = await fsp.realpath(dir); } catch (e) { return; }
+        if (seen.has(real)) return;
+        seen.add(real);
+        let ents;
+        try { ents = await lim(() => fsp.readdir(dir, { withFileTypes: true })); } catch (e) { warnings.push('Không đọc được ' + toRel(dir)); return; }
+        if (ents.some((e) => e.isFile() && e.name.toLowerCase() === 'index.html') && await isPlayableDirAsync(dir)) {
+            const st = await dirStatsAsync(dir);
+            add(dir, 'dir', { size: st.zipSize, rawSize: st.size, fileCount: st.files, mtime: st.mtime, entry: 'index.html' });
+            return;
+        }
+        await Promise.all(ents.map(async (e) => {
+            const abs = path.join(dir, e.name);
+            const low = e.name.toLowerCase();
+            let isDir = e.isDirectory();
+            if (e.isSymbolicLink()) { try { isDir = (await fsp.stat(abs)).isDirectory(); } catch (er) { return; } }
+            if (isDir) {
+                if (depth < MAX_DEPTH && !SKIP_DIRS.has(low) && !low.startsWith('.')) await walk(abs, depth + 1);
+                return;
+            }
+            const isHtml = low.endsWith('.html') || low.endsWith('.htm');
+            const isZip = low.endsWith('.zip');
+            if (!isHtml && !isZip) return;
+            let st;
+            try { st = await lim(() => fsp.stat(abs)); } catch (er) { return; }
+            if (!st.isFile()) return;
+            if (isHtml) {
+                if (await looksLikePlayableAsync(abs, st)) add(abs, 'html', { size: st.size, fileCount: 1, mtime: st.mtimeMs });
+                return;
+            }
+            let cd;
+            try { cd = await readZipAsync(abs, st); } catch (er) { warnings.push(toRel(abs) + ': ' + er.message); return; }
+            const z = zipEntryOf(cd);
+            if (z.entry === null) { warnings.push(toRel(abs) + ': zip không có trang HTML, bỏ qua'); return; }
+            add(abs, 'zip', { size: st.size, fileCount: cd.entries.size, mtime: st.mtimeMs, prefix: z.prefix, entry: z.entry, configJson: z.configJson });
+        }));
+    }
+    let exists = false;
+    try { exists = (await fsp.stat(root)).isDirectory(); } catch (e) { exists = false; }
+    if (exists) await walk(root, 0);
+    // Đọc song song nên thứ tự tìm thấy không cố định: sắp theo đường dẫn để kết quả giống hệt bản đồng bộ
+    items.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
+    warnings.sort();
+    return finish(items, warnings, t0);
+}
+
+module.exports = { scanRootAsync, scanRoot, splitName, normalizeChannel, CHANNELS, NEEDS_STORE, SKIP_DIRS, looksLikePlayable, zipEntryOf, idOf, limitFor, ORDER };

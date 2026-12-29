@@ -88,7 +88,7 @@ async function info() {
 async function state() {
     const i = await info();
     const app = instance();
-    if (!app.state.scannedAt) app.rescan();
+    if (!app.state.scannedAt) await app.rescan();
     return Object.assign({}, i, {
         root: app.state.root,
         rootExists: fs.existsSync(app.state.root),
@@ -118,12 +118,12 @@ exports.methods = {
         const r = await Editor.Dialog.select({ title: 'Chọn thư mục tổng chứa các bản playable', type: 'directory', path: instance().state.root });
         const picked = r && !r.canceled && r.filePaths && r.filePaths[0];
         if (!picked) return null;
-        instance().setRoot(picked);
+        await instance().setRoot(picked);
         return picked;
     },
-    rescan() {
+    async rescan() {
         const app = instance();
-        app.rescan();
+        await app.rescan();
         return { root: app.state.root, groups: app.state.groups.length, files: app.state.items.size };
     },
 };

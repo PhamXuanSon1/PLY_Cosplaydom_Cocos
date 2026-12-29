@@ -69,8 +69,8 @@ function listen(port, triesLeft) {
         console.error('Không mở được cổng ' + port + ': ' + e.message);
         process.exit(1);
     });
-    server.listen(port, args.lan ? '0.0.0.0' : '127.0.0.1', () => {
-        app.rescan();
+    server.listen(port, args.lan ? '0.0.0.0' : '127.0.0.1', async () => {
+        await app.rescan();
         const local = 'http://localhost:' + port + '/';
         console.log('Ply Preview đang chạy: ' + local);
         console.log('Thư mục: ' + app.state.root + (fs.existsSync(app.state.root) ? '' : '  (không tồn tại, đổi trong giao diện)'));

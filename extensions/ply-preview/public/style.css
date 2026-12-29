@@ -261,6 +261,15 @@ body.phone-ui .grp { padding: 10px; }
     .viewport { min-height: 70vh; }
 }
 
+/* ---------- nhúng trong trang khác (?embed=1): bỏ cột trái và mục Duyệt bản, trang ngoài có phần duyệt riêng */
+body.embed .side, body.embed .panel-grip, body.embed .review-sec, body.embed .ptabs, body.embed .now { display: none; }
+body.embed:not(.phone-ui) .app { grid-template-columns: minmax(0, 1fr) 320px; grid-auto-rows: auto; height: 100%; }
+body.embed .panel { overflow-x: hidden; }
+body.embed .log-sec h2 { flex-wrap: wrap; }
+body.embed:not(.phone-ui).no-panel .app { grid-template-columns: minmax(0, 1fr); }
+body.embed.no-panel .panel { display: none; }
+body.embed .viewport { min-height: 0; }
+
 /* bản vượt giới hạn vẫn hiện đỏ khi đang chọn */
 .chip.sel.over { background: var(--fail); border-color: var(--fail); color: #fff; }
 .channel-tabs button.sel.over { background: #7a2b2b; border-color: var(--fail); }

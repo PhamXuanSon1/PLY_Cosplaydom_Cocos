@@ -70,6 +70,8 @@ Bỏ qua: `node_modules`, `.git`, `library`, `temp`, `local`, `profiles`, `web-m
 
 Kênh nhận được: AppLovin, Unity, Google, Facebook, IronSource, Mintegral, Moloco, TikTok, Liftoff, Vungle, MRAID, Chartboost, InMobi, Snapchat, PureHTML, Video, OceanEngine, Pangle, Kuaishou, Kwai, Tencent, BIGO, MyTarget, UnityPlayworks.
 
+**Quét không chặn editor.** Tool chạy chung tiến trình với Cocos Creator nên việc quét thư mục tổng làm bất đồng bộ; nhiều yêu cầu quét dồn dập được gộp lại. Nếu thư mục tổng là cả project Cocos, gốc ổ đĩa, ổ mạng, hoặc quét mất hơn 3 giây, dòng tóm tắt ở cột trái có mục "cảnh báo" (rê chuột để đọc) gợi ý đổi sang `build/playable`.
+
 **Tự cập nhật khi build xong.** Tool theo dõi thư mục tổng. Có file mới, file đổi hoặc bị xoá thì khoảng 2 đến 4 giây sau danh sách tự cập nhật, không cần bấm Quét lại. Nếu bản đang mở vừa được build lại, nó tự chạy lại.
 - Builder ghi nhiều file liên tiếp, nên tool đợi thư mục yên 1,5 giây rồi mới quét.
 - File `ply-preview-review.json` do tool tự ghi nên không tính là thay đổi.
@@ -196,7 +198,7 @@ export class LevelController extends Component {
 - Section theo thứ tự: tham số thứ 3 của `@plyVar`, rồi `@plySection` của class, rồi `group` của `@property`, cuối cùng là tên class. Thứ tự section lấy từ `@plySection(name, order)` cùng tên.
 - **Sửa xong khoảng 1 giây thì scene chạy lại** với giá trị mới. Giá trị được gán **trước `onLoad`** cho mọi instance của class: component có sẵn trong scene, và object sinh sau (pool, `instantiate`, `addComponent`). Code game đọc biến trong `onLoad` / `start` hoặc mỗi frame là nhận được.
 - `@plyVar('Tint', 5, 'Look', { live: true })`: biến **live** đổi ngay trên instance đang chạy, không chạy lại scene. Chỉ dùng cho biến mà code đọc liên tục (mỗi frame). `{ hint: '...' }` thay cho tooltip.
-- Giá trị đang chỉnh nằm trong bộ nhớ của server tool, nên mọi máy đang mở preview, kể cả điện thoại qua QR, chạy cùng giá trị. Giá trị chỉ sống trong phiên: mở lại tool, tải lại trang (F5) hoặc tắt Cocos mở lại thì mọi biến về giá trị trong scene (không lưu ra file). Ô đã đổi có chấm xanh và nút ↺ (về giá trị trong scene). **Reset tất cả** đưa mọi biến về giá trị trong scene; **Chạy lại** chạy lại scene ngay.
+- Giá trị đang chỉnh nằm trong bộ nhớ của server tool, **theo từng tab**: mỗi lần trang tool trên máy tính được tải, tab nhận một mã phiên riêng với bảng biến trống. Mở thêm tab (hoặc dev khác mở tool của máy này) không đụng tới biến của tab đang test. Điện thoại qua QR và nút Tab mới dùng chung biến với tab máy tính hoạt động gần nhất. Giá trị chỉ sống trong phiên: tải lại trang (F5), mở lại tool hoặc tắt Cocos mở lại thì biến về giá trị trong scene (không lưu ra file). Ô đã đổi có chấm xanh và nút ↺ (về giá trị trong scene). **Reset tất cả** đưa mọi biến về giá trị trong scene; **Chạy lại** chạy lại scene ngay.
 - **Khi build:** `PREVIEW` là `false`, decorator thành hàm rỗng và phần còn lại của PlyVars bị loại khỏi bundle. Game chạy đúng giá trị lưu trong scene. Đã kiểm bằng một bản build release web-mobile và file AppLovin đóng gói (2026-11-18):
   - module PlyVars chỉ còn khoảng 400 byte;
   - mỗi `@plyVar` còn một lời gọi hàm rỗng kèm tên biến (khoảng 12 byte cộng độ dài tên); order, section và options bị bỏ hẳn;
@@ -300,3 +302,5 @@ API (tương đối với `/` khi chạy độc lập, hoặc `/ply-preview/` tr
 - `GET qr.svg?text=`;
 - `GET play/<id>/[file]?os=ios|android&model=&dpr=&touch=1&ch=&back=1`;
 - `GET game/?…` (chỉ trong Cocos).
+
+Nhúng trong trang khác: `?embed=1#<id>` bỏ cột trái và mục Duyệt bản; trang ngoài đổi `#<id>` để đổi bản, nhận phím ← → Esc qua `postMessage({ plyKey })`. Creative Board web (`playable-creative-factory/web/server.js`) dùng cách này với bản chưa đóng gói: item có `unpacked` + `opts.headFor` (xem `core/handler.js`).

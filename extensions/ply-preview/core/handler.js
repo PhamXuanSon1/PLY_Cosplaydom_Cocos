@@ -11,7 +11,7 @@ const path = require('path');
 const os = require('os');
 const http = require('http');
 const vm = require('vm');
-const { scanRoot, normalizeChannel, SKIP_DIRS, looksLikePlayable, zipEntryOf } = require('./scan');
+const { scanRootAsync, normalizeChannel, SKIP_DIRS, looksLikePlayable, zipEntryOf } = require('./scan');
 const zip = require('./zip');
 const sizes = require('./sizes');
 
@@ -110,7 +110,8 @@ function isLoopback(req) {
 function hostOk(req) {
     const host = String(req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase();
     if (!host) return true;
-    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || lanIps().includes(host);
+    const me = os.hostname().toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === me || host === me + '.local' || lanIps().includes(host);
 }
 
 /** Thao tác ghi chỉ nhận từ chính trang Ply Preview: Origin (nếu có) phải trùng Host */
@@ -136,9 +137,14 @@ function lanIps() {
     return out.sort((a, b) => rank(a) - rank(b));
 }
 
+// Server preview của Cocos chèn vConsole vào trang khi request không có User-Agent hoặc User-Agent là điện thoại.
+// vConsole ghi lại từng XHR (preview scene có hàng nghìn request asset) làm vào scene chậm gấp ~5 lần: luôn xin trang
+// bằng User-Agent máy tính (giả lập điện thoại do shim lo, không cần trang mobile của Cocos).
+const DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+
 function httpGet(url) {
     return new Promise((resolve, reject) => {
-        const r = http.get(url, { headers: { 'Accept': 'text/html' } }, (res) => {
+        const r = http.get(url, { headers: { 'Accept': 'text/html', 'User-Agent': DESKTOP_UA } }, (res) => {
             const chunks = [];
             res.on('data', (c) => chunks.push(c));
             res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
@@ -223,13 +229,18 @@ const COCOS_PREVIEW_HEAD = '<base href="/"><style id="ply-preview-css">' +
  * @param {boolean} [opts.lan]          độc lập: server có mở cho LAN không
  * @param {string} [opts.project]       đường dẫn project Cocos (chế độ cocos)
  * @param {(root:string)=>void} [opts.onRootChange]
+ * @param {(item:object)=>string|null} [opts.headFor]  item có unpacked (bản chưa đóng gói, ví dụ creative trên Creative Board web):
+ *                                      HTML chèn đầu trang (base, dữ liệu creative); null = không còn bản này. SDK do shim giả lập.
+ * @param {(item:object, q:URLSearchParams)=>Promise<{html:string,head?:string,fakeSdk?:boolean}|null>} [opts.pageFor]  như headFor nhưng trang ngoài đưa cả HTML
+ *                                      (creative chạy theo scene, hoặc có file build riêng); head chèn đầu trang; null = không còn bản này
+ * @param {string} [opts.rootLabel]     tên hiện thay cho đường dẫn thư mục tổng
  * @param {object} [opts.initialVars]               biến đang chỉnh (PlyVars) đã lưu lần trước
  * @param {(vars:object)=>void} [opts.onVarsChange]
  */
 function createPlyPreview(opts) {
     const prefix = (opts.prefix || '').replace(/\/+$/, '');
     const mode = opts.mode || 'standalone';
-    const state = { root: path.resolve(opts.root || process.cwd()), items: new Map(), groups: [], warnings: [], scannedAt: 0, scanMs: 0, reports: [], vars: Object.assign({}, opts.initialVars || {}), varsSchema: opts.initialVarsSchema || null };
+    const state = { root: path.resolve(opts.root || process.cwd()), items: new Map(), groups: [], warnings: [], scannedAt: 0, scanMs: 0, reports: [], varsBy: new Map(), lastSid: '', varsSchema: opts.initialVarsSchema || null };
     /** Điện thoại thật đã mở Ply Preview (qua QR) tự báo thông tin màn hình */
     function addReport(b, req) {
         const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 100) / 100 : 0; };
@@ -258,17 +269,68 @@ function createPlyPreview(opts) {
         return r;
     }
 
+    /**
+     * Quét thư mục tổng, không chặn tiến trình (trong Cocos là tiến trình của editor). Trả Promise xong khi kết quả đã vào state.
+     * Đang quét mà có yêu cầu quét nữa (build ghi nhiều file, đổi thư mục): gộp lại, quét thêm đúng một lượt sau khi lượt này xong.
+     */
+    let scanning = null, scanAgain = false;
     function rescan() {
-        const r = opts.scan ? opts.scan(state.root) : scanRoot(state.root);
-        state.items = new Map(r.items.map((i) => [i.id, i]));
-        state.groups = r.groups;
-        state.warnings = r.warnings;
-        state.scanMs = r.scanMs;
-        state.scannedAt = Date.now();
-        // changedAt chỉ đổi khi danh sách / dung lượng / thời gian sửa thật sự khác: trang chỉ tải lại khi cần
-        const sig = r.items.map((i) => i.id + ':' + i.size + ':' + i.mtime).sort().join('|') + '#' + r.warnings.length;
-        if (sig !== state.sig) { state.sig = sig; state.changedAt = state.scannedAt; }
         ensureWatch();
+        if (scanning) { scanAgain = true; return scanning; }
+        scanning = (async () => {
+            try {
+                do {
+                    scanAgain = false;
+                    const root = state.root;
+                    let r;
+                    try { r = opts.scan ? await opts.scan(root) : await scanRootAsync(root); }
+                    catch (e) { r = { items: [], groups: [], warnings: ['Không quét được thư mục: ' + (e && e.message)], scanMs: 0 }; }
+                    if (root !== state.root) { scanAgain = true; continue; }   // đổi thư mục giữa chừng: bỏ kết quả cũ
+                    state.items = new Map(r.items.map((i) => [i.id, i]));
+                    state.groups = r.groups;
+                    state.warnings = r.warnings.concat(rootAdvice(root, r));
+                    state.scanMs = r.scanMs;
+                    state.scannedAt = Date.now();
+                    // changedAt chỉ đổi khi danh sách / dung lượng / thời gian sửa thật sự khác: trang chỉ tải lại khi cần
+                    const sig = r.items.map((i) => i.id + ':' + i.size + ':' + i.mtime).sort().join('|') + '#' + state.warnings.join('|');
+                    if (sig !== state.sig) { state.sig = sig; state.changedAt = state.scannedAt; }
+                } while (scanAgain);
+            } finally { scanning = null; }
+        })();
+        return scanning;
+    }
+
+    /**
+     * Biến đang chỉnh (tab Biến) theo từng tab trình duyệt: mỗi lần trang tool trên máy tính được tải, nó tự đặt một mã phiên (sid)
+     * và chỉ đọc / ghi biến của mã đó, nên mở tab thứ hai không đụng tới biến của tab đang test.
+     * Điện thoại (không có sid) dùng chung biến với tab máy tính hoạt động gần nhất. Chỉ nằm trong bộ nhớ, giữ 8 phiên gần nhất.
+     */
+    function varsOf(sid, touch) {
+        sid = typeof sid === 'string' && /^[A-Za-z0-9_-]{4,40}$/.test(sid) ? sid : '';
+        const key = sid || state.lastSid || 'shared';
+        let v = state.varsBy.get(key);
+        if (!v) {
+            v = {};
+            state.varsBy.set(key, v);
+            for (const k of Array.from(state.varsBy.keys())) { if (state.varsBy.size <= 8) break; if (k !== key && k !== state.lastSid) state.varsBy.delete(k); }
+        }
+        if (sid && touch) state.lastSid = sid;
+        return { key, vars: v };
+    }
+
+    /** Cảnh báo khi thư mục tổng quá rộng hoặc chậm (hiện ở dòng tóm tắt của cột trái, mục "cảnh báo") */
+    function rootAdvice(root, r) {
+        if (opts.library) return [];
+        const out = [];
+        const has = (n) => { try { return fs.existsSync(path.join(root, n)); } catch (e) { return false; } };
+        if (has('assets') && (has('settings') || has('library') || has('package.json'))) {
+            out.push('Thư mục tổng đang là cả project Cocos. Nên Đổi thư mục sang build/playable (hoặc thư mục chỉ chứa bản đã build) để quét nhanh và không nhận nhầm file.');
+        } else if (path.parse(root).root === root) {
+            out.push('Thư mục tổng đang là gốc ổ đĩa (' + root + '). Nên Đổi thư mục sang thư mục chứa các bản đã build.');
+        }
+        if (/^\\\\/.test(root)) out.push('Thư mục tổng nằm trên ổ mạng: quét và mở bản sẽ chậm hơn ổ trong máy.');
+        if (r.scanMs > 3000) out.push('Quét thư mục tổng mất ' + (r.scanMs / 1000).toFixed(1) + ' s (' + r.items.length + ' file). Chọn thư mục hẹp hơn nếu thấy tool cập nhật chậm.');
+        return out;
     }
 
     // ---------------------------------------------------------------- tự quét khi thư mục tổng đổi (build xong)
@@ -289,7 +351,7 @@ function createPlyPreview(opts) {
         }
         clearTimeout(debounce);
         // Builder ghi nhiều file liên tiếp: đợi yên 1,5 s rồi mới quét
-        debounce = setTimeout(() => { try { rescan(); } catch (e) { /* bỏ qua */ } }, 1500);
+        debounce = setTimeout(() => { rescan().catch(() => { /* bỏ qua */ }); }, 1500);
     }
     function ensureWatch() {
         if (opts.watch === false || watchedRoot === state.root) return;
@@ -308,14 +370,17 @@ function createPlyPreview(opts) {
     function startPoll() {
         if (pollTimer) return;
         state.watchMode = 'poll';
-        pollTimer = setInterval(() => { if (Date.now() - lastClientAt < 15000) { try { rescan(); } catch (e) { /* bỏ qua */ } } }, 5000);
+        pollTimer = setInterval(() => { if (Date.now() - lastClientAt < 15000) rescan().catch(() => { /* bỏ qua */ }); }, 5000);
         if (pollTimer.unref) pollTimer.unref();
     }
 
+    /** Đổi thư mục tổng. Trả Promise xong khi đã quét xong thư mục mới. */
     function setRoot(abs) {
         state.root = path.resolve(abs);
-        rescan();
+        // Kết quả của thư mục cũ không còn đúng: bỏ ngay, không để trang hiện lẫn
+        state.items = new Map(); state.groups = []; state.warnings = []; state.scannedAt = 0;
         if (opts.onRootChange) { try { opts.onRootChange(state.root); } catch (e) { /* bỏ qua */ } }
+        return rescan();
     }
 
     const reviewPath = () => opts.reviewPath || path.join(state.root, REVIEW_FILE);
@@ -342,7 +407,7 @@ function createPlyPreview(opts) {
         return lanIps().map((ip) => 'http://' + ip + ':' + port + prefix + '/');
     }
 
-    function servePlay(req, res, id, rest, q) {
+    async function servePlay(req, res, id, rest, q) {
         const item = state.items.get(id);
         if (!item) return send(req, res, 404, 'Không tìm thấy bản này. Bấm "Quét lại" trong Ply Preview.');
         const abs = path.join(state.root, item.rel);
@@ -360,7 +425,18 @@ function createPlyPreview(opts) {
                 return sendFile(req, res, safeJoin(path.dirname(abs), rest));
             }
             if (item.kind === 'dir') {
-                if (!rest || rest === 'index.html') return send(req, res, 200, injectHtml(fs.readFileSync(path.join(abs, 'index.html')), cfgBase, q), MIME['.html']);
+                if (!rest || rest === 'index.html') {
+                    if (item.unpacked && opts.pageFor) {
+                        const pg = await opts.pageFor(item, q);
+                        if (!pg) return send(req, res, 404, 'Không còn bản này');
+                        return send(req, res, 200, injectHtml(Buffer.from(pg.html, 'utf8'), Object.assign(cfgBase, { fakeSdk: !!pg.fakeSdk }), q, { extraHead: pg.head || '', removeExternal: !pg.fakeSdk }), MIME['.html']);
+                    }
+                    const page = path.join(abs, 'index.html');
+                    if (!item.unpacked) return send(req, res, 200, injectHtml(fs.readFileSync(page), cfgBase, q), MIME['.html']);
+                    const extraHead = opts.headFor ? opts.headFor(item) : '';
+                    if (extraHead === null) return send(req, res, 404, 'Không còn bản này');
+                    return send(req, res, 200, injectHtml(fs.readFileSync(page), Object.assign(cfgBase, { fakeSdk: true }), q, { extraHead }), MIME['.html']);
+                }
                 if (blocked(rest)) return send(req, res, 403, 'Không phục vụ file này');
                 return sendFile(req, res, safeJoin(abs, rest));
             }
@@ -397,13 +473,16 @@ function createPlyPreview(opts) {
         if (r.status !== 200) return send(req, res, 502, 'Trang preview của Cocos trả về ' + r.status);
         const ch = normalizeChannel(q.get('ch')) || 'AppLovin';
         // vars: giá trị đang chỉnh trên tab Biến, PlyVars gán trước onLoad (cả trên điện thoại mở qua QR)
-        const cfgBase = { id: '__cocos', channel: ch, kind: 'cocos', file: 'Preview Cocos', cocosPreview: true, apiBase: prefix + '/api/', vars: state.vars };
+        const cfgBase = { id: '__cocos', channel: ch, kind: 'cocos', file: 'Preview Cocos', cocosPreview: true, apiBase: prefix + '/api/', vars: varsOf(q.get('sid')).vars };
         // Chọn thiết bị của toolbar preview (đã ẩn) để game chiếm hết khung:
         //  - giả lập điện thoại (touch=1): "Full Screen", Cocos coi là máy mobile nên lấy đúng kích thước khung;
         //  - Desktop / mở thẳng: "Webpage Full Screen" lấy kích thước cửa sổ ("Full Screen" trên máy tính rơi về 960×640).
         //    Khi cửa sổ đổi cỡ, shim gán lại cc.screen.windowSize (preview của Cocos không tự làm cho chế độ này).
         const device = q.get('touch') === '1' ? 'FullScreen' : 'WebpageFullScreen';
-        const page = Buffer.from(r.body.toString('utf8').replace(/(id="view-select"[^>]*?\bvalue=")[^"]*(")/, '$1' + device + '$2'), 'utf8');
+        const page = Buffer.from(r.body.toString('utf8')
+            .replace(/(id="view-select"[^>]*?\bvalue=")[^"]*(")/, '$1' + device + '$2')
+            // Phòng khi bản Creator khác vẫn chèn vConsole: bỏ đi (xem DESKTOP_UA).
+            .replace(/\s*<script[^>]*vconsole[^>]*><\/script>\s*<script>\s*window\.VConsole[^<]*<\/script>/i, ''), 'utf8');
         return send(req, res, 200, injectHtml(page, cfgBase, q, { removeExternal: false, extraHead: COCOS_PREVIEW_HEAD }), MIME['.html']);
     }
 
@@ -506,10 +585,11 @@ function createPlyPreview(opts) {
                 // Trang hỏi định kỳ: có bản mới / bản đổi không (không quét lại, chỉ đọc kết quả của lần quét gần nhất)
                 if (p === '/api/changes') {
                     lastClientAt = Date.now();
-                    if (!state.scannedAt) rescan();
+                    if (!state.scannedAt) rescan().catch(() => { /* bỏ qua */ });
                     return sendJson(req, res, { changedAt: state.changedAt || 0, watch: state.watchMode || '' });
                 }
                 if (p === '/api/sizes') {
+                    if (!state.scannedAt) await rescan();
                     const item = state.items.get(url.searchParams.get('id') || '');
                     if (!item) return sendJson(req, res, { error: 'Không tìm thấy bản này' }, 404);
                     return sendJson(req, res, sizes.analyze(item, path.join(state.root, item.rel)));
@@ -517,8 +597,8 @@ function createPlyPreview(opts) {
                 if (p === '/api/state') {
                     if (opts.library) {
                         if (url.searchParams.get('rescan') === '1' && opts.library.refresh) opts.library.refresh(url.searchParams.get('game') || '');
-                    } else if (url.searchParams.get('rescan') === '1' || !state.scannedAt) rescan();
-                    if (!state.scannedAt) rescan();
+                    } else if (url.searchParams.get('rescan') === '1' || !state.scannedAt) await rescan();
+                    if (!state.scannedAt) await rescan();
                     const rf = readReviewFile();
                     let groups = state.groups, game = '';
                     if (opts.library) {
@@ -529,7 +609,7 @@ function createPlyPreview(opts) {
                     }
                     return sendJson(req, res, {
                         library: opts.library ? { games: opts.library.games(), game, status: opts.library.status ? opts.library.status() : '' } : null,
-                        mode: viaFallback(req) ? 'fallback' : mode, root: state.root, rootExists: fs.existsSync(state.root), lan: lanBases(req),
+                        mode: viaFallback(req) ? 'fallback' : mode, root: opts.rootLabel || state.root, rootExists: fs.existsSync(state.root), lan: lanBases(req),
                         canChangeRoot: canChangeRoot(req), canNativePick: !!opts.pickFolder && canChangeRoot(req), scannedAt: state.scannedAt, changedAt: state.changedAt || 0, scanMs: state.scanMs,
                         groups, warnings: rf.error ? state.warnings.concat(rf.error) : state.warnings, review: rf.data.items,
                         cocos: cocosAvailable(req) ? { project: opts.project ? path.basename(opts.project) : '' } : null,
@@ -537,7 +617,7 @@ function createPlyPreview(opts) {
                     });
                 }
                 if (p === '/api/reports') return sendJson(req, res, { reports: state.reports });
-                if (p === '/api/vars') return sendJson(req, res, { vars: state.vars, schema: state.varsSchema });
+                if (p === '/api/vars') return sendJson(req, res, { vars: varsOf(url.searchParams.get('sid')).vars, schema: state.varsSchema });
                 if (p === '/api/browse') {
                     if (!canChangeRoot(req)) return send(req, res, 403, 'Chỉ đổi thư mục từ máy chạy tool');
                     const bp = cleanPath(url.searchParams.get('path'));
@@ -560,6 +640,8 @@ function createPlyPreview(opts) {
                     if (!m[2]) { res.writeHead(302, { Location: prefix + '/play/' + m[1] + '/' + url.search }); return res.end(); }
                     let rest;
                     try { rest = decodeURIComponent(m[2].slice(1)); } catch (e) { return send(req, res, 400, 'URL hỏng'); }
+                    // Mở thẳng link một bản ngay sau khi server chạy: đợi lượt quét đầu để có danh sách
+                    if (!state.scannedAt) await rescan();
                     return servePlay(req, res, m[1], rest, url.searchParams);
                 }
             }
@@ -572,7 +654,7 @@ function createPlyPreview(opts) {
                 let isDir = false;
                 try { isDir = fs.statSync(abs).isDirectory(); } catch (e) { isDir = false; }
                 if (!isDir) return sendJson(req, res, { error: 'Không tìm thấy thư mục: ' + raw }, 400);
-                setRoot(abs);
+                await setRoot(abs);
                 return sendJson(req, res, { ok: true, root: state.root });
             }
             if (p === '/api/pick-native' && req.method === 'POST') {
@@ -583,18 +665,18 @@ function createPlyPreview(opts) {
                 return sendJson(req, res, picked ? { path: picked } : { canceled: true });
             }
             if (p === '/api/vars' && req.method === 'POST') {
-                // { set: { "Class.field": giá trị | null } } hoặc { reset: true }
+                // { sid, set: { "Class.field": giá trị | null } } hoặc { sid, reset: true }
                 const body = await writeParams(req, url);
-                if (body.reset === true) state.vars = {};
+                const slot = varsOf(body.sid, true);
+                if (body.reset === true) { for (const k of Object.keys(slot.vars)) delete slot.vars[k]; }
                 const setv = body.set && typeof body.set === 'object' ? body.set : {};
                 for (const id of Object.keys(setv).slice(0, 500)) {
                     if (!/^[A-Za-z0-9_$.]{1,200}$/.test(id)) continue;
                     const v = setv[id];
-                    if (v === null) delete state.vars[id];
-                    else if (['number', 'boolean', 'string'].includes(typeof v) || (v && typeof v === 'object' && !Array.isArray(v))) state.vars[id] = v;
+                    if (v === null) delete slot.vars[id];
+                    else if (['number', 'boolean', 'string'].includes(typeof v) || (v && typeof v === 'object' && !Array.isArray(v))) slot.vars[id] = v;
                 }
-                if (opts.onVarsChange) { try { opts.onVarsChange(state.vars); } catch (e) { /* bỏ qua */ } }
-                return sendJson(req, res, { ok: true, vars: state.vars });
+                return sendJson(req, res, { ok: true, vars: slot.vars });
             }
             // Danh sách biến (@plyVar) do shim gửi lên mỗi lần scene chạy: điện thoại vẽ bảng Biến từ đây mà không cần chạy scene
             if (p === '/api/vars-schema' && req.method === 'POST') {

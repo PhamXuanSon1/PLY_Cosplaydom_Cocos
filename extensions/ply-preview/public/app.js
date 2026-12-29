@@ -136,6 +136,10 @@
         set(k, v) { try { localStorage.setItem('plyp.' + k, JSON.stringify(v)); } catch (e) { /* bỏ qua */ } },
     };
 
+    // Mã phiên của tab này (mỗi lần tải trang một mã): biến ở tab Biến đọc / ghi theo mã, tab khác không bị ảnh hưởng.
+    // Giao diện điện thoại không có mã: dùng chung biến với tab máy tính hoạt động gần nhất.
+    const SID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
     const S = {
         data: null,
         review: {},
@@ -201,6 +205,27 @@
         window.matchMedia('(max-width: 1100px)').matches);
     if (PHONE_UI) document.body.classList.add('phone-ui');
 
+    /**
+     * Nhúng trong trang khác (?embed=1#<id>, ví dụ Creative Board web): chỉ còn thanh công cụ, khung chơi và cột Kiểm tra.
+     * Trang ngoài chọn bản bằng cách đổi #<id>; phím ← → Esc gửi ra ngoài bằng postMessage({ plyKey }).
+     */
+    const EMBED = !PHONE_UI && window.parent !== window && new URLSearchParams(location.search).has('embed');
+    if (EMBED) {
+        document.body.classList.add('embed');
+        $('btnPanel').hidden = false;
+        const setPanel = (on, save) => { document.body.classList.toggle('no-panel', !on); $('btnPanel').classList.toggle('on', on); if (save) LS.set('embedPanel', on ? '1' : '0'); };
+        setPanel(LS.get('embedPanel', window.innerWidth < 860 ? '0' : '1') !== '0');
+        $('btnPanel').addEventListener('click', () => setPanel(document.body.classList.contains('no-panel'), true));
+        window.addEventListener('hashchange', () => {
+            const id = location.hash.slice(1);
+            if (!id || (S.session && S.session.item.id === id)) return;
+            S.itemId = '';
+            if (findItem(id)) selectItem(id); else load(true); // bản vừa tạo: quét lại rồi mở theo #id
+        });
+    }
+    /** Bản chưa đóng gói (scene trong Cocos, creative trên Creative Board web): SDK giả lập, không có dung lượng / store link để chấm */
+    const isRaw = (it) => it.kind === 'cocos' || !!it.unpacked;
+
     /** Mục ảo "Preview scene đang mở" khi chạy trong Cocos Creator */
     function cocosGroup(d) {
         return {
@@ -264,10 +289,10 @@
         renderList();
         if (data.mode === 'cocos' && data.cocos && !S.ccLoaded) {
             S.ccLoaded = true;
-            // Mở tool hoặc tải lại trang (F5): bỏ mọi giá trị đã chỉnh ở tab Biến, scene chạy với giá trị gốc như khi preview
-            // trong Cocos. Giá trị chỉnh chỉ sống trong phiên đang mở (Chơi lại / Chạy lại scene vẫn giữ để áp biến không "live").
-            // Điện thoại mở danh sách qua QR không xoá: nó dùng chung giá trị với máy tính đang test.
-            if (!PHONE_UI) await apiWrite('api/vars', { reset: true }).catch(() => null);
+            // Mở tool hoặc tải lại trang (F5): tab nhận một mã phiên mới với bảng biến trống, nên scene chạy với giá trị gốc như khi
+            // preview trong Cocos, và không đụng tới biến của tab khác đang test. Giá trị chỉnh sống trong phiên của tab
+            // (Chơi lại / Chạy lại scene vẫn giữ để áp biến không "live"). Điện thoại dùng chung biến với tab máy tính gần nhất.
+            if (!PHONE_UI) await varsWrite({ reset: true }).catch(() => null);
             await loadVars();
         }
         setReports(data.reports || [], true);
@@ -665,6 +690,7 @@
         const dev = currentDevice();
         const q = new URLSearchParams();
         if (guessedChannel(it)) q.set('ch', guessedChannel(it));
+        if (it.kind === 'cocos') q.set('sid', SID);   // scene chạy với biến của tab này
         if (S.mode === 'phone') {
             q.set('os', dev.os);
             q.set('model', dev.model);
@@ -677,7 +703,7 @@
     /** Đường dẫn tương đối tới bản (không tham số giả lập) */
     function pathOf(it) { return it.kind === 'cocos' ? 'game/' : 'play/' + it.id + '/'; }
     /** URL để mở trên thiết bị thật (điện thoại / tab mới): không giả lập, có nút quay lại danh sách */
-    function deviceUrl(it) { return pathOf(it) + '?back=1' + (guessedChannel(it) ? '&ch=' + encodeURIComponent(guessedChannel(it)) : ''); }
+    function deviceUrl(it) { if (it.unpacked) return pathOf(it); return pathOf(it) + '?back=1' + (guessedChannel(it) ? '&ch=' + encodeURIComponent(guessedChannel(it)) : ''); }
 
     function newSession(it) {
         return {
@@ -836,8 +862,10 @@
         const out = [];
         const el = performance.now() - s.t0;
 
-        const isCocos = it.kind === 'cocos';
-        if (isCocos) {
+        const isCocos = isRaw(it);
+        if (it.unpacked) {
+            // creative chạy trên bản web-mobile: dung lượng, store link kiểm sau khi build ra từng mạng
+        } else if (isCocos) {
             out.push(['info', 'Preview scene', 'Chạy thẳng từ Cocos (chưa đóng gói): PlayableSDK giả lập, không có dung lượng hay store link. Kiểm file build ở danh sách bản']);
         } else {
             const pct = it.size / it.limit;
@@ -851,7 +879,9 @@
 
         if (s.scene) {
             const t = s.scene.t / 1000;
-            out.push([t <= 6 ? 'ok' : t <= 15 ? 'warn' : 'fail', 'Khởi động', 'Vào ' + (s.scene.name ? 'scene "' + s.scene.name + '"' : 'scene') + ' sau ' + t.toFixed(1) + ' s' + (t > 6 ? ', chậm' : '')]);
+            // Bản chưa đóng gói tải hàng trăm file lẻ: thời gian không nói lên tốc độ của file quảng cáo thật
+            if (it.unpacked) out.push(['ok', 'Khởi động', 'Đã vào scene sau ' + t.toFixed(1) + ' s']);
+            else out.push([t <= 6 ? 'ok' : t <= 15 ? 'warn' : 'fail', 'Khởi động', 'Vào ' + (s.scene.name ? 'scene "' + s.scene.name + '"' : 'scene') + ' sau ' + t.toFixed(1) + ' s' + (t > 6 ? ', chậm' : '')]);
         } else if (!s.booted && el > 8000) {
             out.push(['fail', 'Khởi động', 'Shim không chạy: file hỏng hoặc không phải HTML playable']);
         } else if (el < 30000) {
@@ -1006,7 +1036,7 @@
         setStat('stErr', s.errors.length, 'bad');
         const it = s.item;
         const g = groupOf(it.id);
-        $('stSize').innerHTML = it.kind === 'cocos' ? 'Preview scene (Cocos)'
+        $('stSize').innerHTML = it.unpacked ? '' : it.kind === 'cocos' ? 'Preview scene (Cocos)'
             : esc((g ? g.name + ' · ' : '') + (it.channel || 'Không rõ kênh')) + ' · <span class="' + (it.size > it.limit ? 'over' : '') + '">' + fmtSize(it.size) + '</span>';
         $('stSize').title = it.file;
     }
@@ -1015,7 +1045,7 @@
     const SIZE_ORDER = ['engine', 'image', 'audio', 'script', 'data', 'font', 'html', 'other'];
     async function loadSizes(it) {
         const box = $('sizes');
-        if (!it || it.kind === 'cocos') { box.hidden = true; box.innerHTML = ''; return; }
+        if (!it || isRaw(it)) { box.hidden = true; box.innerHTML = ''; return; }
         box.hidden = false;
         box.innerHTML = '<div class="sz-h">Dung lượng theo loại</div><div class="muted">Đang phân tích…</div>';
         let r;
@@ -1035,7 +1065,7 @@
         const s = S.session;
         if (!s) { $('info').innerHTML = ''; $('infoBrief').textContent = ''; return; }
         const it = s.item, g = groupOf(it.id), dev = currentDevice();
-        const kind = it.kind === 'cocos' ? 'Scene đang mở, chưa đóng gói' : it.kind === 'html' ? 'HTML đơn' : it.kind === 'zip' ? 'Zip, ' + it.fileCount + ' file' : 'Thư mục, ' + it.fileCount + ' file';
+        const kind = it.unpacked ? 'Bản web-mobile, chưa đóng gói' : it.kind === 'cocos' ? 'Scene đang mở, chưa đóng gói' : it.kind === 'html' ? 'HTML đơn' : it.kind === 'zip' ? 'Zip, ' + it.fileCount + ' file' : 'Thư mục, ' + it.fileCount + ' file';
         // Đọc kích thước canvas hiện tại trong iframe (cùng origin), để cập nhật sau khi xoay
         let canvas = s.scene && s.scene.canvas ? s.scene.canvas : '…';
         try {
@@ -1044,7 +1074,7 @@
         } catch (e) { /* bỏ qua */ }
         const rows = [
             ['Bản', g ? g.name : it.version],
-            ['Kênh', it.kind === 'cocos' ? 'PlayableSDK giả lập' : it.channel || ('Không rõ, giả lập như ' + ((s.boot && s.boot.channel) || 'AppLovin'))],
+            ['Kênh', isRaw(it) ? 'PlayableSDK giả lập' : it.channel || ('Không rõ, giả lập như ' + ((s.boot && s.boot.channel) || 'AppLovin'))],
             ['File', it.file],
             ['Dạng', kind],
             ['Thư mục', it.dir || '(gốc)'],
@@ -1061,7 +1091,7 @@
         ];
         $('info').innerHTML = rows.map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('');
         // Dòng tóm tắt khi thu gọn: kênh · dạng · engine · thiết bị
-        $('infoBrief').textContent = [it.kind === 'cocos' ? 'Scene' : it.channel || 'Không rõ kênh', kind.split(',')[0],
+        $('infoBrief').textContent = [it.unpacked ? 'Creative' : it.kind === 'cocos' ? 'Scene' : it.channel || 'Không rõ kênh', kind.split(',')[0],
             s.scene && s.scene.engine ? 'Cocos ' + s.scene.engine : '', dev.w + '×' + dev.h + (S.mode === 'phone' ? ' @' + effDpr() : '')].filter(Boolean).join(' · ');
     }
 
@@ -1405,7 +1435,7 @@
         if (isDefault) delete V.vars[f.id]; else V.vars[f.id] = value;
         const el = $('vars').querySelector('.vfield[data-id="' + CSS.escape(f.id) + '"]');
         if (el) markChanged(el, f);
-        apiWrite('api/vars', { set: { [f.id]: isDefault ? null : value } }).then((r) => { if (r && r.error) updateVarsMsg('Không lưu được: ' + r.error); });
+        varsWrite({ set: { [f.id]: isDefault ? null : value } }).then((r) => { if (r && r.error) updateVarsMsg('Không lưu được: ' + r.error); });
         if (f.live) {
             callFrame('varsSet', { [f.id]: isDefault ? null : value });
             updateVarsMsg();
@@ -1486,7 +1516,7 @@
     $('btnVarsReset').addEventListener('click', async () => {
         clearTimeout(V.timer);
         V.vars = {};
-        await apiWrite('api/vars', { reset: true }).catch(() => null);
+        await varsWrite({ reset: true }).catch(() => null);
         V.sig = '';
         updateVarsMsg();
         if (PHONE_UI) renderVars();
@@ -1514,9 +1544,10 @@
         renderVars();
     }
 
+    const varsWrite = (body) => apiWrite('api/vars', PHONE_UI ? body : Object.assign({ sid: SID }, body));
     async function loadVars() {
         try {
-            const r = await fetch('api/vars').then((x) => x.json());
+            const r = await fetch('api/vars' + (PHONE_UI ? '' : '?sid=' + SID)).then((x) => x.json());
             V.vars = (r && r.vars) || {};
             S.phoneSchema = r && r.schema && Array.isArray(r.schema.fields) ? r.schema : null;
         } catch (e) { V.vars = {}; }
@@ -1680,6 +1711,7 @@
     function renderQr() {
         const lan = (S.data && S.data.lan) || [];
         const it = findItem(S.itemId);
+        if (it && it.share) $('qrTitle').textContent = 'Mở ' + it.id + ' trên điện thoại';
         if (!lan.length) {
             $('qrIpRow').hidden = true;
             $('qrHint').textContent = S.data && S.data.mode === 'standalone'
@@ -1690,13 +1722,14 @@
         }
         $('qrIpRow').hidden = lan.length < 2;
         $('qrHint').textContent = 'Điện thoại và máy này phải cùng mạng Wi-Fi. Quét bằng camera: ' +
-            (S.data.cocos ? 'điện thoại chạy luôn scene đang mở; bấm ‹ ở góc trái trên để về danh sách chọn bản khác.' : 'chạm bản / kênh muốn chơi trong danh sách.') + (lan.length > 1 ? ' Máy có nhiều địa chỉ: chọn địa chỉ cùng mạng với điện thoại.' : '');
+            (it && it.share ? 'mở thẳng bản này.' : S.data.cocos ? 'điện thoại chạy luôn scene đang mở; bấm ‹ ở góc trái trên để về danh sách chọn bản khác.' : 'chạm bản / kênh muốn chơi trong danh sách.') + (lan.length > 1 ? ' Máy có nhiều địa chỉ: chọn địa chỉ cùng mạng với điện thoại.' : '');
         const sel = $('qrIp');
         if (!lan.includes(sel.value)) sel.innerHTML = lan.map((u) => '<option value="' + esc(u) + '">' + esc(u.replace(/^https?:\/\//, '')) + '</option>').join('');
         const base = sel.value || lan[0];
         // Một mã duy nhất: trang tool. Điện thoại hiện danh sách để chạm chọn (kể cả "Chạy scene" khi mở trong Cocos);
         // máy tính khác mở link này thì vào thẳng bản đang xem (#id).
-        const url = base + (it && it.kind !== 'cocos' ? '#' + it.id : '');
+        // Bản có share (trang nhúng cho sẵn đường dẫn riêng, ví dụ thẻ creative trên Board web): mã mở đúng trang đó.
+        const url = it && it.share ? new URL(it.share, base).href : base + (it && it.kind !== 'cocos' ? '#' + it.id : '');
         $('qrGrid').innerHTML = '<figure><img alt="QR mở Ply Preview" src="qr.svg?text=' + encodeURIComponent(url) + '"><code>' + esc(url) + '</code>' +
             '<button type="button" data-copy="' + esc(url) + '" title="Copy link để gửi cho máy khác cùng mạng">Copy link</button></figure>';
     }
@@ -1823,6 +1856,11 @@
         if (!$('rootModal').hidden) { if (e.key === 'Escape') $('rootModal').hidden = true; return; }
         if (e.ctrlKey || e.metaKey || e.altKey || (e.target && e.target.closest && e.target.closest('input, textarea, select'))) return;
         const k = e.key.toLowerCase();
+        if (EMBED && ['escape', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) {
+            e.preventDefault();
+            if (!e.repeat) window.parent.postMessage({ plyKey: e.key }, location.origin);
+            return;
+        }
         // Phím bấm thay nút: chỉ có tác dụng khi nút đó đang hiện và bấm được
         const press = (id) => { const b = $(id); if (!b || b.disabled || b.offsetParent === null) return false; b.click(); return true; };
         if (e.key === ' ' || e.code === 'Space') {
