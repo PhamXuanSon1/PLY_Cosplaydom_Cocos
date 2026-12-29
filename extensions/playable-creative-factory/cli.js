@@ -13,9 +13,12 @@
  *   node cli.js --project <game> --hide <id,id> | --unhide <id,id>    xoá khỏi board / hiện lại (file giữ nguyên)
  *   node cli.js --project <game> --delete <id,id>        xoá hẳn JSON + thumbnail (không hoàn tác, không xoá creative gốc)
  *   node cli.js --project <game> --install-runtime        chỉ chép runtime Creative vào project
- *   node cli.js --project <game> --batch-build [--from build/playable/<Name>] [--out <dir>] [--ids c0001,c0002] [--channels AppLovin,Unity] [--check]
- *               build hàng loạt: từ bản playable đã build (Build panel) → mỗi creative đã duyệt (hoặc --ids) × mỗi mạng,
- *               ra build/creatives/<Name>/<Mạng>/<Mạng>_<Name>_<id>.html|zip. --check: chỉ kiểm, không ghi file.
+ *   node cli.js --project <game> --batch-build [--round V2] [--all] [--from build/playable/<Name>] [--out <dir>] [--ids c0001,c0002] [--channels AppLovin,Unity] [--check]
+ *               build hàng loạt: từ bản playable đã build (Build panel) → mỗi creative × mỗi mạng. Mặc định chỉ lấy bản đã duyệt mà
+ *               chưa build hoặc đã sửa sau lần build; --all: mọi bản đã duyệt; --ids: đúng các bản này.
+ *               Ra build/creatives/<Name>/<Đợt>/<Mạng>/<Mạng>_<Name>_<id>.html|zip. --check: chỉ kiểm, không ghi file.
+ *   node cli.js --project <game> --round V1 --ids c0001,c0002     xếp đợt
+ *   node cli.js --project <game> --mark-built c0001,c0002 [--round V1] | --unmark-built <id,id>   đánh dấu bản đã giao từ trước
  *   node cli.js --project <game> --web [--port 7710]      Creative Board bản web cho người duyệt trong mạng LAN (web/server.js)
  * Editor không được mở project này khi chạy job / chụp (Cocos CLI cần project không bị khoá).
  */
@@ -36,7 +39,7 @@ async function main() {
 
     if (flag('--list')) {
         const pg = store.page(project, { size: 500 });
-        console.log(`${pg.game}: ${pg.counts.all} creative (chờ ${pg.counts.pending}, duyệt ${pg.counts.approved}, xong ${pg.counts.done}, loại ${pg.counts.rejected}, lỗi ${pg.counts.error}${pg.counts.hidden ? ', đã ẩn ' + pg.counts.hidden : ''}) · đang áp dụng ${pg.active || '—'}`);
+        console.log(`${pg.game}: ${pg.counts.all} creative (chờ ${pg.counts.pending}, duyệt ${pg.counts.approved}, xong ${pg.counts.done}, loại ${pg.counts.rejected}, ý kiến khác nhau ${pg.counts.mixed}, lỗi ${pg.counts.error}${pg.counts.hidden ? ', đã ẩn ' + pg.counts.hidden : ''}) · đang áp dụng ${pg.active || '—'}`);
         for (const s of pg.items) console.log(`${s.id}  ${s.status.padEnd(8)} ${s.score == null ? '  -' : String(s.score).padStart(3)}  ${s.thumb ? '▣' : '□'}  ${s.name}`);
         return 0;
     }
@@ -49,10 +52,11 @@ async function main() {
     }
     if (flag('--batch-build')) {
         const batch = require('./core/batch');
-        const o = { from: get('--from', ''), out: get('--out', ''), ids: get('--ids') ? list(get('--ids')) : undefined, channels: get('--channels') ? list(get('--channels')) : undefined, cocosPath: cocos };
+        const o = { round: get('--round', ''), all: flag('--all'), from: get('--from', ''), out: get('--out', ''), ids: get('--ids') ? list(get('--ids')) : undefined, channels: get('--channels') ? list(get('--channels')) : undefined, cocosPath: cocos };
         const ck = batch.check(project, o);
         console.log('Bản gốc: ' + (ck.from || '—') + (ck.builtAt ? ' (' + new Date(ck.builtAt).toLocaleString() + ')' : '') + ' · mạng: ' + (ck.channels.join(', ') || '—'));
-        console.log('Creative: ' + (ck.ids.join(', ') || '—') + (ck.skipped.length ? ' · bỏ qua ' + ck.skipped.map((s) => s.id + ' (' + s.reason + ')').join(', ') : ''));
+        console.log('Đợt: ' + (ck.round || '—') + ' · đã duyệt ' + ck.rows.filter((r) => r.status === 'approved').length + ' · đã build rồi ' + ck.rows.filter((r) => r.build.state === 'built').length);
+        console.log('Creative (' + ck.ids.length + '): ' + (ck.ids.join(', ') || '—') + (ck.skipped.length ? ' · bỏ qua ' + ck.skipped.map((s) => s.id + ' (' + s.reason + ')').join(', ') : ''));
         for (const w of ck.warnings) console.log('⚠ ' + w);
         for (const e of ck.errors) console.error('✖ ' + e.msg);
         if (!ck.ok) return 1;
@@ -60,6 +64,9 @@ async function main() {
         const r = await batch.run(project, Object.assign(o, { onLog: (l) => console.log(l) }));
         return r.ok ? 0 : 1;
     }
+    if (get('--mark-built')) { console.log('Đã đánh dấu đã build ' + require('./core/builds').mark(project, list(get('--mark-built')), true, store.safeFile(get('--round', '')))); if (get('--round')) store.setRound(project, list(get('--mark-built')), get('--round'), true); return 0; }
+    if (get('--unmark-built')) { console.log('Đã bỏ đánh dấu ' + require('./core/builds').mark(project, list(get('--unmark-built')), false)); return 0; }
+    if (get('--round') && get('--ids')) { const r = store.setRound(project, list(get('--ids')), get('--round')); console.log('Đã xếp ' + r.n + ' creative vào đợt ' + r.round); return 0; }
     if (get('--approve')) { store.setStatus(project, list(get('--approve')), 'approved'); console.log('OK'); return 0; }
     if (get('--done')) { store.setStatus(project, list(get('--done')), 'done'); console.log('OK'); return 0; }
     if (get('--reject')) { store.setStatus(project, list(get('--reject')), 'rejected'); console.log('OK'); return 0; }

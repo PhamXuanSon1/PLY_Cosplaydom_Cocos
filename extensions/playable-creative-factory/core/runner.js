@@ -736,9 +736,10 @@ class Job {
         }).join('\n');
         const vp = this.prompt('review.md', { ROUND: k, REVIEW_IDS: list, REVIEW_DIR: this.rel(dir), REGRESSION: regress });
         const r = await this.claude('review-' + k, 'review', vp, { sessionId: U.uuid(), jsonSchema: REVIEW_SCHEMA, sub });
-        const dirty = (await this.git(['status', '--porcelain', '--', 'assets', 'settings', 'creatives'])).out.trim();
+        const reviewed = ['assets', 'settings', 'creatives', ':(exclude)creatives/board.json', ':(exclude)creatives/reviews'];
+        const dirty = (await this.git(['status', '--porcelain', '--', ...reviewed])).out.trim();
         if (dirty && this.st.cleanStart) {
-            await this.git([...(this.gitIdent || []), 'stash', 'push', '-u', '-q', '-m', 'Creative Factory: thay đổi của người duyệt vòng ' + k + ' (đã hoàn tác)', '--', 'assets', 'settings', 'creatives']);
+            await this.git([...(this.gitIdent || []), 'stash', 'push', '-u', '-q', '-m', 'Creative Factory: thay đổi của người duyệt vòng ' + k + ' (đã hoàn tác)', '--', ...reviewed]);
             this.log('Người duyệt đã sửa file project: đã hoàn tác (cất trong git stash).');
         }
         const v = r.structured || {};
@@ -806,6 +807,19 @@ class Job {
     }
 
     // ---------------------------------------------------------------- sửa bằng prompt (Creative Board)
+    reviseAsk(pj, r) {
+        const notes = store.openNotes(store.readBoard(pj).items[r.id] || {});
+        const said = { approved: 'duyệt', rejected: 'loại', comment: 'góp ý' };
+        const ask = String(r.prompt).trim();
+        const list = notes.map((n) => '- ' + n.by + ' (' + said[n.status] + ', ' + n.at.slice(0, 10) + '): ' + n.note.replace(/\s*\n\s*/g, ' / ')).filter((line) => !ask.includes(line));
+        return ask + (list.length ? '\n\nGóp ý của người duyệt chưa xử lý (làm hết, trừ khi trái với yêu cầu ở trên):\n' + list.join('\n') : '');
+    }
+
+    fixedNote(res) {
+        const r = res || {};
+        return [r.summary, r.missing ? 'Còn thiếu: ' + r.missing : ''].filter(Boolean).join(' ');
+    }
+
     /**
      * Sửa đè các creative đã có theo prompt riêng của từng cái: sao lưu (Hoàn tác được) → một phiên AI sửa tất cả
      * → kiểm JSON + chụp lại → board về "Chờ duyệt" (điểm AI cũ bị bỏ vì là của bản trước).
@@ -821,8 +835,11 @@ class Job {
 
         if (!this.st.done.backup) {
             const dir = path.join(this.jobDir, 'revise');
+            this.st.asks = {};
+            this.st.notesSeen = new Date().toISOString();
             for (const r of items) {
-                store.backupRevision(pj, r.id, dir, { job: this.jobId, prompt: String(r.prompt).slice(0, 2000) });
+                this.st.asks[r.id] = this.reviseAsk(pj, r);
+                store.backupRevision(pj, r.id, dir, { job: this.jobId, prompt: this.st.asks[r.id].slice(0, 8000) });
                 store.record(pj, r.id, { revising: this.jobId }, true);
             }
             this.log('Đã sao lưu ' + items.length + ' creative vào ' + this.rel(dir));
@@ -841,8 +858,7 @@ class Job {
                 const bak = revs.length ? revs[revs.length - 1].backup : '';
                 const rv = it.review || {};
                 return '### `' + r.id + '` · `creatives/levels/' + r.id + '.json`' + (bak ? ' (sao lưu trước khi sửa: `' + bak + '`)' : '') + '\n\n' +
-                    'Yêu cầu sửa của người dùng:\n\n```\n' + String(r.prompt).trim() + '\n```\n' +
-                    (it.note ? '\nGhi chú của người duyệt: ' + it.note + '\n' : '') +
+                    'Yêu cầu sửa của người dùng:\n\n```\n' + ((this.st.asks || {})[r.id] || String(r.prompt).trim()) + '\n```\n' +
                     ((rv.issues || []).length ? '\nNhận xét của AI duyệt trước đó (tham khảo, yêu cầu của người dùng ưu tiên hơn):\n' + rv.issues.map((i) => '- [' + i.severity + '] ' + i.description).join('\n') + '\n' : '');
             }).join('\n');
             const p = this.prompt('revise.md', { REVISE_LIST: list });
@@ -882,6 +898,7 @@ class Job {
                 const err = r.errors.length ? 'JSON: ' + r.errors.slice(0, 3).join('; ') : (r.render && !r.render.ok ? 'Chụp: ' + (r.render.errors || []).slice(0, 2).join('; ') : '');
                 // bản đã sửa cần người duyệt xem lại: về Chờ duyệt (hoặc Lỗi), bỏ điểm / nhận xét AI của bản trước
                 store.record(pj, id, { status: err ? 'error' : 'pending', error: err, warnings: r.warnings.slice(0, 5), revised: at, revising: undefined, score: undefined, review: undefined }, true);
+                if (!err) store.markFixed(pj, [id], { job: this.jobId, seen: this.st.notesSeen, note: this.fixedNote(rr[id]) });
             }
             const bad = changed.filter((id) => (store.readBoard(pj).items[id] || {}).status === 'error');
             const none = this.st.ids.filter((id) => !changed.includes(id));

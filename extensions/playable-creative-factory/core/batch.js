@@ -6,13 +6,16 @@
  * CreativeLoader (runtime ≥ v2) đọc biến này ở mọi bản, kể cả release, nên không phải build lại cho từng creative.
  *
  * Bản gốc:  build/playable/<Name>/<Kênh>_<Name>.html | .zip   (output mặc định của playable-ads-builder)
- * Kết quả:  build/creatives/<Name>/<Kênh>/<Kênh>_<Name>_<id>.html | .zip   + pcf-batch.json (danh sách, dung lượng)
+ * Kết quả:  build/creatives/<Name>/<Đợt>/<Kênh>/<Kênh>_<Name>_<id>.html | .zip   + pcf-batch.json (danh sách, dung lượng)
+ * Mặc định chỉ build bản đã duyệt mà chưa build hoặc đã sửa sau lần build (core/builds.js). Mỗi đợt một thư mục; build thêm
+ * vào đợt đã có thì chỉ thay file của creative được chọn, file khác giữ nguyên.
  * Zip (Facebook, Google, Mintegral, TikTok…): vá mọi file .html có <head> trong zip, entry khác chép nguyên.
  * Không phụ thuộc editor: dùng được từ main.js và cli.js.
  */
 const fs = require('fs');
 const path = require('path');
 const store = require('./store');
+const builds = require('./builds');
 const zip = require('./zip');
 const assetsets = require('./assetsets');
 const groupbuild = require('./groupbuild');
@@ -34,7 +37,7 @@ const MANIFEST = 'pcf-batch.json';
 const TAG_RE = /<script id="pcf-creative">[\s\S]*?<\/script>/g;
 /** Khoá chỉ dùng cho tool / người duyệt: không đưa vào playable (prompt, ghi chú nội bộ). */
 const STRIP_SCENE = ['scene', 'branch', 'build', 'name']; // khoá chỉ để tool biết build scene nào
-const STRIP_KEYS = ['$schema', 'notes', 'source', 'created', 'thumb', 'tags', 'base'];
+const STRIP_KEYS = store.TOOL_KEYS;
 const LINE_SEP = new RegExp('[' + String.fromCharCode(0x2028, 0x2029) + ']', 'g'); // U+2028/2029 hợp lệ trong JSON, không hợp lệ trong <script>
 
 const yieldLoop = () => new Promise((r) => setImmediate(r));
@@ -74,8 +77,8 @@ function candidates(project) {
     return out.sort((a, b) => b.builtAt - a.builtAt);
 }
 
-function defaultOut(project, from) {
-    return path.join(project, 'build', 'creatives', path.basename(from || 'playable'));
+function defaultOut(project, from, round) {
+    return path.join(project, 'build', 'creatives', path.basename(from || 'playable'), round || '');
 }
 
 /** File sửa muộn nhất trong assets/ (trừ active.json: build hàng loạt ghi đè nó bằng JSON tiêm). */
@@ -108,7 +111,7 @@ function bundleHasLoader(project, builtAt) {
 /** id đã duyệt (còn file JSON). */
 function approvedIds(project) {
     const b = store.readBoard(project);
-    return store.creativeIds(project).filter((id) => (b.items[id] || {}).status === 'approved' && !(b.items[id] || {}).hidden);
+    return store.creativeIds(project).filter((id) => !(b.items[id] || {}).hidden && store.statusById(project, id, b.items[id]) === 'approved');
 }
 
 /**
@@ -151,11 +154,17 @@ function fileBase(pattern, v) {
     return store.safeFile(out) || store.safeFile(v.kenh + '_' + v.id);
 }
 
-/** Tên file cho mọi creative × một mạng (tên trùng nhau thì thêm _<id>). src: {channel, base, ext} */
-function fileNames(project, src, ids, pattern, board, game) {
+/**
+ * Tên file cho mọi creative × một mạng (tên trùng nhau thì thêm _<id>). src: {channel, base, ext}
+ * old: pcf-batch.json đang có trong thư mục kết quả: không lấy tên file của creative khác đã nằm ở đó.
+ */
+function fileNames(project, src, ids, pattern, board, game, old) {
     const ten = src.base.startsWith(src.channel + '_') ? src.base.slice(src.channel.length + 1) : src.base;
     const raw = ids.map((id) => fileBase(pattern, { kenh: src.channel, ten, id, nhan: ((board.items[id] || {}).label) || id, game }));
     const count = {};
+    for (const f of (old && old.channels && old.channels[src.channel] && old.channels[src.channel].files) || []) {
+        if (!ids.includes(f.id)) { const b = path.basename(f.file).replace(/\.(html|zip)$/i, '').toLowerCase(); count[b] = (count[b] || 0) + 1; }
+    }
     for (const r of raw) count[r.toLowerCase()] = (count[r.toLowerCase()] || 0) + 1;
     const res = {};
     ids.forEach((id, i) => { res[id] = (count[raw[i].toLowerCase()] > 1 && !raw[i].includes(id) ? raw[i] + '_' + id : raw[i]) + '.' + src.ext; });
@@ -170,6 +179,27 @@ function useScene(project, o) {
     const list = ids.map((id) => store.readCreative(project, id)).filter(Boolean);
     return !store.runtimeStatus(project).version || (list.length > 0 && list.every((c) => c.scene));
 }
+
+/**
+ * Danh sách để chọn build và các bản sẽ build. o như check(): ids = đúng các bản này; không có = bản cần build; all = mọi bản đã duyệt.
+ * @returns {{rows:object[], wanted:string[], approved:string[], picked:boolean, mixed:Map<string,string[]>, error:string}} error: sổ build hỏng
+ */
+function choose(project, o, board) {
+    const contract = store.readContract(project);
+    let built = {}, error = '';
+    try { built = builds.latest(project); } catch (e) { error = e.message; }
+    const approved = approvedIds(project);
+    const picked = Array.isArray(o.ids);
+    const listed = store.creativeIds(project).filter((id) => approved.includes(id) || (picked && o.ids.includes(id)) || (o.show || []).includes(id)).sort();
+    const rows = listed.map((id) => {
+        const s = store.summary(project, id, board, contract, built);
+        return { id, name: s.name, status: s.status, round: s.round, label: s.label, build: s.build, need: store.needsBuild(s), late: s.late, no: s.votes.filter((v) => v.status === 'rejected').map((v) => v.by) };
+    });
+    const wanted = picked ? o.ids : o.all ? approved : rows.filter((r) => r.need).map((r) => r.id);
+    return { rows, wanted, approved, picked, mixed: new Map(rows.filter((r) => r.status === 'mixed').map((r) => [r.id, r.no])), error };
+}
+function mixedReason(no) { return 'còn ' + no.join(', ') + ' loại: sửa theo góp ý, hoặc bấm Duyệt trên board để quyết'; }
+function noneMsg(c) { return c.picked ? 'Chưa tích creative nào.' : c.approved.length ? 'Mọi bản đã duyệt đều đã build rồi. Tích bản muốn build lại.' : 'Chưa có creative nào được duyệt: Duyệt các bản muốn xuất trước.'; }
 
 /** Script của game có đọc window.__PCF_CREATIVE__ (intro, storeFromMap) không: thiếu thì mọi ver của một scene ra giống nhau. */
 function readsVariant(project) {
@@ -220,8 +250,10 @@ function folderNames(project, ids, board, out) {
 function checkScene(project, o) {
     const errors = [], warnings = [], ids = [], skipped = [], scenes = [];
     const board = store.readBoard(project);
-    const wanted = o.ids && o.ids.length ? o.ids : approvedIds(project);
+    const sel = choose(project, o, board), { wanted, mixed } = sel;
+    if (sel.error) errors.push({ code: 'ledger', msg: sel.error });
     for (const id of wanted) {
+        if (mixed.has(id)) { skipped.push({ id, reason: mixedReason(mixed.get(id)) }); continue; }
         const c = store.readCreative(project, id), s = store.sceneOf(project, c);
         if (!c) { skipped.push({ id, reason: 'Không đọc được JSON' }); continue; }
         if (!s) { skipped.push({ id, reason: c.build ? 'Đã có file build sẵn: ' + c.build : 'Không khai scene' }); continue; }
@@ -231,7 +263,7 @@ function checkScene(project, o) {
         const g = scenes.find((x) => x.uuid === s.uuid);
         if (g) g.ids.push(id); else scenes.push({ scene: c.scene, uuid: s.uuid, ids: [id] });
     }
-    if (!wanted.length) errors.push({ code: 'noids', msg: 'Chưa có creative nào ở mục Đã duyệt: Duyệt các bản muốn xuất trước, hoặc chọn nhiều rồi bấm "Build bản đã chọn".' });
+    if (!wanted.length) errors.push({ code: 'noids', msg: noneMsg(sel) });
     else if (!ids.length) errors.push({ code: 'noids', msg: 'Không có creative nào build được (xem lý do ở danh sách bỏ qua).' });
     const variants = ids.map((id) => store.readCreative(project, id)).filter((c) => typeof c.intro === 'boolean' || c.storeFromMap != null);
     if (variants.length && !readsVariant(project)) errors.push({ code: 'variant', msg: 'Script của game không đọc window.__PCF_CREATIVE__ (GameManager.onLoad): bản Có intro / Không intro sẽ ra giống nhau.' });
@@ -252,7 +284,7 @@ function checkScene(project, o) {
     const folders = folderNames(project, ids, board, out);
     return {
         ok: !errors.length, project, game: store.gameName(project), from: '', folders, candidates: [], builtAt: 0, files: [], channels,
-        ids, skipped, errors, warnings, out, total: ids.length * channels.length, runtime: store.runtimeStatus(project),
+        ids, rows: sel.rows, round: '', rounds: [], existing: null, skipped, errors, warnings, out, total: ids.length * channels.length, runtime: store.runtimeStatus(project),
         pattern, labels, names, namesChannel: channels[0] || '', mode: 'scene', scenes, size,
         config: cfg.ok ? { name: cfg.name, channels: cfg.channels, store: cfg.store } : null,
     };
@@ -260,7 +292,9 @@ function checkScene(project, o) {
 
 /**
  * Kiểm trước khi build hàng loạt.
- * @param {{from?:string, ids?:string[], out?:string}} o
+ * @param {{from?:string, ids?:string[], all?:boolean, show?:string[], round?:string, out?:string}} o
+ *   ids: đúng các bản này; không truyền = bản đã duyệt chưa build / đã sửa sau build; all: mọi bản đã duyệt.
+ *   show: id phải có trong danh sách chọn dù chưa duyệt. round: tên đợt (trống = gợi ý).
  */
 function check(project, o = {}) {
     if (useScene(project, o)) return checkScene(project, o);
@@ -295,9 +329,12 @@ function check(project, o = {}) {
     }
 
     const contract = store.readContract(project);
-    const wanted = o.ids && o.ids.length ? o.ids : approvedIds(project);
+    const board = store.readBoard(project);
+    const sel = choose(project, o, board), { rows, wanted, mixed } = sel;
+    if (sel.error) errors.push({ code: 'ledger', msg: sel.error });
     const ids = [], skipped = [];
     for (const id of wanted) {
+        if (mixed.has(id)) { skipped.push({ id, reason: mixedReason(mixed.get(id)) }); continue; }
         const v = store.validateOne(project, id, contract), c = store.readCreative(project, id) || {};
         // hai loại này không lấy dữ liệu từ JSON: chèn JSON vào bản build chung sẽ ra sai game
         if (c.scene) skipped.push({ id, reason: 'Chạy theo scene: build riêng ở Build panel khi đang mở scene của ver này' });
@@ -305,8 +342,8 @@ function check(project, o = {}) {
         else if (v.errors.length) skipped.push({ id, reason: v.errors[0] });
         else ids.push(id);
     }
-    if (!wanted.length) errors.push({ code: 'noids', msg: o.ids ? 'Chưa chọn creative nào.' : 'Chưa có creative nào được duyệt: Duyệt các bản muốn xuất trước.' });
-    else if (!ids.length) errors.push({ code: 'noids', msg: 'Không có creative nào build hàng loạt được (xem lý do ở danh sách bỏ qua).' });
+    if (!wanted.length) errors.push({ code: 'noids', msg: noneMsg(sel) });
+    else if (!ids.length) errors.push({ code: 'noids', msg: 'Không build được bản nào đang chọn (xem danh sách bỏ qua).' });
 
     let channels = [...new Set(files.map((f) => f.channel))];
     let cfg = null;
@@ -322,12 +359,16 @@ function check(project, o = {}) {
     if (mode === 'single' && size && size.over.length) warnings.push('Vượt giới hạn dung lượng: ' + size.over.map((x) => x.channel + ' ' + mb(x.size) + ' / ' + mb(x.limit)).join(', ') + '. Chuyển sang "Tự build theo nhóm asset" để bỏ asset creative không dùng' + (size.groupsHint ? ' (ước tính còn ' + mb(size.groupsHint) + ')' : '') + '.');
     if (mode === 'groups' && size && size.groups.some((g) => g.over.length)) warnings.push('Có creative một mình đã vượt giới hạn (xem nhóm báo đỏ): cần bớt asset của chính creative đó.');
     // xem trước tên file (mạng đầu tiên) + "Tên khi build" của từng creative
-    const board = store.readBoard(project);
     const labels = {};
     for (const id of ids) labels[id] = (board.items[id] || {}).label || '';
+    const round = store.safeFile(o.round) || store.suggestRound(project, ids);
+    const out = o.out ? path.resolve(project, o.out) : defaultOut(project, from, round);
+    const old = readManifest(out);
     const nameSrc = files[0] || null;
-    const names = nameSrc ? fileNames(project, nameSrc, ids, o.pattern, board, store.gameName(project)) : {};
-    const out = o.out ? path.resolve(project, o.out) : defaultOut(project, from);
+    const names = nameSrc ? fileNames(project, nameSrc, ids, o.pattern, board, store.gameName(project), old) : {};
+    // thư mục đợt đã có file: nói rõ cái gì bị thay, cái gì giữ
+    const oldIds = old ? [...new Set([].concat(...Object.values(old.channels || {}).map((c) => (c.files || []).map((f) => f.id))))] : [];
+    const existing = old ? { replace: oldIds.filter((id) => ids.includes(id)), keep: oldIds.filter((id) => !ids.includes(id)) } : null;
     try {
         if (from && path.resolve(out).toLowerCase() === path.resolve(from).toLowerCase()) errors.push({ code: 'out', msg: 'Thư mục kết quả trùng thư mục bản gốc.' });
         else if (fs.existsSync(out)) {
@@ -338,7 +379,7 @@ function check(project, o = {}) {
     return {
         ok: !errors.length, project, game: store.gameName(project), from, candidates: cands, builtAt,
         files: files.map((f) => ({ channel: f.channel, name: f.name, ext: f.ext, size: f.size })), channels,
-        ids, skipped, errors, warnings, out, total: ids.length * files.length, runtime: rt,
+        ids, rows, round, rounds: store.roundsOf(Object.values(board.items).map((b) => ({ round: b.round || '' }))), existing, skipped, errors, warnings, out, total: ids.length * files.length, runtime: rt,
         pattern: String(o.pattern || '').trim() || DEFAULT_PATTERN, labels, names, namesChannel: files.length ? files[0].channel : '',
         mode, size, config: cfg && cfg.ok ? { name: cfg.name, channels: cfg.channels, store: cfg.store } : null,
     };
@@ -381,24 +422,107 @@ function writeOne(src, dst, tag) {
     return fs.statSync(dst).size;
 }
 
-/** Thư mục xuất chỉ được xoá khi là kết quả cũ của build hàng loạt (có pcf-batch.json) hoặc rỗng. */
+function readManifest(out) {
+    const m = store.readJson(path.join(out, MANIFEST), null);
+    return m && m.channels && typeof m.channels === 'object' ? m : null;
+}
+
+/** Thư mục xuất phải trống hoặc là kết quả build hàng loạt (có pcf-batch.json). Không xoá gì trong đó. */
 function prepareOut(out, from) {
     if (path.resolve(out).toLowerCase() === path.resolve(from).toLowerCase()) throw new Error('Thư mục xuất trùng thư mục bản gốc.');
     if (fs.existsSync(out)) {
         const names = fs.readdirSync(out);
         if (names.length && !names.includes(MANIFEST)) throw new Error('Thư mục xuất ' + out + ' đã có file khác (không phải kết quả build hàng loạt): chọn thư mục khác hoặc tự dọn.');
-        fs.rmSync(out, { recursive: true, force: true });
     }
     fs.mkdirSync(out, { recursive: true });
+}
+
+const busy = new Set(); // project đang build: panel trong Cocos và Board web chạy chung tiến trình editor
+async function exclusive(project, fn) {
+    const key = path.resolve(project).toLowerCase();
+    if (busy.has(key)) throw new Error('Đang có một lần build hàng loạt khác chạy (ở Creative Board hoặc Board web): đợi xong.');
+    busy.add(key);
+    try { return await fn(); } finally { busy.delete(key); }
+}
+
+/**
+ * Ghi kết quả vào thư mục đợt, gộp với pcf-batch.json đã có: chỉ thay file của (creative, mạng) được build lại.
+ * head: phần đầu manifest (from, mode…); chans: các mạng được chọn.
+ */
+function openOut(project, ck, chans, head, log) {
+    prepareOut(ck.out, ck.from || path.join(project, 'build', 'playable', '__none__'));
+    const old = readManifest(ck.out);
+    const board = store.readBoard(project);
+    const at = new Date().toISOString();
+    const m = Object.assign({}, old, { tool: 'playable-creative-factory', game: ck.game, round: ck.round, createdAt: (old && old.createdAt) || at, updatedAt: at, pattern: ck.pattern }, head);
+    m.creatives = ((old && old.creatives) || []).slice();
+    m.channels = (old && old.channels) || {};
+    m.failed = ((old && old.failed) || []).filter((f) => !(ck.ids.includes(f.id) && chans.includes(f.channel)));
+    const fresh = [], failed = [], done = {}, vers = {}, tags = {};
+    for (const id of ck.ids) {
+        const c = store.readCreative(project, id);
+        vers[id] = store.version(c, board.items[id]);
+        tags[id] = scriptTag(c);
+        done[id] = new Set();
+        const i = m.creatives.findIndex((x) => x.id === id);
+        const row = { id, name: c.name || id, label: (board.items[id] || {}).label || '' };
+        if (i >= 0) m.creatives[i] = row; else m.creatives.push(row);
+    }
+    const save = () => fs.writeFileSync(path.join(ck.out, MANIFEST), JSON.stringify(m, null, 2) + '\n');
+    save(); // có manifest ngay từ đầu: tắt máy giữa chừng thì lần sau vẫn build tiếp được vào thư mục này
+    const fail = (id, channel, error) => { const f = { id, channel, error }; failed.push(f); m.failed.push(f); };
+    return {
+        manifest: m, failed, fail,
+        names: (src, ids, pattern) => fileNames(project, src, ids, pattern, board, ck.game, old),
+        channel(src, info) { fs.mkdirSync(path.join(ck.out, src.channel), { recursive: true }); return (m.channels[src.channel] = Object.assign({ files: [] }, m.channels[src.channel], info)); },
+        /** Ghi một file; tên cũ của cùng creative + mạng (đổi nhãn, đổi mẫu tên) thì xoá sau khi file mới ghi xong. */
+        write(src, id, name, extra) {
+            const ch = m.channels[src.channel];
+            try {
+                const size = writeOne(src, path.join(ck.out, src.channel, name), tags[id]);
+                const entry = Object.assign({ id, file: src.channel + '/' + name, size, ver: vers[id] }, extra ? extra(size) : {});
+                for (const f of ch.files.filter((x) => x.id === id && x.file.toLowerCase() !== entry.file.toLowerCase())) {
+                    if (ch.files.some((x) => x.id !== id && x.file.toLowerCase() === f.file.toLowerCase())) continue; // tên cũ đã thuộc về creative khác
+                    const abs = path.resolve(ck.out, f.file);
+                    if (abs.toLowerCase().startsWith(path.resolve(ck.out).toLowerCase() + path.sep)) { try { fs.unlinkSync(abs); } catch (e) { /* đã chép đi / xoá tay */ } }
+                }
+                ch.files = ch.files.filter((x) => x.id !== id).concat(entry);
+                fresh.push(entry);
+                done[id].add(src.channel);
+                return entry;
+            } catch (e) {
+                const msg = String(e && e.message || e);
+                fail(id, src.channel, msg);
+                log('LỖI ' + src.channel + ' ' + id + ': ' + msg);
+                return null;
+            }
+        },
+        fresh: (channel) => fresh.filter((f) => f.file.startsWith(channel + '/')),
+        /** Luôn gọi (kể cả khi dừng / lỗi): ghi manifest, và ghi sổ các creative đã đủ mọi mạng được chọn. */
+        finish(ms) {
+            m.ms = ms;
+            for (const id of ck.ids) for (const [ch, v] of Object.entries(m.channels)) {
+                if (!chans.includes(ch) && v.files.some((f) => f.id === id && f.ver !== vers[id])) log('⚠ ' + id + ': file ' + ch + ' trong thư mục này vẫn là bản cũ (lần này không chọn mạng đó).');
+            }
+            save();
+            const full = ck.ids.filter((id) => chans.every((c) => done[id].has(c)));
+            if (full.length) {
+                builds.add(project, { at: new Date().toISOString(), round: ck.round, out: rel(project, ck.out), mode: ck.mode, from: m.from || '', builtAt: m.builtAt || '', channels: chans.slice(), items: full.map((id) => ({ id, ver: vers[id], channels: chans.slice() })) });
+                store.setRound(project, full, ck.round, true);
+            }
+            if (full.length < ck.ids.length) log('⚠ ' + (ck.ids.length - full.length) + ' creative chưa đủ mọi mạng: vẫn tính là chưa build.');
+        },
+    };
 }
 
 /**
  * Build hàng loạt.
  * @param {{from?:string, ids?:string[], channels?:string[], out?:string, onLog?:(l:string)=>void, onProgress?:(done:number,total:number)=>void, shouldStop?:()=>boolean}} o
  */
-async function run(project, o = {}) {
-    if (useScene(project, o)) return runScenes(project, o);
-    if (o.mode === 'groups') return runGroups(project, o);
+/** Mỗi lúc một lần build cho mỗi project: theo scene, theo nhóm asset, hoặc chèn vào bản build có sẵn. */
+function run(project, o = {}) { return exclusive(project, () => (useScene(project, o) ? runScenes(project, o) : o.mode === 'groups' ? runGroups(project, o) : runSingle(project, o))); }
+
+async function runSingle(project, o) {
     const log = o.onLog || (() => {});
     const ck = check(project, o);
     if (!ck.ok) throw new Error(ck.errors.map((e) => e.msg).join('\n'));
@@ -407,48 +531,34 @@ async function run(project, o = {}) {
     for (const w of ck.warnings) log('⚠ ' + w);
     for (const s of ck.skipped) log('Bỏ qua ' + s.id + ': ' + s.reason);
     const t0 = Date.now();
-    prepareOut(ck.out, ck.from);
     const total = files.length * ck.ids.length;
-    log('Bản gốc: ' + rel(project, ck.from) + ' (' + new Date(ck.builtAt).toLocaleString() + ') · ' + ck.ids.length + ' creative × ' + files.length + ' mạng = ' + total + ' file');
-    const manifest = {
-        tool: 'playable-creative-factory', game: ck.game, from: rel(project, ck.from), builtAt: new Date(ck.builtAt).toISOString(),
-        createdAt: new Date().toISOString(), pattern: ck.pattern, creatives: [], channels: {}, failed: [],
-    };
-    const tags = {};
-    for (const id of ck.ids) {
-        const c = store.readCreative(project, id);
-        tags[id] = scriptTag(c);
-        manifest.creatives.push({ id, name: c.name || id, label: (store.readBoard(project).items[id] || {}).label || '' });
-    }
+    log('Bản gốc: ' + rel(project, ck.from) + ' (' + new Date(ck.builtAt).toLocaleString() + ') · ' + ck.ids.length + ' creative × ' + files.length + ' mạng = ' + total + ' file · đợt ' + ck.round);
+    const chans = files.map((f) => f.channel);
+    const w = openOut(project, ck, chans, { mode: 'single', from: rel(project, ck.from), builtAt: new Date(ck.builtAt).toISOString() }, log);
     let done = 0;
-    const board = store.readBoard(project);
-    for (const src of files) {
-        const fnames = fileNames(project, src, ck.ids, o.pattern, board, ck.game);
-        const dir = path.join(ck.out, src.channel);
-        fs.mkdirSync(dir, { recursive: true });
-        const ch = manifest.channels[src.channel] = { template: src.name, templateSize: src.size, files: [] };
-        for (const id of ck.ids) {
-            if (o.shouldStop && o.shouldStop()) throw new Error('Đã dừng.');
-            const name = fnames[id];
-            try {
-                const size = writeOne(src, path.join(dir, name), tags[id]);
-                ch.files.push({ id, file: src.channel + '/' + name, size });
-            } catch (e) {
-                manifest.failed.push({ id, channel: src.channel, error: String(e && e.message || e) });
-                log('LỖI ' + src.channel + ' ' + id + ': ' + (e && e.message || e));
+    try {
+        for (const src of files) {
+            const fnames = w.names(src, ck.ids, o.pattern);
+            w.channel(src, { template: src.name, templateSize: src.size });
+            for (const id of ck.ids) {
+                if (o.shouldStop && o.shouldStop()) throw new Error('Đã dừng.');
+                w.write(src, id, fnames[id]);
+                done++;
+                if (o.onProgress) o.onProgress(done, total);
+                await yieldLoop();
             }
-            done++;
-            if (o.onProgress) o.onProgress(done, total);
-            await yieldLoop();
+            const fresh = w.fresh(src.channel);
+            const max = fresh.reduce((m, f) => Math.max(m, f.size), 0);
+            log('OK ' + src.channel + ': ' + fresh.length + ' file' + (max ? ', lớn nhất ' + mb(max) : ''));
         }
-        const max = ch.files.reduce((m, f) => Math.max(m, f.size), 0);
-        log('OK ' + src.channel + ': ' + ch.files.length + ' file' + (max ? ', lớn nhất ' + mb(max) : ''));
-    }
-    manifest.ms = Date.now() - t0;
-    fs.writeFileSync(path.join(ck.out, MANIFEST), JSON.stringify(manifest, null, 2) + '\n');
-    const ok = total - manifest.failed.length;
-    log('Xong ' + ok + '/' + total + ' file trong ' + (manifest.ms / 1000).toFixed(1) + ' s → ' + rel(project, ck.out));
-    return { ok: !manifest.failed.length, out: ck.out, total, written: ok, failed: manifest.failed, channels: Object.keys(manifest.channels), ms: manifest.ms };
+    } finally { w.finish(Date.now() - t0); }
+    return report(project, ck, w, total, chans, Date.now() - t0, log);
+}
+
+function report(project, ck, w, total, chans, ms, log) {
+    const ok = total - w.failed.length;
+    log('Xong ' + ok + '/' + total + ' file trong ' + (ms / 1000).toFixed(1) + ' s → ' + rel(project, ck.out));
+    return { ok: !w.failed.length, out: ck.out, round: ck.round, total, written: ok, failed: w.failed, channels: chans.slice(), ms };
 }
 
 /**
@@ -476,6 +586,9 @@ async function runScenes(project, o = {}) {
     let written = 0;
     const ws = groupbuild.wsDir(project);
     let done = 0;
+    // nội dung lúc bắt đầu build: sửa creative / scene trong lúc đang build thì vẫn tính là "sửa sau build"
+    const stamps = {}, full = [];
+    for (const id of ck.ids) { const c = store.readCreative(project, id); stamps[id] = { ver: store.version(c, board.items[id]), scene: store.sceneSig(project, c) }; }
     try {
         phase('Chép project sang thư mục build tạm…');
         groupbuild.prepareWs(project, ws, log);
@@ -526,6 +639,7 @@ async function runScenes(project, o = {}) {
                     if (o.onProgress) o.onProgress(done, total);
                     await yieldLoop();
                 }
+                if (!failed.some((f) => f.id === id)) full.push(id);
                 rec.files.sort((x, y) => x.channel.localeCompare(y.channel));
                 writeBuild(project, dir, rec);
                 log('OK ' + id + ' → ' + ck.folders[id] + '/ (' + chans.length + ' mạng)');
@@ -533,7 +647,10 @@ async function runScenes(project, o = {}) {
         }
     } finally {
         phase('Dọn thư mục build tạm…');
-        groupbuild.cleanup(ws);
+        try { groupbuild.cleanup(ws); } finally {
+            // sổ build: chỉ ghi creative đủ mọi mạng đã chọn
+            if (full.length) builds.add(project, { at: new Date().toISOString(), round: '', out: rel(project, ck.out), mode: 'scene', from: '', builtAt: '', channels: chans.slice(), items: full.map((id) => Object.assign({ id, channels: chans.slice() }, stamps[id])) });
+        }
     }
     const ms = Date.now() - t0;
     log('Xong ' + written + '/' + total + ' file trong ' + Math.round(ms / 1000) + ' s → ' + rel(project, ck.out));
@@ -561,22 +678,18 @@ async function runGroups(project, o = {}) {
     const total = ck.ids.length * chans.length;
     log(groups.length + ' nhóm build · ' + ck.ids.length + ' creative × ' + chans.length + ' mạng = ' + total + ' file');
     groups.forEach((g, i) => log('  Nhóm ' + (i + 1) + ': ' + g.ids.join(', ') + ' · ' + g.assets + '/' + ck.size.khoAssets + ' asset kho · ước tính ' + mb(g.max)));
-    prepareOut(ck.out, ck.from || path.join(project, 'build', 'playable', '__none__'));
+    const w = openOut(project, ck, chans, { mode: 'groups' }, log);
+    w.manifest.groups = w.manifest.groups || [];
     const a = assetsets.analyze(project, ck.ids);
     const cfg = groupbuild.buildOptions(project);
     // chỉ đóng gói các mạng được chọn
     const pab = cfg.options.packages['playable-ads-builder'];
     for (const k of Object.keys(pab)) if (/^channel_/.test(k)) pab[k] = chans.includes(k.slice(8));
     const ws = groupbuild.wsDir(project);
-    phase('Chép project sang thư mục build tạm…');
-    groupbuild.prepareWs(project, ws, log);
-    const manifest = {
-        tool: 'playable-creative-factory', mode: 'groups', game: ck.game, createdAt: new Date().toISOString(), pattern: ck.pattern,
-        creatives: [], groups: [], channels: {}, failed: [],
-    };
-    const board = store.readBoard(project);
     let done = 0;
     try {
+        phase('Chép project sang thư mục build tạm…');
+        groupbuild.prepareWs(project, ws, log);
         for (let gi = 0; gi < groups.length; gi++) {
             const g = groups[gi];
             if (o.shouldStop && o.shouldStop()) throw new Error('Đã dừng.');
@@ -590,48 +703,30 @@ async function runGroups(project, o = {}) {
             if (!r.ok) throw new Error('Nhóm ' + (gi + 1) + ': ' + r.error);
             const files = scanDir(outDir).filter((f) => chans.includes(f.channel));
             log('Nhóm ' + (gi + 1) + ' build xong trong ' + Math.round(r.ms / 1000) + ' s: ' + files.map((f) => f.channel + ' ' + mb(f.size)).join(', '));
-            manifest.groups.push({ ids: g.ids, assets: g.assets, estimate: g.est, templates: files.map((f) => ({ channel: f.channel, name: f.name, size: f.size })), ms: r.ms });
-            const tags = {};
-            for (const id of g.ids) {
-                const c = store.readCreative(project, id);
-                tags[id] = scriptTag(c);
-                manifest.creatives.push({ id, name: c.name || id, label: (board.items[id] || {}).label || '', group: gi + 1 });
-            }
+            w.manifest.groups.push({ at: new Date().toISOString(), ids: g.ids, assets: g.assets, estimate: g.est, templates: files.map((f) => ({ channel: f.channel, name: f.name, size: f.size })), ms: r.ms });
             phase('Nhóm ' + (gi + 1) + '/' + groups.length + ': chèn JSON creative…');
             for (const src of files) {
-                const dir = path.join(ck.out, src.channel);
-                fs.mkdirSync(dir, { recursive: true });
-                const ch = manifest.channels[src.channel] = manifest.channels[src.channel] || { files: [] };
-                const fnames = fileNames(project, src, g.ids, o.pattern, board, ck.game);
+                w.channel(src);
+                // tên file tính trên mọi creative của lần build (không chỉ nhóm này): hai nhóm không giẫm tên nhau
+                const fnames = w.names(src, ck.ids, o.pattern);
+                const lim = limitFor(src.channel, src.ext).bytes;
                 for (const id of g.ids) {
                     if (o.shouldStop && o.shouldStop()) throw new Error('Đã dừng.');
-                    const name = fnames[id];
-                    try {
-                        const size = writeOne(src, path.join(dir, name), tags[id]);
-                        const lim = limitFor(src.channel, src.ext).bytes;
-                        ch.files.push({ id, file: src.channel + '/' + name, size, group: gi + 1, over: size > lim });
-                        if (size > lim) log('⚠ ' + src.channel + ' ' + id + ': ' + mb(size) + ' vượt giới hạn ' + mb(lim));
-                    } catch (e) {
-                        manifest.failed.push({ id, channel: src.channel, error: String(e && e.message || e) });
-                        log('LỖI ' + src.channel + ' ' + id + ': ' + (e && e.message || e));
-                    }
+                    const f = w.write(src, id, fnames[id], (size) => ({ group: gi + 1, over: size > lim }));
+                    if (f && f.over) log('⚠ ' + src.channel + ' ' + id + ': ' + mb(f.size) + ' vượt giới hạn ' + mb(lim));
                     done++;
                     if (o.onProgress) o.onProgress(done, total);
                     await yieldLoop();
                 }
             }
             // mạng được chọn mà bản build nhóm không ra file
-            for (const c of chans) if (!files.some((f) => f.channel === c)) { for (const id of g.ids) manifest.failed.push({ id, channel: c, error: 'bản build nhóm không có file của mạng này' }); done += g.ids.length; }
+            for (const c of chans) if (!files.some((f) => f.channel === c)) { for (const id of g.ids) w.fail(id, c, 'bản build nhóm không có file của mạng này'); done += g.ids.length; }
         }
     } finally {
         phase('Dọn thư mục build tạm…');
-        groupbuild.cleanup(ws);
+        try { groupbuild.cleanup(ws); } finally { w.finish(Date.now() - t0); }
     }
-    manifest.ms = Date.now() - t0;
-    fs.writeFileSync(path.join(ck.out, MANIFEST), JSON.stringify(manifest, null, 2) + '\n');
-    const ok = total - manifest.failed.length;
-    log('Xong ' + ok + '/' + total + ' file trong ' + Math.round(manifest.ms / 1000) + ' s → ' + rel(project, ck.out));
-    return { ok: !manifest.failed.length, out: ck.out, total, written: ok, failed: manifest.failed, channels: Object.keys(manifest.channels), ms: manifest.ms };
+    return report(project, ck, w, total, chans, Date.now() - t0, log);
 }
 
-module.exports = { readBuild, writeBuild, check, run, runGroups, runScenes, limitFor, sizePlan, fileBase, fileNames, DEFAULT_PATTERN, candidates, scanDir, defaultOut, injectHtml, scriptTag, payload, approvedIds, MIN_RUNTIME, MANIFEST };
+module.exports = { readBuild, writeBuild, check, run, limitFor, sizePlan, fileBase, fileNames, DEFAULT_PATTERN, candidates, scanDir, defaultOut, injectHtml, scriptTag, payload, approvedIds, MIN_RUNTIME, MANIFEST };

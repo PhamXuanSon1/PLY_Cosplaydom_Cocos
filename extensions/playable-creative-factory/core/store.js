@@ -7,6 +7,8 @@
  *   creatives/board.json         trạng thái duyệt (tool ghi): pending | approved | done (đã build / giao xong) | rejected | error;
  *                                hidden = đã xoá khỏi board (file vẫn còn), deleted = đã xoá hẳn (giữ id để không cấp lại),
  *                                webShown = hiện trên Board web (không có trường này = KHÔNG hiện)
+ *                                round = đợt (V1, V2…) để chọn bản build và đặt thư mục kết quả
+ *   creatives/builds.json        sổ build: lần nào, đợt nào, creative nào (core/builds.js)
  *   creatives/_trash/<giờ>/      bản bị loại đã dọn (vẫn khôi phục được)
  *   assets/9.Levels/creatives/active.json   creative đang chạy trong scene (nút Áp dụng)
  *   .pcf/                        dữ liệu làm việc của tool (job, log, tool cho AI), không vào git
@@ -19,7 +21,9 @@ const { validateCreative, validateContract, ID_RE } = require('./validate');
 
 const ROOT = path.join(__dirname, '..');
 const RUNTIME_TPL = path.join(ROOT, 'templates', 'runtime');
-const STATUSES = ['pending', 'approved', 'done', 'rejected', 'error'];
+const STATUSES = ['pending', 'approved', 'done', 'rejected', 'mixed', 'error']; // mixed = người duyệt chọn khác nhau, chờ dev chốt
+const TOOL_KEYS = ['$schema', 'notes', 'source', 'created', 'thumb', 'tags', 'base'];
+const NOTED = ['approved', 'rejected', 'comment'];
 
 function P(project) {
     const c = path.join(project, 'creatives');
@@ -105,7 +109,11 @@ function installRuntime(project) {
 
 function readContract(project) { return readJson(P(project).contract, null); }
 function readBoard(project) { const b = readJson(P(project).board, null); return b && b.items ? b : { version: 1, items: {} }; }
-function writeBoard(project, b) { writeJson(P(project).board, b); }
+function writeBoard(project, b) {
+    const file = P(project).board, tmp = file + '.tmp';
+    writeJson(tmp, b);
+    try { fs.renameSync(tmp, file); } catch (e) { writeJson(file, b); fs.rmSync(tmp, { force: true }); }
+}
 
 function creativeIds(project) {
     try { return fs.readdirSync(P(project).levels).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).filter((id) => ID_RE.test(id)); } catch (e) { return []; }
@@ -147,6 +155,21 @@ function sceneOf(project, c) {
     const meta = readJson(f + '.meta', null);
     if (!fs.existsSync(f) || !meta || !meta.uuid) return { ok: false, uuid: '', error: 'Không có scene ' + c.scene };
     return { ok: true, uuid: meta.uuid, error: '' };
+}
+
+const sigs = new Map(); // đường dẫn scene → { key: giờ sửa + dung lượng, sig }
+/** Mã nội dung file scene của creative chạy theo scene ('' nếu không có / khác nhánh): biết scene đã sửa sau lần build chưa. */
+function sceneSig(project, c) {
+    const s = sceneOf(project, c);
+    if (!s || !s.ok) return '';
+    const f = path.resolve(project, c.scene.replace(/^db:\/\//, ''));
+    try {
+        const st = fs.statSync(f), key = st.mtimeMs + ':' + st.size, old = sigs.get(f);
+        if (old && old.key === key) return old.sig;
+        const sig = crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 8);
+        sigs.set(f, { key, sig });
+        return sig;
+    } catch (e) { return ''; }
 }
 
 /** File build thật sự dùng để chạy: '' khi creative đang chạy theo scene (có scene đúng nhánh thì không dùng bản build). */
@@ -191,16 +214,140 @@ function thumbFile(project, id) {
     return '';
 }
 
+function version(creative, item) {
+    const body = {};
+    for (const k of Object.keys(creative || {}).sort()) if (!TOOL_KEYS.includes(k)) body[k] = creative[k];
+    const n = ((item && item.human) || []).filter((e) => e.status === 'fixed' || e.status === 'undo').length;
+    return crypto.createHash('sha1').update(JSON.stringify(body)).digest('hex').slice(0, 8) + (n ? '-' + n : '');
+}
+
+function savedEvents(item) {
+    const list = Array.isArray(item.human) ? item.human : [];
+    const known = list.some((e) => e.note && (e.note === item.note || e.by + ': ' + e.note === item.note));
+    if (!item.note || !item.at || known || item.note.startsWith('Baseline: ')) return list;
+    const status = !list.length && NOTED.includes(item.status) ? item.status : 'comment';
+    return list.concat({ by: 'Dev', dev: true, at: item.at, status, note: item.note });
+}
+
+function addEvent(item, event) { return Object.assign({}, item, { human: savedEvents(item).concat(event) }); }
+
+function history(item) {
+    const list = savedEvents(item).slice();
+    for (const r of item.revisions || []) {
+        if (!r.logged && !r.reverted && r.outcome) list.push({ by: 'AI', at: r.at, status: 'fixed', note: r.summary || '', job: r.job });
+    }
+    return list.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+}
+
+function openNotes(item) {
+    const events = history(item);
+    const undone = new Set(events.filter((e) => e.status === 'undo').map((e) => e.job));
+    let open = [];
+    for (const e of events) {
+        if (e.status === 'fixed' && !(e.job && undone.has(e.job))) open = open.filter((n) => n.at > (e.seen || e.at));
+        else if (e.status === 'approved') open = e.dev ? [] : open.filter((n) => n.dev || nameKey(n.by) !== nameKey(e.by));
+        else if (e.status === 'done') open = [];
+        if (e.note && NOTED.includes(e.status)) open.push(e);
+    }
+    return open.concat(openFeedback(item)).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+}
+
+/** Góp ý gửi bằng nút "Gửi feedback" (kèm ảnh được) chưa đánh dấu sửa xong, cùng dạng với một dòng lịch sử. Duyệt không đóng loại này. */
+function openFeedback(item) {
+    return (Array.isArray(item.feedback) ? item.feedback : []).filter((f) => !f.done)
+        .map((f) => ({ by: f.by, at: f.at, status: 'comment', note: f.text || '(chỉ gửi ảnh)', feedback: true }));
+}
+
+/** Tên người duyệt gõ tay: "An", " an " là một người. */
+function nameKey(s) { return String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi'); }
+
+/** Tên người duyệt đã từng gửi: Map khoá → cách viết đầu tiên. */
+function peopleOf(board) {
+    const out = new Map();
+    for (const it of Object.values(board.items)) for (const e of it.human || []) if (!e.dev && !e.job && e.by && e.by !== 'AI' && !out.has(nameKey(e.by))) out.set(nameKey(e.by), e.by);
+    return out;
+}
+
+/**
+ * Lần chọn cuối của từng người, và quyết định của dev (cao nhất, vượt mọi ý kiến).
+ * Creative được sửa thì mọi người đã chọn đều cần xem lại (waiting); ai quên thì dev quyết thay.
+ * Dev đưa về chờ duyệt thì hỏi lại từ đầu.
+ * @returns {{votes:{by,status,note,at}[], waiting:{by,status,note,at}[], decision:null|{by,status,at}, late:object[]}}
+ *   late: người loại (hoặc duyệt) trái với quyết định của dev, gửi sau quyết định đó
+ */
+function opinions(item, ver) {
+    const body = (v) => String(v || '').split('-')[0]; // phần sau dấu - chỉ là số lần sửa
+    const events = history(item);
+    const undone = new Set(events.filter((e) => e.status === 'undo').map((e) => e.job));
+    let votes = new Map(), decision = null;
+    /** Bản đã đổi: các lựa chọn tới lúc seen thành "của bản trước". */
+    const age = (v) => Object.assign({}, v, { old: true });
+    for (const e of events) {
+        if (e.status === 'fixed') {
+            if (e.job && undone.has(e.job)) continue;
+            const seen = e.seen || e.at;
+            votes = new Map([...votes].map(([k, v]) => [k, v.at > seen ? v : age(v)]));
+            if (decision && decision.at <= seen) decision = null;
+        } else if (e.dev && e.status === 'pending') { votes = new Map(); decision = null; }
+        else if (e.dev && e.status === 'done') decision = { by: e.by, status: 'approved', at: e.at };
+        else if (e.status !== 'approved' && e.status !== 'rejected') continue;
+        else if (e.dev) decision = { by: e.by, status: e.status, at: e.at };
+        else { const k = nameKey(e.by); votes.delete(k); votes.set(k, Object.assign({ by: e.by, status: e.status, note: e.note || '', at: e.at }, e.ver && ver && body(e.ver) !== body(ver) ? { old: true } : {})); }
+    }
+    const all = [...votes.values()];
+    const waiting = all.filter((v) => v.old).map(({ by, status, note, at }) => ({ by, status, note, at }));
+    const list = all.filter((v) => !v.old);
+    return { votes: list, waiting, decision, late: decision ? list.filter((v) => v.at > decision.at && v.status !== decision.status) : [] };
+}
+
+/** Kết quả duyệt: dev đã quyết thì theo dev. Chưa thì còn một người loại là chưa duyệt (mixed; ai cũng loại: rejected). */
+function statusOf(item, ver, op) {
+    const st = STATUSES.includes(item.status) ? item.status : 'pending';
+    if (st === 'pending' || st === 'error' || st === 'done') return st; // Xong: chỉ dev mở lại được
+    return verdict(op || opinions(item, ver)) || st;
+}
+function verdict(op) {
+    if (op.decision) return op.decision.status;
+    const no = op.votes.some((v) => v.status === 'rejected'), yes = op.votes.some((v) => v.status === 'approved');
+    if (no) return yes || op.waiting.length ? 'mixed' : 'rejected';
+    if (op.waiting.length) return 'pending'; // đã sửa, chờ mọi người xem lại
+    return yes ? 'approved' : '';
+}
+/** Như statusOf, tự đọc JSON của creative. */
+function statusById(project, id, item) { return item && item.status ? statusOf(item, version(readCreative(project, id), item)) : 'pending'; }
+
+function historyView(item, ver) {
+    const open = new Set(openNotes(item).map((e) => e.at + e.by + e.note));
+    return history(item).map((e) => ({ by: e.by, at: e.at, status: e.status, note: e.note || '', old: !!e.ver && e.ver !== ver, open: NOTED.includes(e.status) && open.has(e.at + e.by + e.note) }));
+}
+
+function isFixedAgain(item) {
+    const last = history(item).filter((e) => ['approved', 'rejected', 'fixed', 'undo'].includes(e.status)).pop();
+    return (item.status || 'pending') === 'pending' && !!last && last.status === 'fixed';
+}
+
+const builds = () => require('./builds'); // builds.js cũng cần store: nạp muộn để không vòng
+
 /** Tóm tắt một creative cho board. */
-function summary(project, id, board, contract) {
+function summary(project, id, board, contract, built) {
     const c = readCreative(project, id) || {};
     const b = board.items[id] || {};
     const file = path.join(P(project).levels, id + '.json');
     let mtime = 0;
     try { mtime = fs.statSync(file).mtimeMs; } catch (e) { /* bỏ qua */ }
     const tf = thumbFile(project, id);
+    const ver = version(c, b);
+    const op = opinions(b, ver);
     return {
         id,
+        ver,
+        votes: op.votes,
+        waiting: op.waiting,
+        decided: !!op.decision,
+        late: op.late,
+        history: historyView(b, ver),
+        todo: openNotes(b).filter((e) => e.status !== 'approved').length,
+        again: isFixedAgain(b),
         name: c.name || id,
         tags: Array.isArray(c.tags) ? c.tags : [],
         base: c.base || '',
@@ -208,7 +355,7 @@ function summary(project, id, board, contract) {
         prompt: (c.source && c.source.prompt) || '',
         job: (c.source && c.source.job) || b.job || '',
         baseline: !!(contract && contract.baseline === id),
-        status: STATUSES.includes(b.status) ? b.status : 'pending',
+        status: statusOf(b, ver, op),
         hidden: !!b.hidden,
         webHidden: !b.webShown,
         scene: ((s) => (s ? { ok: s.ok, error: s.error } : null))(sceneOf(project, c)),
@@ -220,6 +367,9 @@ function summary(project, id, board, contract) {
         at: b.at || '',
         revisions: (b.revisions || []).filter((x) => !x.reverted).length,
         label: b.label || '',
+        round: b.round || '',
+        prebuilt: !!c.build && !c.scene, // chỉ có file build sẵn: không build lại được
+        build: builds().stateOf((built || {})[id], ver, sceneSig(project, c)),
         created: c.created || (mtime ? new Date(mtime).toISOString() : ''),
         mtime,
         thumb: !!tf,
@@ -234,18 +384,26 @@ function summary(project, id, board, contract) {
 
 /**
  * Một trang của board.
- * @param {{status?:string, q?:string, sort?:string, page?:number, size?:number, job?:string}} o
+ * @param {{status?:string, q?:string, sort?:string, page?:number, size?:number, job?:string, round?:string, build?:string}} o
+ *   round: tên đợt, '-' = chưa xếp đợt; build: none | built | changed | need (đã duyệt mà chưa build hoặc đã sửa sau build)
  */
 function page(project, o = {}) {
     const board = readBoard(project);
     const contract = readContract(project);
-    const all = creativeIds(project).map((id) => summary(project, id, board, contract));
+    let built = {}, warning = '';
+    try { built = builds().latest(project); } catch (e) { warning = e.message; }
+    const all = creativeIds(project).map((id) => summary(project, id, board, contract, built));
     const shown = all.filter((s) => !s.hidden);
-    const counts = { all: shown.length, pending: 0, approved: 0, done: 0, rejected: 0, error: 0, hidden: all.length - shown.length, web: shown.filter((s) => !s.webHidden).length };
+    const counts = { all: shown.length, pending: 0, approved: 0, done: 0, rejected: 0, error: 0, hidden: all.length - shown.length, todo: shown.filter((s) => s.todo).length, web: shown.filter((s) => !s.webHidden).length };
     for (const s of shown) counts[s.status] = (counts[s.status] || 0) + 1;
+    counts.mixed = shown.filter(needsDecision).length;
     let list = o.status === 'hidden' ? all.filter((s) => s.hidden) : shown;
-    if (o.status && o.status !== 'all' && o.status !== 'hidden') list = list.filter((s) => s.status === o.status);
+    if (o.status === 'todo') list = list.filter((s) => s.todo);
+    else if (o.status === 'mixed') list = list.filter(needsDecision);
+    else if (o.status && o.status !== 'all' && o.status !== 'hidden') list = list.filter((s) => s.status === o.status);
     if (o.job) list = list.filter((s) => s.job === o.job);
+    if (o.round) list = list.filter((s) => (o.round === '-' ? !s.round : s.round === o.round));
+    if (o.build) list = list.filter((s) => (o.build === 'need' ? needsBuild(s) : s.build.state === o.build));
     if (o.q) {
         const q = String(o.q).toLowerCase();
         list = list.filter((s) => (s.id + ' ' + s.name + ' ' + s.tags.join(' ') + ' ' + s.notes + ' ' + s.prompt).toLowerCase().includes(q));
@@ -262,20 +420,107 @@ function page(project, o = {}) {
     const pages = Math.max(1, Math.ceil(list.length / size));
     const pg = Math.max(1, Math.min(pages, +o.page || 1));
     const jobs = [...new Set(shown.map((s) => s.job).filter(Boolean))].sort().reverse();
-    return { items: list.slice((pg - 1) * size, pg * size), total: list.length, counts, page: pg, pages, size, jobs, game: gameName(project), hasContract: !!contract, active: activeId(project) };
+    // ids: mọi bản khớp bộ lọc (không chỉ trang này), để chọn hết một lần
+    return { items: list.slice((pg - 1) * size, pg * size), ids: list.map((s) => s.id), total: list.length, counts, page: pg, pages, size, jobs, rounds: roundsOf(shown), need: shown.filter(needsBuild).length, warning, people: [...peopleOf(board).values()].sort((a, b) => a.localeCompare(b)), game: gameName(project), hasContract: !!contract, active: activeId(project) };
+}
+
+/** Dev cần xem: người duyệt lệch ý, hoặc có ý kiến trái với lần chốt gửi tới sau. */
+function needsDecision(s) { return s.status === 'mixed' || s.late.length > 0; }
+
+/** Bản sẽ được tích sẵn khi build: đã duyệt mà chưa build, hoặc đã sửa sau lần build. */
+function needsBuild(s) { return s.status === 'approved' && !s.hidden && !s.prebuilt && s.build.state !== 'built'; }
+
+const byRound = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+function roundsOf(list) { return [...new Set(list.map((s) => s.round).filter(Boolean))].sort(byRound); }
+
+/** Tên đợt gợi ý khi build: đợt chung của các bản đang chọn, không thì V<số lớn nhất + 1>. */
+function suggestRound(project, ids) {
+    const items = readBoard(project).items;
+    const cur = [...new Set((ids || []).map((id) => (items[id] || {}).round || ''))];
+    if (cur.length === 1 && cur[0]) return cur[0];
+    let max = 0;
+    const scan = (r) => { const m = /^v(\d+)/i.exec(r || ''); if (m) max = Math.max(max, +m[1]); };
+    Object.values(items).forEach((b) => scan(b.round));
+    try { builds().read(project).builds.forEach((b) => scan(b.round)); } catch (e) { /* sổ hỏng: báo ở chỗ khác */ }
+    return 'V' + (max + 1);
+}
+
+/** Xếp đợt cho creative (rỗng = bỏ đợt). onlyEmpty: chỉ đặt cho bản chưa có đợt. Trả về tên đợt đã làm sạch. */
+function setRound(project, ids, round, onlyEmpty = false) {
+    const b = readBoard(project);
+    const v = safeFile(round);
+    if (!v && String(round || '').trim()) throw new Error('Tên đợt không hợp lệ: chỉ dùng A-Z a-z 0-9 _ - .');
+    let n = 0;
+    for (const id of ids || []) {
+        if (!ID_RE.test(id) || !readCreative(project, id)) continue;
+        const cur = b.items[id] || { status: 'pending' };
+        if ((cur.round || '') === v || (onlyEmpty && cur.round)) continue;
+        b.items[id] = Object.assign({}, cur);
+        if (v) b.items[id].round = v; else delete b.items[id].round;
+        n++;
+    }
+    if (n) writeBoard(project, b);
+    return { round: v, n };
+}
+
+function feedback(project, by, list, dev = false) {
+    const b = readBoard(project);
+    const known = new Set(creativeIds(project));
+    const at = new Date().toISOString();
+    const done = [], stale = [];
+    if (!dev) by = peopleOf(b).get(nameKey(by)) || String(by).trim().replace(/\s+/g, ' ');
+    for (const { id, status, note: raw, ver: seen } of list) {
+        const note = String(raw || '').trim().slice(0, 1000);
+        if (!known.has(id) || !(NOTED.includes(status) || (dev && (status === 'pending' || status === 'done'))) || (status === 'comment' && !note)) continue;
+        const cur = b.items[id] || {};
+        if (!dev && cur.status === 'done' && status !== 'comment') continue; // đã Xong: người duyệt chỉ góp ý được
+        const ver = version(readCreative(project, id), cur);
+        if (seen && seen !== ver) { stale.push(id); continue; }
+        const was = opinions(cur, ver);
+        // dev bấm lại đúng trạng thái đang có thì bỏ qua, trừ khi đó là chốt ý kiến người duyệt
+        if (dev && !note && status === statusOf(cur, ver, was) && !was.late.length && (was.decision || !(was.votes.length || was.waiting.length)) && !(status === 'approved' && openNotes(cur).some((n) => !n.feedback))) continue;
+        const next = addEvent(cur, Object.assign({ by, at, status, note, ver }, dev ? { dev: true } : {}));
+        if (note) next.note = dev ? note : by + ': ' + note;
+        if (status === 'comment') next.status = cur.status || 'pending';
+        else {
+            const op = opinions(next, ver);
+            // dev đã quyết: ý kiến gửi sau được ghi lại, không lật kết quả
+            if (!dev && op.decision) next.status = op.decision.status;
+            else Object.assign(next, { status: dev ? status : verdict(op) || status, at, by });
+            delete next.error;
+        }
+        b.items[id] = next;
+        const now = opinions(next, ver);
+        done.push({ id, status, note, result: statusOf(next, ver, now), waiting: now.waiting.map((v) => v.by), late: !dev && now.late.some((v) => nameKey(v.by) === nameKey(by)) });
+    }
+    if (done.length) writeBoard(project, b);
+    return { at, done, stale };
 }
 
 function setStatus(project, ids, status, note) {
-    if (!STATUSES.includes(status)) throw new Error('Trạng thái không hợp lệ: ' + status);
+    if (!['pending', 'approved', 'done', 'rejected'].includes(status)) throw new Error('Trạng thái không hợp lệ: ' + status);
+    return feedback(project, 'Dev', ids.map((id) => ({ id, status, note })), true).done.length;
+}
+
+function markFixed(project, ids, o = {}) {
     const b = readBoard(project);
+    const known = new Set(creativeIds(project));
     const at = new Date().toISOString();
-    for (const id of ids) {
+    const seen = typeof o.seen === 'string' && o.seen && o.seen < at ? o.seen : at;
+    let n = 0;
+    for (const id of ids || []) {
         const cur = b.items[id] || {};
-        b.items[id] = Object.assign({}, cur, { status, at }, note != null ? { note: String(note) } : {});
-        if (status !== 'error') delete b.items[id].error;
+        if (!known.has(id) || (o.job && (cur.human || []).some((e) => e.status === 'fixed' && e.job === o.job))) continue;
+        const event = Object.assign({ by: o.job ? 'AI' : 'Dev', at, status: 'fixed', note: String(o.note || '').trim(), seen }, o.job ? { job: o.job } : { dev: true });
+        const next = addEvent(cur, event);
+        event.ver = version(readCreative(project, id), next);
+        if (openFeedback(cur).length) next.feedback = cur.feedback.map((f) => (f.done || f.at > seen ? f : Object.assign({}, f, { done: at }, o.job ? { job: o.job } : {})));
+        if (!o.job) { Object.assign(next, { status: 'pending', at }); delete next.error; }
+        b.items[id] = next;
+        n++;
     }
-    writeBoard(project, b);
-    return ids.length;
+    if (n) writeBoard(project, b);
+    return n;
 }
 
 const FB_IMAGE = /^[0-9T]{15}-[0-9a-f]{8}\.(?:jpg|png|webp)$/;
@@ -329,6 +574,7 @@ function markFeedback(project, id, at, by, done) {
     const i = list.findIndex((f) => f.at === at && f.by === by);
     if (i < 0) throw new Error('Không tìm thấy góp ý này.');
     const f = Object.assign({}, list[i]);
+    delete f.job;
     if (done) f.done = new Date().toISOString(); else delete f.done;
     b.items[id] = Object.assign({}, cur, { feedback: list.map((x, k) => (k === i ? f : x)) });
     writeBoard(project, b);
@@ -339,7 +585,7 @@ function markFeedback(project, id, at, by, done) {
 function record(project, id, data, force = false) {
     const b = readBoard(project);
     const cur = b.items[id] || {};
-    const userSet = cur.status === 'approved' || cur.status === 'done' || cur.status === 'rejected';
+    const userSet = ['approved', 'done', 'rejected', 'mixed'].includes(cur.status);
     const next = Object.assign({}, cur, data);
     if (userSet && !force && data.status) next.status = cur.status;
     if (!next.status) next.status = 'pending';
@@ -362,7 +608,7 @@ function apply(project, id) {
 /** Dọn creative bị loại sang creatives/_trash/<giờ>/ (khôi phục được: chép ngược lại). */
 function trashRejected(project, ids) {
     const b = readBoard(project);
-    const list = ids && ids.length ? ids : Object.keys(b.items).filter((id) => b.items[id].status === 'rejected');
+    const list = ids && ids.length ? ids : Object.keys(b.items).filter((id) => statusById(project, id, b.items[id]) === 'rejected');
     if (!list.length) return { moved: 0 };
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     const dir = path.join(P(project).trash, `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`);
@@ -466,7 +712,7 @@ function backupRevision(project, id, backupDir, rev) {
     const b = readBoard(project);
     const cur = b.items[id] || { status: 'pending' };
     const prev = { status: cur.status || 'pending', score: cur.score, review: cur.review, error: cur.error };
-    const entry = Object.assign({ at: new Date().toISOString(), backup: rel(jb), thumb: tb ? rel(tb) : '', prev }, rev);
+    const entry = Object.assign({ at: new Date().toISOString(), backup: rel(jb), thumb: tb ? rel(tb) : '', prev, logged: true }, rev);
     b.items[id] = Object.assign({}, cur, { revisions: [...(cur.revisions || []), entry].slice(-10) });
     writeBoard(project, b);
     return entry;
@@ -530,6 +776,8 @@ function revertRevision(project, id, data) {
     const next = restoreRevision(project, id, rev, cur);
     revs[revs.length - 1] = Object.assign({}, rev, data, { reverted: true });
     next.revisions = revs;
+    const late = (cur.human || []).filter((e) => e.at > rev.at && ['approved', 'done', 'rejected', 'pending'].includes(e.status)).pop();
+    if (late) next.status = late.status;
     b.items[id] = next;
     writeBoard(project, b);
 }
@@ -545,7 +793,9 @@ function undoRevision(project, id) {
     const rev = revs[i];
     const next = restoreRevision(project, id, rev, cur);
     next.revisions = revs.filter((x, k) => k !== i);
-    b.items[id] = next;
+    // góp ý do lần sửa này đóng thì mở lại
+    if (rev.job && Array.isArray(cur.feedback)) next.feedback = cur.feedback.map((f) => { if (f.job !== rev.job) return f; const r = Object.assign({}, f); delete r.done; delete r.job; return r; });
+    b.items[id] = addEvent(next, { by: 'Dev', dev: true, at: new Date().toISOString(), status: 'undo', note: '', job: rev.job });
     writeBoard(project, b);
     return rev;
 }
@@ -580,7 +830,8 @@ function info(project) {
 }
 
 module.exports = {
-    P, STATUSES, readJson, writeJson, hasGameplay, isCocosProject, gameName, runtimeStatus, installRuntime,
-    readContract, readBoard, writeBoard, creativeIds, readCreative, buildFile, runBuild, sceneOf, gitBranch, addScene, nextIds, thumbFile, summary, page, setStatus, addFeedback, markFeedback, feedbackImageFile, record,
+    P, STATUSES, TOOL_KEYS, readJson, writeJson, hasGameplay, isCocosProject, gameName, runtimeStatus, installRuntime,
+    readContract, readBoard, writeBoard, creativeIds, readCreative, buildFile, runBuild, sceneOf, sceneSig, gitBranch, addScene, nextIds, thumbFile, summary, page, version, historyView, openNotes, opinions, statusOf, statusById, needsDecision, feedback, setStatus, markFixed, addFeedback, markFeedback, feedbackImageFile, record,
     activeId, apply, trashRejected, visibleIds, setHidden, webVisible, setWebHidden, deleteCreatives, validateOne, info, listFiles, backupRevision, undoRevision, annotateRevision, revertRevision, safeFile, setLabel,
+    needsBuild, roundsOf, suggestRound, setRound,
 };

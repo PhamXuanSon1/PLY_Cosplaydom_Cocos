@@ -37,7 +37,7 @@ header{position:sticky;top:0;z-index:5;background:rgba(20,22,27,.96);backdrop-fi
 .tab.on{background:var(--panel2);border-color:var(--line);color:var(--text)}
 .filters input[type=search]{width:220px}
 
-main{padding:16px 18px 110px}
+main{padding:16px 18px 170px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;position:relative}
 .card.d-approved{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
@@ -48,7 +48,14 @@ main{padding:16px 18px 110px}
 .thumb .noimg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px}
 .badges{position:absolute;top:6px;left:6px;right:6px;display:flex;gap:4px;justify-content:space-between;pointer-events:none}
 .st{font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.65);color:#fff}
-.st.approved{background:var(--ok)}.st.done{background:#3d7bf0}.st.rejected{background:var(--bad)}.st.error{background:var(--warn);color:#222}.st.pending{background:rgba(0,0,0,.65)}
+.st.approved{background:var(--ok)}.st.rejected{background:var(--bad)}.st.error{background:var(--warn);color:#222}.st.pending{background:rgba(0,0,0,.65)}.st.mixed{background:#ff8a3c;color:#2a1000;font-weight:600}
+.votes{font-size:12px;margin-top:4px;line-height:1.45;overflow-wrap:anywhere}
+.votes .late{color:var(--warn)}
+[data-why]{width:100%;margin-top:4px}#whyAll{margin-top:8px}
+.mine{font-size:13px;margin:8px 0 0;color:var(--acc)}.mine.sent{color:var(--mute)}
+.vlist{list-style:none;margin:6px 0 0;padding:0}.vlist li{padding:4px 0;overflow-wrap:anywhere}
+.vnote{color:var(--mute);font-size:13px;margin-top:6px}
+.st.done{background:#3d7bf0}
 .score{font-size:11px;padding:2px 7px;border-radius:99px;background:rgba(0,0,0,.65)}
 .meta{padding:8px 10px 4px;flex:1}
 .meta .id{color:var(--mute);font-size:12px}
@@ -62,11 +69,27 @@ main{padding:16px 18px 110px}
 .fbs>div{border-top:1px solid var(--line);padding:7px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .fbs .ok-t{font-size:12px}.fbs .dn{opacity:.6}.fbs button{float:right;margin-left:8px;padding:4px 9px;font-size:12px}
 #plFb{width:100%;margin-top:8px;padding:9px}
+.draft.sent{background:rgba(0,0,0,.75)}
 .draft{position:absolute;left:6px;bottom:6px;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--acc);color:#fff;pointer-events:none}
 .empty{color:var(--mute);text-align:center;padding:60px 0}
+.card .last{margin-top:4px;font-size:12px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.link{background:none;border:0;padding:4px 0;color:var(--acc);font-size:12px;text-align:left}
+.saved{margin-top:5px}
+.his{list-style:none;margin:0;padding:0;font-size:13px}
+.his li{border-left:2px solid var(--line);padding:0 0 0 10px;margin:0 0 10px}
+.his li:last-child{margin-bottom:0}
+.his li.open{border-color:var(--warn)}
+.his .t{font-size:12px;color:var(--mute)}
+.his .n{white-space:pre-wrap;overflow-wrap:anywhere}
+#plHis{max-height:240px;overflow:auto;margin-top:8px}
+#hisBody{max-height:56vh;overflow:auto}
+.todo{border-top:1px solid var(--line);padding:10px 0}
+.todo:first-child{border-top:0;padding-top:0}
+.todo .row{margin-top:6px}
+.todo input{flex:1;min-width:160px}
 
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(28,31,38,.97);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.bar .sum b.ok{color:var(--ok)}.bar .sum b.bad{color:var(--bad)}
+.bar .sum b.ok{color:var(--ok)}.bar .sum b.bad{color:var(--bad)}.bar .sum b.note{color:var(--acc)}
 .primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .primary:hover{filter:brightness(1.08)}
 
@@ -90,12 +113,46 @@ main{padding:16px 18px 110px}
 .decide{display:flex;gap:8px}
 .decide button{flex:1;padding:10px;font-size:15px}
 .pl-side textarea{width:100%;min-height:70px;resize:vertical;margin-top:8px}
-.nav{display:flex;gap:8px}
-.nav button{flex:1}
-.close{position:absolute;top:10px;right:12px;z-index:2;font-size:18px;padding:4px 11px}
+.close{font-size:18px;padding:4px 11px}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:40;background:#20242d;border:1px solid var(--line);border-radius:10px;padding:10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:none;max-width:90vw}
 .toast.show{display:block}
 .events{font-size:12px;color:var(--mute);margin-top:6px;min-height:16px}
+
+/* chơi thử bằng ply-preview: khung bên phải là trang ply-preview nhúng, có sẵn thiết bị, nhật ký, kiểm tra, QR */
+.player.ply .pl-side{order:-1;border-left:0;border-right:1px solid var(--line);width:320px;flex:none}
+.player.ply .pl-stage{padding:0}
+.pl-x{display:none;gap:8px;margin-top:10px}.pl-x button{flex:1}.player.ply .pl-x{display:flex}
+.player.ply .device .pt-over{inset:0;border-radius:0}
+.player.ply .pl-tools,.player.ply .events{display:none}
+.player.ply .device{flex:1;width:100%;padding:0;border-radius:0;box-shadow:none;transform:none!important;margin:0!important}
+.player.ply .device iframe{width:100%!important;height:100%!important;border-radius:0}
+.pl-head{position:sticky;top:0;z-index:2;display:flex;gap:8px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.pl-head #plPrev,.pl-head #plNext{flex:1;padding-left:6px;padding-right:6px}
+.pl-head button{white-space:nowrap}
+#plList[aria-expanded=true]{background:var(--acc2);border-color:var(--acc)}
+/* danh sách chọn nhanh: phủ lên cột duyệt, ngay dưới hàng nút (top đặt bằng code theo chiều cao hàng nút) */
+.pl-menu{position:fixed;left:0;bottom:0;width:320px;z-index:3;display:flex;flex-direction:column;gap:8px;padding:10px 0 0;background:var(--panel);border-right:1px solid var(--line)}
+.pl-menu[hidden]{display:none}
+.player:not(.ply) .pl-menu{left:auto;right:0;width:360px;max-width:100%}
+.pl-menu input{margin:0 12px}
+.m-items{overflow:auto;flex:1;padding:0 8px 10px}
+.m-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border-color:transparent;padding:5px 6px}
+.m-it:hover{background:var(--panel2)}
+.m-it.on{background:var(--acc2);border-color:var(--acc)}
+.m-it .im{flex:none;width:34px;height:60px;border-radius:5px;background:#0e1014 center/cover no-repeat}
+.m-it .tx{flex:1;min-width:0}
+.m-it .tx b{display:block;font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-it .tx span{font-size:12px;color:var(--mute)}
+.m-it .dr{flex:none;font-size:15px}
+
+/* tích chọn nhiều */
+.tick{position:absolute;top:0;left:0;z-index:1;width:40px;height:40px;padding:7px;cursor:pointer}
+.tick input{width:22px;height:22px;margin:0;cursor:pointer;accent-color:var(--acc)}
+.badges{left:38px}
+.card.sel{outline:3px solid var(--acc);outline-offset:1px}
+.selrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-basis:100%;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.selrow[hidden]{display:none}
+#nDlg textarea{width:100%;min-height:90px;resize:vertical}
 
 /* khu dev */
 .dev{margin:22px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px}
@@ -105,9 +162,7 @@ main{padding:16px 18px 110px}
 .rev:first-child{border-top:0}
 .rev .ids{color:var(--mute);word-break:break-word}
 .log{background:#0e1014;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;margin-top:10px}
-.progress{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:10px;flex:1;min-width:160px}
-.progress i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
-.ok-t{color:var(--ok)}.bad-t{color:var(--bad)}.warn-t{color:var(--warn)}
+.ok-t{color:var(--ok)}.bad-t{color:var(--bad)}.warn-t{color:var(--warn)}.acc-t{color:var(--acc)}
 
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:440px;width:92vw}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -138,10 +193,17 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   #plFull{background:var(--acc);border-color:var(--acc);color:#fff}
   .top{padding:10px 12px}.filters{padding:0 12px 10px}main{padding:12px 12px 120px}
   .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .bar{padding:8px 10px calc(8px + env(safe-area-inset-bottom));gap:6px}
+  .selrow{gap:5px;padding-bottom:6px}.selrow .grow{display:none}.selrow button{padding:6px 9px;font-size:13px}
+  .selrow:not([hidden])~.sum{display:none}
   .who input{width:120px}.filters input[type=search]{width:100%}
   .player{flex-direction:column;overflow:auto}
-  .pl-stage{flex:none;padding:46px 8px 8px}
-  .pl-side{width:100%;border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .pl-stage{flex:none;padding:8px}
+  /* hàng Trước / Sau / Đóng lên trên khung chơi, phần duyệt ở dưới */
+  .player:not(.full) .pl-side{display:contents}
+  .pl-head{order:-1;padding:8px 10px}
+  .player:not(.ply) .pl-menu{left:0;width:100%;border:0}
+  .pl-side .sec{background:var(--panel)}
 }
 </style>
 </head>
@@ -151,7 +213,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     <h1 id="title">Creative Board <small id="game"></small></h1>
     <span class="pill" id="buildPill">…</span>
     <span class="grow"></span>
-    <label class="who">Người duyệt <input id="who" placeholder="Tên của bạn" maxlength="60" autocomplete="name"></label>
+    <label class="who">Người duyệt <input id="who" placeholder="Tên của bạn" maxlength="60" autocomplete="off" list="people"><datalist id="people"></datalist></label>
   </div>
   <div class="filters">
     <div class="tabs" id="tabs"></div>
@@ -174,44 +236,40 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     <div class="row">
       <div id="lan" class="grow"></div>
     </div>
-    <h3 style="margin-top:16px">Build hàng loạt các bản đã duyệt</h3>
-    <div class="row">
-      <button id="bCheck">Kiểm tra</button>
-      <button id="bRun" class="primary" disabled>📦 Build hàng loạt</button>
-      <div class="progress" id="bProg" hidden><i></i></div>
-      <span id="bStat" class="mute"></span>
-    </div>
-    <div class="log" id="bLog" hidden></div>
+    <h3 style="margin-top:16px">Góp ý cần sửa <span class="pill" id="todoN">0</span></h3>
+    <div id="todo"></div>
     <h3 style="margin-top:16px">Các lượt gửi duyệt</h3>
     <div id="revs"><div class="mute">Chưa có lượt gửi nào.</div></div>
   </section>
 </main>
 
 <div class="bar">
+  <div class="selrow" id="selRow" role="group" aria-label="Các bản đang tích" hidden>
+    <b id="selN"></b>
+    <button id="selPlay" title="Chơi lần lượt các bản đang tích, bấm Sau để sang bản kế">▶ Chơi lần lượt</button>
+    <button id="selOk">✓ Duyệt</button>
+    <button id="selBad">✕ Loại</button>
+    <button id="selNote">✎ Góp ý chung</button>
+    <span class="grow"></span>
+    <button id="selAll"></button>
+    <button id="selNone">Bỏ tích</button>
+  </div>
   <div class="sum" id="sum">Chọn ✓ Duyệt hoặc ✕ Loại trên từng creative, xong bấm <b>Gửi cho dev</b>.</div>
   <span class="grow"></span>
-  <button id="clear" hidden>Bỏ chọn hết</button>
+  <button id="clear" hidden title="Bỏ mọi lựa chọn và góp ý chưa gửi">Xoá nháp</button>
   <button id="send" class="primary" disabled>Gửi cho dev</button>
 </div>
 
 <div class="player" id="player" aria-hidden="true">
-  <button class="close" id="plClose" title="Đóng (Esc)">✕</button>
   <div class="pl-stage" id="plStage">
     <div class="pl-tools">
-      <select id="plDev" title="Thiết bị">
-        <option value="390x844">iPhone 14 (390×844)</option>
-        <option value="375x667">iPhone SE (375×667)</option>
-        <option value="412x915">Android (412×915)</option>
-        <option value="820x1180">iPad (820×1180)</option>
-      </select>
       <button id="plFull" title="Chơi toàn màn hình (F)">⛶ Toàn màn hình</button>
-      <button id="plRot" title="Xoay ngang / dọc">⟲ Xoay</button>
       <button id="plReload" title="Chơi lại từ đầu">↻ Chơi lại</button>
       <button id="plPause" title="Dừng game lại để xem kỹ hoặc chụp ảnh">⏸ Tạm dừng</button>
       <button id="plNew" title="Mở trong tab mới">↗ Tab mới</button>
       <button id="plShare" title="QR + link riêng: người nhận chỉ chơi được đúng creative này">▦ QR</button>
     </div>
-    <div class="device" id="plDevice"><iframe id="plFrame" allow="autoplay; fullscreen; vibrate" title="Chơi thử"></iframe></div>
+    <div class="device" id="plDevice"><iframe id="plFrame" allow="autoplay; fullscreen; vibrate; clipboard-write" title="Chơi thử"></iframe></div>
     <div class="events" id="plEvents"></div>
   </div>
   <div class="fsbar" id="fsBar">
@@ -219,37 +277,56 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     <div class="fs-items">
       <button class="b-ok" id="fsOk">✓ Duyệt</button>
       <button class="b-bad" id="fsBad">✕ Loại</button>
-      <button id="fsFb" title="Viết feedback cho dev">💬</button>
       <button id="fsPrev" title="Creative trước">←</button>
       <button id="fsNext" title="Creative sau">→</button>
       <button id="fsPause" title="Tạm dừng / chơi tiếp">⏸</button>
+      <button id="fsList" title="Danh sách creative">☰ Danh sách</button>
+      <button id="fsNote" title="Viết góp ý cho dev">💬 Góp ý</button>
       <button id="fsReload" title="Chơi lại">↻</button>
       <button id="fsExit" title="Thoát toàn màn hình">⤡ Thoát</button>
     </div>
   </div>
+  <div class="pl-menu" id="plMenu" role="dialog" aria-label="Chọn creative" hidden>
+    <input type="search" id="mQ" placeholder="Tìm id, tên, tag…" aria-label="Tìm trong danh sách">
+    <div class="m-items" id="mItems"></div>
+  </div>
   <aside class="pl-side">
+    <div class="pl-head">
+      <button id="plPrev" title="Creative trước (←)">← Trước</button>
+      <button id="plList" title="Danh sách creative: chọn nhanh" aria-expanded="false" aria-controls="plMenu">☰ <span id="plPos"></span></button>
+      <button id="plNext" title="Creative sau (→)">Sau →</button>
+      <button class="close" id="plClose" title="Đóng (Esc)" aria-label="Đóng">✕</button>
+    </div>
     <div class="sec">
       <h2 id="plName"></h2>
       <div class="mute" id="plId"></div>
       <div class="tags" id="plTags"></div>
+      <div class="pl-x"><button id="plPause2" title="Dừng game lại để xem kỹ hoặc chụp ảnh">⏸ Tạm dừng</button><button id="plShare2" title="QR + link riêng: người nhận chỉ chơi được đúng creative này">▦ Link riêng</button></div>
     </div>
     <div class="sec">
       <div class="decide">
         <button class="b-ok" id="plOk">✓ Duyệt</button>
         <button class="b-bad" id="plBad">✕ Loại</button>
       </div>
-      <textarea id="plNote" maxlength="1000" placeholder="Góp ý cho dev: chỗ cần sửa, lý do loại…"></textarea>
+      <div class="mine" id="plMine" role="status" hidden></div>
+      <div class="mute" id="plDone" hidden>Ver này đã Xong, không cần duyệt nữa. Vẫn gửi góp ý được.</div>
+      <textarea id="plNote" maxlength="1000" placeholder="Góp ý cho dev: lý do loại, chỗ cần sửa…"></textarea>
+      <div class="mute saved" id="plSaved" role="status"></div>
       <div id="plShots"></div>
       <button id="plFb" title="Gửi góp ý ngay cho dev, không cần Duyệt hay Loại">💬 Gửi feedback</button>
       <div class="fbs" id="plFbs"></div>
     </div>
+    <div class="sec" id="plVoteSec">
+      <div class="mute">Ý kiến người duyệt</div>
+      <div id="plVotes"></div>
+    </div>
+    <div class="sec" id="plHisSec">
+      <div class="mute" id="plHisN"></div>
+      <div id="plHis"></div>
+    </div>
     <div class="sec" id="plAiSec">
       <div class="mute">Nhận xét AI</div>
       <div class="ai" id="plAi"></div>
-    </div>
-    <div class="sec nav">
-      <button id="plPrev">← Trước</button>
-      <button id="plNext">Sau →</button>
     </div>
   </aside>
 </div>
@@ -281,6 +358,18 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   </div>
 </dialog>
 
+<dialog id="nDlg" aria-labelledby="nTitle">
+  <h3 id="nTitle"></h3>
+  <textarea id="nText" maxlength="1000" placeholder="Góp ý cho dev, áp cho mọi bản đang tích"></textarea>
+  <div class="row"><button id="nNo">Huỷ</button><button id="nYes" class="primary">Thêm góp ý</button></div>
+</dialog>
+
+<dialog id="his">
+  <h3 id="hisTitle"></h3>
+  <div id="hisBody"></div>
+  <div class="row"><button id="hisClose">Đóng</button></div>
+</dialog>
+
 <div class="toast" id="toast"></div>
 
 <script src="/playtools.js"></script>
@@ -289,20 +378,61 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-  var LABEL = { all: 'Tất cả', pending: 'Chờ duyệt', approved: 'Đã duyệt', done: 'Xong', rejected: 'Bị loại', error: 'Lỗi' };
-  var ST_TEXT = { pending: 'Chờ duyệt', approved: 'Đã duyệt', done: 'Xong', rejected: 'Bị loại', error: 'Lỗi' };
+  var LABEL = { all: 'Tất cả', pending: 'Chờ duyệt', approved: 'Đã duyệt', done: 'Xong', rejected: 'Bị loại', mixed: 'Ý kiến khác nhau', error: 'Lỗi' };
+  var ST_TEXT = LABEL;
+  var VERDICT = { approved: ['Duyệt', 'ok-t'], rejected: ['Loại', 'bad-t'], done: ['Xong', 'acc-t'], comment: ['Góp ý', 'acc-t'], fixed: ['Đã sửa', 'warn-t'], pending: ['Về chờ duyệt', ''], undo: ['Hoàn tác lần sửa', ''] };
+  var DRAFTS = 'pcfweb:draft:', KEEP_HOURS = 8, KEEP_MS = KEEP_HOURS * 3600000;
 
-  var state = { info: null, items: [], counts: {}, tab: 'pending', q: '', sort: 'new', view: [], cur: -1, rot: false };
+  var state = { info: null, items: [], byId: {}, now: '', noStore: false, counts: {}, tab: 'pending', q: '', sort: 'new', view: [], cur: -1, sel: {}, last: '', run: null, ply: false };
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* trình duyệt chặn lưu */ } },
   };
-  var drafts = {};
+  var drafts = {}, expireTimer = 0;
   var pics = {}; // ảnh kèm góp ý chưa gửi: {id: [dataURL]}, chỉ giữ tới khi tải lại trang
-  var texts = {}; // góp ý đang viết dở, chưa gửi: {id: chữ}
-  function draftKey() { return 'pcfweb:draft:' + ((state.info && state.info.game) || ''); }
-  function saveDrafts() { store.set(draftKey(), drafts); }
-  function saveTexts() { store.set(draftKey() + ':fb', texts); }
+  function draftKey() { return DRAFTS + ((state.info && state.info.game) || ''); }
+  function parse(text) { try { return JSON.parse(text) || {}; } catch (e) { return {}; } }
+  function write(key, map) {
+    if (Object.keys(map).length) localStorage.setItem(key, JSON.stringify(map)); else localStorage.removeItem(key);
+  }
+  function alive(map) {
+    var now = Date.now(), out = {};
+    Object.keys(map).forEach(function (id) {
+      var at = Math.min(map[id].at || now, now);
+      if (now - at < KEEP_MS) out[id] = Object.assign({}, map[id], { at: at });
+    });
+    return out;
+  }
+  function readDrafts() {
+    if (state.noStore) return drafts;
+    try { return parse(localStorage.getItem(draftKey())); } catch (e) { return drafts; }
+  }
+  function saveDrafts() {
+    try { write(draftKey(), drafts); state.noStore = false; } catch (e) { state.noStore = true; }
+    planExpire();
+  }
+  function planExpire() {
+    clearTimeout(expireTimer);
+    var first = Math.min.apply(null, Object.keys(drafts).map(function (id) { return drafts[id].at; }));
+    if (isFinite(first)) expireTimer = setTimeout(expire, Math.max(0, first + KEEP_MS - Date.now()) + 50);
+  }
+  function dropExpired() {
+    try {
+      Object.keys(localStorage).filter(function (k) { return k.indexOf(DRAFTS) === 0; }).forEach(function (k) { write(k, alive(parse(localStorage.getItem(k)))); });
+    } catch (e) { state.noStore = true; }
+    drafts = state.noStore ? alive(drafts) : readDrafts();
+    planExpire();
+  }
+  function expire() {
+    var before = Object.keys(drafts);
+    dropExpired();
+    var gone = before.filter(function (id) { return !drafts[id]; });
+    if (!gone.length) return;
+    render(true);
+    if (state.cur >= 0 && gone.indexOf(state.view[state.cur].id) >= 0) syncPlayerDecision(true);
+    toast('Đã xoá nháp quá ' + KEEP_HOURS + ' tiếng chưa gửi: ' + esc(gone.join(', ')));
+  }
+  function chosen(status) { return Object.keys(drafts).filter(function (id) { return state.byId[id] && (drafts[id].status || 'comment') === status; }).sort(); }
 
   function toast(msg, ms) {
     var t = $('toast'); t.innerHTML = msg; t.classList.add('show');
@@ -314,6 +444,57 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   }
   function fmtTime(t) { if (!t) return ''; var d = new Date(t); return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }); }
 
+  function historyHtml(list) {
+    return '<ul class="his">' + list.slice().reverse().map(function (e) {
+      var v = VERDICT[e.status] || [e.status, ''];
+      return '<li' + (e.open ? ' class="open"' : '') + '><div class="t"><b>' + esc(e.by) + '</b> · <b class="' + v[1] + '">' + esc(v[0]) + '</b> · ' + fmtTime(e.at) + (e.old ? ' · bản cũ' : '') + '</div>' + (e.note ? '<div class="n">' + esc(e.note) + '</div>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function openNotes(s) { return (s.history || []).filter(function (e) { return e.open && e.status !== 'approved'; }); }
+  function names(list) { return list.map(function (v) { return v.by; }).join(', '); }
+  /** Đã sửa, còn người chưa xem lại (dev chưa quyết). */
+  function waits(s) { return s.status === 'pending' && s.waiting.length > 0; }
+  function statusText(s) {
+    if (waits(s)) return 'Đã sửa, chờ ' + (s.waiting.length > 1 ? s.waiting.length + ' người' : names(s.waiting)) + ' xem lại';
+    if (s.again) return 'Đã sửa, duyệt lại';
+    var t = ST_TEXT[s.status];
+    if (s.status !== 'approved' && s.status !== 'rejected') return t;
+    if (!s.decided && s.votes.length > 1) return t + ' · ' + s.votes.length + ' người';
+    return t + (s.by ? ' · ' + s.by : '');
+  }
+  /** Ý kiến mình đã gửi cho bản hiện tại (theo tên đang nhập): 'approved' | 'rejected' | ''. */
+  function nameKey(t) { return String(t || '').normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi'); }
+  function sentVote(s) {
+    var me = nameKey($('who').value), v = me && s.votes.filter(function (x) { return nameKey(x.by) === me; })[0];
+    return v ? v.status : '';
+  }
+  /** Bản đã sửa sau lần chọn của mình, đang chờ mình xem lại. */
+  function waitsMe(s) { var me = nameKey($('who').value); return !!me && !s.decided && s.waiting.some(function (v) { return nameKey(v.by) === me; }); }
+  /** Lựa chọn đang có của mình: nháp chưa gửi, không có thì ý kiến đã gửi. Thẻ ngoài bảng và nút trong màn chơi cùng dùng hàm này. */
+  function myChoice(s) {
+    var d = drafts[s.id];
+    return d && d.status ? { status: d.status, sent: false } : { status: sentVote(s), sent: true };
+  }
+  function choiceText(s) {
+    var c = myChoice(s), d = drafts[s.id];
+    if (c.status) return (c.sent ? 'Bạn đã ' : 'Bạn chọn: ') + (c.status === 'approved' ? 'duyệt' : 'loại') + (c.sent ? (d && d.note ? ' · góp ý chưa gửi' : '') : ' · chưa gửi' + (d.note ? ' ✎' : ''));
+    return d ? 'Góp ý chưa gửi' : '';
+  }
+  /** "✓ An, Bình · ✕ Chi": lần chọn cuối của từng người cho bản hiện tại. */
+  function votesHtml(s) {
+    return [['approved', '✓', 'ok-t'], ['rejected', '✕', 'bad-t']].map(function (k) {
+      var v = s.votes.filter(function (x) { return x.status === k[0]; });
+      return v.length ? '<span class="' + k[2] + '" title="' + esc(v.map(function (x) { return x.by + (x.note ? ': ' + x.note : ''); }).join('\n')) + '">' + k[1] + ' ' + esc(v.map(function (x) { return x.by; }).join(', ')) + '</span>' : '';
+    }).filter(Boolean).join(' · ');
+  }
+  /** Câu cho biết bản đang vướng ai, hoặc dev đã quyết. */
+  function votesNote(s) {
+    if (s.decided) return s.late.length ? 'Dev đã quyết: ' + ST_TEXT[s.status] + '. Dev sẽ thấy ý kiến gửi sau.' : s.votes.length ? 'Dev đã quyết: ' + ST_TEXT[s.status] + '.' : '';
+    if (s.status === 'mixed') return 'Còn ' + names(s.votes.filter(function (v) { return v.status === 'rejected'; })) + ' loại nên chưa build được.';
+    if (waits(s)) return 'Đã sửa, còn chờ ' + names(s.waiting) + ' xem lại.';
+    return '';
+  }
+
   // ---------- dữ liệu ----------
   function loadInfo() {
     return api('/api/info').then(function (i) {
@@ -324,7 +505,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       if (!b.ok) { pill.className = 'pill bad'; pill.textContent = 'Chưa có bản chơi thử'; pill.title = b.error || ''; }
       else if (b.stale) { pill.className = 'pill warn'; pill.textContent = 'Bản chơi thử cũ hơn code'; pill.title = 'Build lúc ' + fmtTime(b.builtAt) + '. Có thay đổi sau đó: ' + b.staleFile + ' (' + fmtTime(b.staleAt) + '). Dev cần Build lại Web Mobile.'; }
       else { pill.className = 'pill'; pill.textContent = 'Bản chơi thử: ' + fmtTime(b.builtAt); pill.title = 'build/web-mobile'; }
-      drafts = store.get(draftKey(), {}); texts = store.get(draftKey() + ':fb', {});
+      dropExpired();
       if (i.dev) {
         $('dev').hidden = false;
         $('lan').innerHTML = i.lan && i.lan.length
@@ -333,22 +514,47 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       }
     });
   }
-  function loadList(keepScroll) {
+  function loadList(keepScroll, quiet) {
     return api('/api/list').then(function (r) {
+      (r.items || []).forEach(function (s) { s.waiting = s.waiting || []; }); // máy dev chưa bật lại extension sau khi cập nhật
+      if (state.cur >= 0) { refreshPlaying(r); return; }
       state.items = r.items || [];
       state.counts = r.counts || {};
-      // bỏ nháp của creative không còn
-      var ids = {}; state.items.forEach(function (s) { if (s.status !== 'done') ids[s.id] = 1; }); // ver đã Xong không duyệt / loại nữa
-      Object.keys(drafts).forEach(function (id) { if (!ids[id]) delete drafts[id]; });
+      state.now = r.now || '';
+      $('people').innerHTML = (r.people || []).map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
+      state.byId = {}; state.items.forEach(function (s) { state.byId[s.id] = s; });
+      var moved = [];
+      drafts = readDrafts();
+      Object.keys(drafts).forEach(function (id) {
+        var d = drafts[id], s = state.byId[id];
+        if (s && s.status === 'done' && d.status) { d.status = null; if (!d.note) { delete drafts[id]; return; } } // ver đã Xong không duyệt / loại nữa
+        if (!s || d.ver === s.ver) return;
+        if (d.ver) {
+          moved.push(id);
+          if (!d.note) { delete drafts[id]; return; }
+          d.status = null; d.old = true;
+        }
+        d.ver = s.ver;
+      });
+      saveDrafts();
       render(keepScroll);
+      renderTodo();
+      if (moved.length && !quiet) toast(esc(moved.join(', ')) + ' vừa được sửa: chơi lại rồi chọn Duyệt / Loại. Góp ý bạn đang viết vẫn giữ.', 6000);
     });
+  }
+
+  /** Đang chơi: chỉ cập nhật trạng thái và ý kiến, không đụng tới game. Bản vừa được sửa nội dung thì đợi đóng màn chơi mới đổi. */
+  function refreshPlaying(r) {
+    (r.items || []).forEach(function (x) { var s = state.byId[x.id]; if (s && s.ver === x.ver) Object.assign(s, x); });
+    playerInfo(state.view[state.cur]);
+    syncPlayerDecision();
   }
 
   // ---------- danh sách ----------
   function filtered() {
     var q = state.q.toLowerCase();
     var list = state.items.filter(function (s) {
-      if (state.tab !== 'all' && s.status !== state.tab) return false;
+      if (state.tab !== 'all' && s.status !== state.tab && !(state.tab === 'mixed' && s.late.length)) return false;
       if (q && (s.id + ' ' + s.name + ' ' + (s.tags || []).join(' ') + ' ' + (s.notes || '')).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
@@ -363,7 +569,7 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
 
   function renderTabs() {
     var html = '';
-    ['pending', 'approved', 'done', 'rejected', 'error', 'all'].forEach(function (k) {
+    ['pending', 'mixed', 'approved', 'done', 'rejected', 'error', 'all'].forEach(function (k) {
       var n = k === 'all' ? state.counts.all : state.counts[k];
       if (k === 'error' && !n) return;
       html += '<button class="tab' + (state.tab === k ? ' on' : '') + '" data-tab="' + k + '">' + LABEL[k] + '<b>' + (n || 0) + '</b></button>';
@@ -374,52 +580,109 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   /** Số góp ý dev chưa đánh dấu sửa xong. */
   function left(s) { return (s.feedback || []).filter(function (f) { return !f.done; }).length; }
   function cardHtml(s, i) {
-    var d = drafts[s.id];
-    var cls = 'card' + (d ? ' d-' + d.status : '');
+    var d = drafts[s.id], c = myChoice(s), mine = choiceText(s);
+    var cls = 'card' + (c.status ? ' d-' + c.status : '') + (state.sel[s.id] ? ' sel' : '');
+    var last = (s.history || []).filter(function (e) { return e.note; }).pop();
     var thumb = s.thumb ? 'style="background-image:url(\'' + esc(s.thumb) + '\')"' : '';
     return '<div class="' + cls + '" data-id="' + esc(s.id) + '">' +
+      '<label class="tick" title="Tích chọn (giữ Shift để tích cả dãy)"><input type="checkbox" data-tick="' + esc(s.id) + '" aria-label="Tích chọn ' + esc(s.id) + '"' + (state.sel[s.id] ? ' checked' : '') + '></label>' +
       '<button class="thumb" data-play="' + i + '" ' + thumb + ' title="Chơi thử">' +
         (s.thumb ? '' : '<span class="noimg">Chưa có ảnh</span>') +
         '<span class="play">▶</span>' +
-        (d ? '<span class="draft">' + (d.status === 'approved' ? 'Bạn chọn: duyệt' : 'Bạn chọn: loại') + (d.note ? ' ✎' : '') + '</span>' : '') +
-        '<span class="badges"><span class="st ' + s.status + '">' + ST_TEXT[s.status] + (s.by ? ' · ' + esc(s.by) : '') + '</span>' +
+        (mine ? '<span class="draft' + (d ? '' : ' sent') + '">' + mine + '</span>' : '') +
+        '<span class="badges"><span class="st ' + s.status + '">' + esc(statusText(s)) + '</span>' +
         (s.score != null ? '<span class="score">AI ' + s.score + '</span>' : '') + '</span>' +
       '</button>' +
-      '<div class="meta"><div class="id">' + esc(s.id) + (s.baseline ? ' · gốc' : '') + '</div><div class="name" title="' + esc(s.name) + '">' + esc(s.name) + '</div></div>' +
+      '<div class="meta"><div class="id">' + esc(s.id) + (s.baseline ? ' · gốc' : '') + (s.round ? ' · đợt ' + esc(s.round) : '') + '</div><div class="name" title="' + esc(s.name) + '">' + esc(s.name) + '</div>' +
+        (s.votes.length || waitsMe(s) ? '<div class="votes">' + votesHtml(s) + (waitsMe(s) ? '<div class="late">Đã sửa, bạn xem lại giúp</div>' : s.late.length ? '<div class="late">Dev đã quyết, có ý kiến gửi sau</div>' : '') + '</div>' : '') +
+        (last ? '<div class="last"><b>' + esc(last.by) + ':</b> ' + esc(last.note) + '</div>' : '') +
+        (s.history && s.history.length ? '<button class="link" data-his="' + esc(s.id) + '">💬 Lịch sử góp ý (' + s.history.length + ')</button>' : '') + '</div>' +
       '<div class="acts">' +
-        (s.status === 'done' ? '' : '<button class="b-ok' + (d && d.status === 'approved' ? ' on' : '') + '" data-d="approved">✓ Duyệt</button>' +
-        '<button class="b-bad' + (d && d.status === 'rejected' ? ' on' : '') + '" data-d="rejected">✕ Loại</button>') +
+        (s.status === 'done' ? '' :
+        '<button class="b-ok' + (c.status === 'approved' ? ' on' : '') + '" data-d="approved" aria-pressed="' + (c.status === 'approved') + '">✓ Duyệt</button>' +
+        '<button class="b-bad' + (c.status === 'rejected' ? ' on' : '') + '" data-d="rejected" aria-pressed="' + (c.status === 'rejected') + '">✕ Loại</button>') +
         '<button class="b-fb" data-fb="' + i + '" title="Gửi feedback cho dev">💬' + (left(s) ? ' ' + left(s) : (s.feedback || []).length ? ' ✓' : '') + '</button>' +
       '</div></div>';
   }
 
   function render(keepScroll) {
     renderTabs();
-    state.view = filtered();
+    if (state.cur < 0) state.view = filtered(); // đang chơi: giữ nguyên danh sách để Trước / Sau không nhảy
     var y = window.scrollY;
     $('grid').innerHTML = state.view.map(cardHtml).join('');
-    $('empty').hidden = state.view.length > 0; if (state.info && state.info.dev && !state.items.length) $('empty').innerHTML = 'Chưa bật ver nào. Mặc định creative không hiện trên web:<br>mở panel Creative Board trong Cocos, bật <b>Hiện trên web</b> ở ver muốn cho người khác xem.'; else $('empty').textContent = 'Không có creative nào ở mục này.';
+    $('empty').hidden = state.view.length > 0;
+    if (state.info && state.info.dev && !state.items.length) $('empty').innerHTML = 'Chưa bật ver nào. Mặc định creative không hiện trên web:<br>mở panel Creative Board trong Cocos, bật <b>Hiện trên web</b> ở ver muốn cho người khác xem.';
+    else $('empty').textContent = state.tab === 'mixed' && !state.counts.mixed ? 'Chưa có bản nào bị lệch ý. Khi có người duyệt và có người loại cùng một bản, bản đó hiện ở đây và chưa build được.' : 'Không có creative nào ở mục này.';
     if (keepScroll) window.scrollTo(0, y);
+    // chỉ giữ dấu tích của bản đang hiện: không thao tác nhầm lên bản đã bị lọc mất
+    var seen = {}; state.view.forEach(function (s) { if (state.sel[s.id]) seen[s.id] = true; }); state.sel = seen;
+    renderSel();
+    saveView();
     renderBar();
     if (state.cur >= 0) syncPlayerDecision();
   }
 
   function renderBar() {
-    var ids = Object.keys(drafts), ok = 0, bad = 0;
-    ids.forEach(function (id) { if (drafts[id].status === 'approved') ok++; else bad++; });
-    $('send').disabled = !ids.length;
-    $('clear').hidden = !ids.length;
-    $('sum').innerHTML = ids.length
-      ? 'Bạn đã chọn <b class="ok">' + ok + ' duyệt</b> · <b class="bad">' + bad + ' loại</b> (chưa gửi)'
+    var parts = [['approved', 'ok', 'duyệt'], ['rejected', 'bad', 'loại'], ['comment', 'note', 'góp ý']].map(function (p) {
+      var n = chosen(p[0]).length; return n ? '<b class="' + p[1] + '">' + n + ' ' + p[2] + '</b>' : '';
+    }).filter(Boolean);
+    $('send').disabled = !parts.length;
+    $('clear').hidden = !parts.length;
+    $('sum').innerHTML = parts.length
+      ? 'Bạn đã chọn ' + parts.join(' · ') + ' (chưa gửi, ' + (state.noStore ? '<span class="warn-t">máy này chặn lưu tạm: gửi trước khi đóng trang</span>' : 'lưu tạm ' + KEEP_HOURS + ' tiếng trên máy này') + ')'
       : 'Chọn ✓ Duyệt hoặc ✕ Loại trên từng creative, xong bấm <b>Gửi cho dev</b>.';
   }
 
+  // ---------- tích chọn nhiều ----------
+  function ticked() { return state.view.filter(function (s) { return state.sel[s.id]; }).map(function (s) { return s.id; }); }
+  function renderSel() {
+    var n = ticked().length, all = state.view.length;
+    $('selRow').hidden = !n;
+    $('selN').textContent = 'Đang tích ' + n;
+    $('selAll').textContent = 'Tích hết ' + all; $('selAll').disabled = n === all;
+  }
+  function tick(id, on, range) {
+    var order = state.view.map(function (s) { return s.id; }), a = order.indexOf(state.last), b = order.indexOf(id);
+    (range && a >= 0 ? order.slice(Math.min(a, b), Math.max(a, b) + 1) : [id]).forEach(function (x) { if (on) state.sel[x] = true; else delete state.sel[x]; });
+    state.last = id;
+    syncTicks();
+  }
+  function syncTicks() {
+    $('grid').querySelectorAll('[data-tick]').forEach(function (x) { var on = !!state.sel[x.dataset.tick]; x.checked = on; x.closest('.card').classList.toggle('sel', on); });
+    renderSel();
+    saveView();
+  }
+  /** Áp lựa chọn / góp ý cho mọi bản đang tích. Vẫn là nháp: người duyệt bấm Gửi cho dev mới gửi. */
+  function bulk(change, msg) {
+    var ids = ticked();
+    drafts = readDrafts();
+    var n = 0;
+    ids.forEach(function (id) {
+      var d = Object.assign({ status: null, note: '' }, drafts[id]);
+      Object.assign(d, change(d), { ver: state.byId[id].ver, at: Date.now() });
+      if (state.byId[id].status === 'done') d.status = null; // đã Xong: chỉ góp ý được
+      if (d.status === sentVote(state.byId[id])) d.status = null; // đã gửi y như vậy rồi
+      if (d.status || d.note.trim()) { drafts[id] = d; n++; } else delete drafts[id];
+    });
+    saveDrafts();
+    state.sel = {};
+    render(true);
+    toast(n ? msg + ' ' + n + ' creative. Nhớ bấm <b>Gửi cho dev</b>.' : 'Bạn đã gửi y như vậy rồi, không có gì mới để gửi.');
+  }
+
+  /** Bấm lại lựa chọn đang nháp = bỏ nháp; bấm đúng ý kiến đã gửi = quay về ý kiến đó, không gửi lại. */
   function setDraft(id, status) {
-    var it = state.items.find(function (s) { return s.id === id; });
-    if (it && it.status === 'done') { toast('Ver này đã Xong, không cần duyệt nữa. Có góp ý thì bấm 💬.'); return; }
-    var d = drafts[id];
-    if (d && d.status === status) delete drafts[id];
-    else drafts[id] = { status: status, note: (d && d.note) || texts[id] || '' }; // ghi chú gửi kèm lựa chọn
+    var d = readDrafts()[id], s = state.byId[id];
+    if (!s) return;
+    if (s.status === 'done') { toast('Ver này đã Xong, không cần duyệt nữa. Có góp ý thì bấm 💬.'); return; }
+    keep(id, { status: (d && d.status === status) || sentVote(s) === status ? null : status, old: false });
+  }
+  function keep(id, change) {
+    var s = state.byId[id];
+    if (!s) return;
+    drafts = readDrafts();
+    var d = Object.assign({ status: null, note: '' }, drafts[id], change, { ver: s.ver, at: Date.now() });
+    if (d.status || d.note.trim()) drafts[id] = d; else delete drafts[id];
     saveDrafts();
     var el = document.querySelector('.card[data-id="' + id + '"]');
     var i = state.view.findIndex(function (s) { return s.id === id; });
@@ -429,11 +692,11 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   }
 
   // ---------- chơi thử ----------
+  // Máy tính: nhúng ply-preview. Điện thoại: chơi thẳng, toàn màn hình (không có ply-preview thì máy tính cũng dùng khung này).
+  function isPhone() { return window.innerWidth <= 760 || (window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 1100); }
   function fitDevice() {
-    if (state.full) return;
-    var dev = $('plDevice'), f = $('plFrame');
-    var wh = $('plDev').value.split('x').map(Number), w = wh[0], h = wh[1];
-    if (state.rot) { var t = w; w = h; h = t; }
+    if (state.full || state.ply) return;
+    var dev = $('plDevice'), f = $('plFrame'), w = 390, h = 844;
     f.style.width = w + 'px'; f.style.height = h + 'px';
     var stage = $('plStage');
     var small = window.innerWidth <= 760;
@@ -444,17 +707,36 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     dev.style.margin = (-(1 - k) * (h + 20) / 2) + 'px ' + (-(1 - k) * (w + 20) / 2) + 'px';
   }
   function playUrl(id) { return '/play/?id=' + encodeURIComponent(id); }
+  /** Đổi trang trong khung chơi mà không thêm mục vào lịch sử trình duyệt (Back phải về bảng chọn, không phải bản vừa chơi). */
+  function frameGo(url) { var f = $('plFrame'); try { f.contentWindow.location.replace(url); } catch (e) { f.src = url; } }
+  function showPlay(id) {
+    var f = $('plFrame');
+    state.ply = !!state.info.ply && !isPhone();
+    $('player').classList.toggle('ply', state.ply);
+    if (!state.ply) { frameGo(playUrl(id)); return; }
+    f.style.width = f.style.height = '';
+    $('plDevice').style.transform = $('plDevice').style.margin = '';
+    // Đang mở ply-preview rồi thì chỉ #id đổi: trang giữ thiết bị đang chọn, không nạp lại cả tool
+    frameGo('/ply/?embed=1#' + id);
+  }
+  /** Bản kế / bản trước trong lượt chơi (state.run: chỉ các bản đã tích), -1 nếu hết. */
+  function near(dir) {
+    for (var i = state.cur + dir; i >= 0 && i < state.view.length; i += dir) if (!state.run || state.run[state.view[i].id]) return i;
+    return -1;
+  }
   function openPlayer(i) {
     if (!(state.view[i] && state.view[i].own) && (!state.info || !state.info.build || !state.info.build.ok)) { toast((state.info && state.info.build && state.info.build.error) || 'Chưa có bản chơi thử.'); return; }
-    keepPics();
-    state.cur = i;
-    var s = state.view[i];
+    keepPics(); pause.reset();
+    var first = state.cur < 0, s = state.view[i];
     if (!s) return;
+    state.cur = i;
+    syncUrl(s.id, first);
+    saveView();
     shots.set(pics[s.id]);
     $('player').classList.add('open'); $('player').setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     $('plName').textContent = s.name;
-    $('plId').textContent = s.id + (s.baseline ? ' · creative gốc' : '') + ' · ' + ST_TEXT[s.status] + (s.by ? ' (' + s.by + ')' : '') + (s.job ? ' · job ' + s.job : '');
+    playerInfo(s);
     $('plTags').innerHTML = (s.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('');
     var ai = '';
     if (s.error) ai += 'Lỗi: ' + s.error + '\n';
@@ -463,46 +745,67 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       if (s.review.summary) ai += s.review.summary + '\n';
       (s.review.issues || []).forEach(function (x) { ai += '• ' + (typeof x === 'string' ? x : ((x.severity ? '[' + x.severity + '] ' : '') + (x.description || x.msg || x.text || JSON.stringify(x)))) + '\n'; });
     }
-    if (s.note) ai += (ai ? '\n' : '') + 'Ghi chú: ' + s.note;
     $('plAi').textContent = ai.trim(); $('plAiSec').hidden = !ai.trim();
     $('plEvents').textContent = '';
-    $('plFrame').src = playUrl(s.id);
-    $('plPrev').disabled = i <= 0; $('plNext').disabled = i >= state.view.length - 1;
-    syncPlayerDecision();
+    showPlay(s.id);
+    syncPlayerDecision(true);
     fitDevice();
+    if (first && isPhone()) enterFull();
+    else if (first) $('plClose').focus();
+  }
+  /** Trạng thái, ý kiến, lịch sử trong màn chơi: vẽ lại được khi đang chơi mà không nạp lại game. */
+  function playerInfo(s) {
+    $('plId').textContent = s.id + (s.baseline ? ' · creative gốc' : '') + ' · ' + statusText(s) + (s.job ? ' · job ' + s.job : '');
+    var wait = s.decided ? [] : s.waiting;
+    $('plVoteSec').hidden = !s.votes.length && !wait.length;
+    $('plVotes').innerHTML = '<ul class="vlist">' + s.votes.map(function (v) { return '<li><b class="' + VERDICT[v.status][1] + '">' + (v.status === 'approved' ? '✓' : '✕') + ' ' + esc(v.by) + '</b>' + (v.note ? ': ' + esc(v.note) : '') + '</li>'; }).join('') +
+      wait.map(function (v) { return '<li><b class="warn-t">↻ ' + esc(v.by) + '</b> cần xem lại' + ' <span class="mute">(bản trước: ' + (v.status === 'approved' ? 'duyệt' : 'loại') + (v.note ? ', ' + esc(v.note) : '') + ')</span>' + '</li>'; }).join('') + '</ul>' + (votesNote(s) ? '<div class="vnote">' + esc(votesNote(s)) + '</div>' : '');
+    var his = s.history || [];
+    $('plHisSec').hidden = !his.length; $('plHisN').textContent = 'Lịch sử góp ý (' + his.length + ')'; $('plHis').innerHTML = historyHtml(his);
   }
   // ---------- tạm dừng, ảnh kèm góp ý (web/playtools.js) ----------
   var pause = PcfPause({ frame: $('plFrame'), host: $('plDevice'), onError: function (t) { toast(esc(t)); }, onChange: function (on) {
-    $('plPause').textContent = on ? '▶ Chơi tiếp' : '⏸ Tạm dừng'; $('fsPause').textContent = on ? '▶' : '⏸';
+    $('plPause').textContent = $('plPause2').textContent = on ? '▶ Chơi tiếp' : '⏸ Tạm dừng'; $('fsPause').textContent = on ? '▶' : '⏸';
   } });
   var shots = PcfShots({ box: $('plShots'), frame: $('plFrame'), paste: $('plNote'), onError: function (t) { toast(esc(t)); } });
   function keepPics() { var s = state.view[state.cur]; if (s) pics[s.id] = shots.get(); }
 
   // ---------- thanh Tự chơi (chỉ máy dev: server chỉ đưa /autoplay.js cho localhost) ----------
   function addAutoBar() {
-    var w = $('plFrame').contentWindow;
     if (!state.info || !state.info.auto || state.cur < 0) return;
-    try { if (w.__plyAutoPlay || !/^\/play\//.test(w.location.pathname)) return; } catch (e) { return; }
+    var w = PcfGameWin($('plFrame'));
+    try { if (w.__plyAutoPlay || w.__pcfAutoAsked || w.document.readyState !== 'complete' || !/^(\/ply)?\/play\//.test(w.location.pathname)) return; w.__pcfAutoAsked = true; } catch (e) { return; }
     // Bản build đóng gói tự chặn <script src>: lấy mã về ở board rồi chạy thẳng trong khung chơi thử
     fetch('/autoplay.js').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (code) {
-      if (w === $('plFrame').contentWindow && !w.__plyAutoPlay) w.eval(code);
+      if (w === PcfGameWin($('plFrame')) && !w.__plyAutoPlay) w.eval(code);
     }).catch(function () { /* không phải máy dev: không có thanh */ });
   }
   $('plFrame').addEventListener('load', addAutoBar);
+  setInterval(function () { if (state.ply && state.cur >= 0) addAutoBar(); }, 1000); // game nằm trong trang ply-preview: không có sự kiện load ở đây
 
   function fbPics(id, f) {
     return (f.images || []).length ? '<div class="fbpics">' + f.images.map(function (n) { var u = '/fbimg/' + encodeURIComponent(id) + '/' + encodeURIComponent(n); return '<a href="' + u + '" target="_blank" title="Xem ảnh lớn"><img loading="lazy" src="' + u + '" alt="Ảnh kèm góp ý"></a>'; }).join('') + '</div>' : '';
   }
-  function syncPlayerDecision() {
+  function syncPlayerDecision(force) {
     var s = state.view[state.cur]; if (!s) return;
     var d = drafts[s.id];
-    $('plOk').classList.toggle('on', !!d && d.status === 'approved');
-    $('plBad').classList.toggle('on', !!d && d.status === 'rejected');
-    $('fsOk').classList.toggle('on', !!d && d.status === 'approved');
-    $('fsBad').classList.toggle('on', !!d && d.status === 'rejected');
-    $('fsMenu').className = d ? (d.status === 'approved' ? 'ok' : 'bad') : '';
-    $('fsPrev').disabled = state.cur <= 0; $('fsNext').disabled = state.cur >= state.view.length - 1;
-    if (document.activeElement !== $('plNote')) $('plNote').value = (d && d.note) || texts[s.id] || '';
+    var c = myChoice(s);
+    [['plOk', 'approved'], ['fsOk', 'approved'], ['plBad', 'rejected'], ['fsBad', 'rejected']].forEach(function (b) { var on = c.status === b[1]; $(b[0]).classList.toggle('on', on); $(b[0]).setAttribute('aria-pressed', on); });
+    $('fsMenu').className = c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'bad' : '';
+    $('plMine').textContent = choiceText(s); $('plMine').hidden = !choiceText(s); $('plMine').classList.toggle('sent', !d);
+    var run = runList(); $('plPos').textContent = (run.indexOf(s) + 1) + '/' + run.length;
+    renderMenu();
+    $('plPrev').disabled = $('fsPrev').disabled = near(-1) < 0; $('plNext').disabled = $('fsNext').disabled = near(1) < 0;
+    if (force || document.activeElement !== $('plNote')) $('plNote').value = (d && d.note) || '';
+    var why = !!d && d.status === 'rejected' && !d.note.trim();
+    $('plSaved').classList.toggle('warn-t', why); $('plSaved').classList.toggle('mute', !why);
+    $('plSaved').textContent = why ? 'Nên ghi lý do loại ở ô trên để dev biết sửa gì.' : state.noStore ? 'Máy này chặn lưu tạm: hãy bấm Gửi cho dev trước khi đóng trang.'
+      : !d || !d.note ? 'Góp ý tự lưu tạm ' + KEEP_HOURS + ' tiếng trên máy này. Bấm Gửi feedback để gửi ngay (kèm ảnh được), hoặc gửi chung bằng Gửi cho dev.'
+      : d.old ? 'Creative vừa được sửa. Góp ý này viết cho bản trước, xem lại rồi hãy gửi.'
+      : '✓ Đã lưu tạm lúc ' + new Date(d.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ', giữ ' + KEEP_HOURS + ' tiếng. Nhớ bấm Gửi cho dev.';
+    var done = s.status === 'done';
+    ['plOk', 'plBad', 'fsOk', 'fsBad'].forEach(function (k) { $(k).hidden = done; });
+    $('plDone').hidden = !done;
     $('plFbs').innerHTML = (s.feedback || []).map(function (f, k) { return { f: f, k: k }; })
       .sort(function (a, b) { return (!!a.f.done - !!b.f.done) || (b.k - a.k); }) // chưa sửa lên trước, mới nhất lên trước
       .map(function (x) {
@@ -542,9 +845,75 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   function closePlayer() {
     exitFull(); keepPics(); pause.reset();
     $('player').classList.remove('open'); $('player').setAttribute('aria-hidden', 'true');
-    $('plFrame').src = 'about:blank';
+    menu(false);
+    frameGo('about:blank');
     document.body.style.overflow = '';
-    state.cur = -1;
+    var s = state.view[state.cur], card = s && document.querySelector('.card[data-id="' + s.id + '"]');
+    state.cur = -1; state.run = null;
+    saveView();
+    loadList(true).catch(function () { /* mất kết nối: lần cập nhật sau */ });
+    // về đúng chỗ bản vừa chơi trên bảng
+    if (card) { var r = card.getBoundingClientRect(); if (r.top < 100 || r.bottom > window.innerHeight - 70) card.scrollIntoView({ block: 'center' }); }
+  }
+  /** X / Esc: lùi lại mục đã thêm khi mở (cùng kết quả với nút Back). Vào thẳng bằng link / QR thì không có mục nào để lùi. */
+  function leavePlayer() {
+    if (history.state && history.state.board) { history.back(); return; }
+    history.replaceState(null, '', '/');
+    closePlayer();
+  }
+  function wantedId() { return new URLSearchParams(location.search).get('play') || ''; }
+  /** Địa chỉ trang luôn ghi bản đang chơi: F5 mở lại đúng bản, chép link gửi được. */
+  function syncUrl(id, first) {
+    if (wantedId() === id) return;
+    var url = '/?play=' + encodeURIComponent(id);
+    if (first) history.pushState({ board: true }, '', url); else history.replaceState(history.state, '', url);
+  }
+  window.addEventListener('popstate', function () {
+    var id = wantedId();
+    if (!id) { if (state.cur >= 0) closePlayer(); return; }
+    if (state.cur >= 0 && state.view[state.cur].id === id) return;
+    var i = state.view.findIndex(function (s) { return s.id === id; });
+    if (i >= 0) openPlayer(i); else history.replaceState(null, '', '/');
+  });
+  /** Tab, ô tìm, bản đang tích, lượt chơi: nhớ theo tab trình duyệt để F5 không mất. */
+  function saveView() {
+    try { sessionStorage.setItem('pcfweb:view', JSON.stringify({ tab: state.tab, q: state.q, sel: state.sel, run: state.run })); } catch (e) { /* trình duyệt chặn lưu */ }
+  }
+  // Tự nhớ chỗ đang cuộn: bảng nạp sau khi trang mở nên trình duyệt không đặt lại đúng được
+  history.scrollRestoration = 'manual';
+  window.addEventListener('pagehide', function () { try { sessionStorage.setItem('pcfweb:y', String(Math.round(window.scrollY))); } catch (e) { /* bỏ qua */ } });
+  function restoreScroll() { try { window.scrollTo(0, +sessionStorage.getItem('pcfweb:y') || 0); } catch (e) { /* bỏ qua */ } }
+  function restoreView() {
+    var v = null;
+    try { v = JSON.parse(sessionStorage.getItem('pcfweb:view')); } catch (e) { /* bỏ qua */ }
+    if (!v || !LABEL[v.tab]) return false;
+    state.tab = v.tab; state.q = String(v.q || ''); state.sel = v.sel || {}; state.run = v.run || null;
+    $('q').value = state.q;
+    return true;
+  }
+
+  // ---------- danh sách chọn nhanh trong màn chơi ----------
+  function runList() { return state.view.filter(function (s) { return !state.run || state.run[s.id]; }); }
+  function menu(open) {
+    var m = $('plMenu'), was = !m.hidden;
+    if (open === was) return;
+    m.hidden = !open; $('plList').setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    m.style.top = $('plList').closest('.pl-head').getBoundingClientRect().bottom + 'px';
+    $('mQ').value = '';
+    renderMenu();
+    if (!isPhone()) $('mQ').focus(); // điện thoại: đừng bật bàn phím che mất danh sách
+  }
+  function renderMenu() {
+    if ($('plMenu').hidden) return;
+    var q = $('mQ').value.trim().toLowerCase(), cur = state.view[state.cur];
+    var list = runList().filter(function (s) { return !q || (s.id + ' ' + s.name + ' ' + (s.tags || []).join(' ')).toLowerCase().indexOf(q) >= 0; });
+    $('mItems').innerHTML = list.map(function (s) {
+      var c = myChoice(s), tip = choiceText(s), mark = c.status === 'approved' ? '<span class="dr ok-t" title="' + tip + '">✓</span>' : c.status === 'rejected' ? '<span class="dr bad-t" title="' + tip + '">✕</span>' : tip ? '<span class="dr acc-t" title="' + tip + '">✎</span>' : '';
+      return '<button class="m-it' + (s === cur ? ' on" aria-current="true' : '') + '" data-go="' + esc(s.id) + '"><span class="im"' + (s.thumb ? ' style="background-image:url(\'' + esc(s.thumb) + '\')"' : '') + '></span>' +
+        '<span class="tx"><b title="' + esc(s.name) + '">' + esc(s.name) + '</b><span>' + esc(s.id) + ' · ' + esc(statusText(s)) + '</span></span>' + mark + '</button>';
+    }).join('') || '<div class="mute" style="padding:10px">Không có creative nào khớp.</div>';
+    var on = $('mItems').querySelector('.on'); if (on) on.scrollIntoView({ block: 'center' });
   }
 
   // ---------- link riêng (QR) ----------
@@ -590,8 +959,8 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
     api('/api/feedback', { id: s.id, reviewer: who, text: text, images: im }).then(function (r) {
       $('plFb').disabled = false;
       if (!r.ok) { toast('Không gửi được: ' + esc(r.error)); return; }
-      delete texts[s.id]; saveTexts(); delete pics[s.id];
-      if (drafts[s.id]) { drafts[s.id].note = ''; saveDrafts(); } // đã gửi rồi, không gửi lại kèm Duyệt / Loại
+      delete pics[s.id];
+      keep(s.id, { note: '' }); // đã gửi rồi, không gửi lại kèm Duyệt / Loại
       var cur = state.view[state.cur]; if (cur && cur.id === s.id) { $('plNote').value = ''; shots.set([]); }
       s.feedback = (s.feedback || []).concat([r.item]);
       toast('Đã gửi feedback cho dev. Cảm ơn bạn!');
@@ -603,73 +972,68 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   function askSend() {
     var who = $('who').value.trim();
     if (!who) { $('who').focus(); toast('Nhập tên người duyệt trước khi gửi.'); return; }
-    var ids = Object.keys(drafts).sort();
-    var ok = ids.filter(function (id) { return drafts[id].status === 'approved'; });
-    var bad = ids.filter(function (id) { return drafts[id].status === 'rejected'; });
-    $('dlgBody').innerHTML = '<div>Người duyệt: <b>' + esc(who) + '</b></div>' +
-      (ok.length ? '<div style="margin-top:8px" class="ok-t">Duyệt ' + ok.length + '</div><ul>' + ok.map(function (id) { return '<li>' + esc(id) + (drafts[id].note ? ': ' + esc(drafts[id].note) : '') + '</li>'; }).join('') + '</ul>' : '') +
-      (bad.length ? '<div style="margin-top:8px" class="bad-t">Loại ' + bad.length + '</div><ul>' + bad.map(function (id) { return '<li>' + esc(id) + (drafts[id].note ? ': ' + esc(drafts[id].note) : '') + '</li>'; }).join('') + '</ul>' : '');
+    dropExpired();
+    $('dlgBody').innerHTML = '<div>Người duyệt: <b>' + esc(who) + '</b></div>' + ['approved', 'rejected', 'comment'].map(function (st) {
+      var ids = chosen(st);
+      return ids.length ? '<div style="margin-top:8px" class="' + VERDICT[st][1] + '">' + VERDICT[st][0] + ' ' + ids.length + '</div><ul>' + ids.map(function (id) {
+        var note = drafts[id].note.trim();
+        return '<li>' + esc(id) + (note ? ': ' + esc(note) : st === 'rejected' ? ' <input data-why="' + esc(id) + '" maxlength="1000" placeholder="Lý do loại (nên ghi)" aria-label="Lý do loại ' + esc(id) + '">' : '') + '</li>';
+      }).join('') + '</ul>' : '';
+    }).join('');
+    var need = whyInputs();
+    if (need.length > 1) $('dlgBody').insertAdjacentHTML('beforeend', '<button id="whyAll">Dùng lý do đầu tiên cho các ô còn trống</button>');
     $('dlg').showModal();
+    if (need.length) need[0].focus();
   }
+  function whyInputs() { return [].slice.call($('dlgBody').querySelectorAll('[data-why]')); }
   function doSend() {
-    var who = $('who').value.trim();
-    var decisions = Object.keys(drafts).map(function (id) { return { id: id, status: drafts[id].status, note: drafts[id].note || '' }; });
+    var who = $('who').value.trim(), whys = whyInputs();
+    whys.forEach(function (i) { if (i.value.trim()) keep(i.dataset.why, { note: i.value.trim() }); });
+    var sent = chosen('approved').concat(chosen('rejected'), chosen('comment'));
+    var decisions = sent.map(function (id) { return { id: id, status: drafts[id].status || 'comment', note: drafts[id].note || '', ver: drafts[id].ver }; });
     $('dlgYes').disabled = true;
     api('/api/submit', { reviewer: who, decisions: decisions }).then(function (r) {
       $('dlgYes').disabled = false; $('dlg').close();
-      if (!r.ok) { toast('Không gửi được: ' + esc(r.error)); return; }
-      decisions.forEach(function (d) { delete texts[d.id]; }); saveTexts(); // ghi chú đã gửi kèm lựa chọn
-      drafts = {}; saveDrafts();
-      toast('Đã gửi cho dev: <b class="ok-t">' + r.approved.length + ' duyệt</b>, <b class="bad-t">' + r.rejected.length + ' loại</b>. Cảm ơn bạn!', 4500);
-      loadList(true); if (state.info && state.info.dev) loadReviews();
+      if (!r.ok) { toast('Không gửi được: ' + esc(r.error), 6000); loadList(true, true); return; }
+      drafts = readDrafts();
+      sent.forEach(function (id) { if (r.stale.indexOf(id) < 0) delete drafts[id]; });
+      saveDrafts();
+      toast('Đã gửi cho dev: <b class="ok-t">' + r.approved.length + ' duyệt</b>, <b class="bad-t">' + r.rejected.length + ' loại</b>, <b class="acc-t">' + r.comments.length + ' góp ý</b>. ' + (r.stale.length ? 'Chưa gửi ' + esc(r.stale.join(', ')) + ' vì vừa được sửa: chơi lại bản mới rồi gửi.' : 'Cảm ơn bạn!') +
+        (r.mixed.length ? '<br><b class="warn-t">' + esc(r.mixed.join(', ')) + '</b>: có người chọn khác bạn, còn người loại thì chưa build được.' : '') +
+        (r.waiting && r.waiting.length ? '<br>' + r.waiting.map(function (w) { return '<b class="warn-t">' + esc(w.id) + '</b> còn chờ ' + esc(w.by.join(', ')) + ' xem lại'; }).join(', ') + '.' : '') +
+        (r.late.length ? '<br><b class="warn-t">' + esc(r.late.join(', ')) + '</b>: dev đã quyết trước đó, kết quả giữ nguyên. Dev sẽ thấy ý kiến của bạn.' : ''), r.stale.length || r.mixed.length || r.late.length ? 9000 : 4500);
+      loadList(true, true); if (state.info && state.info.dev) loadReviews();
     }).catch(function (e) { $('dlgYes').disabled = false; toast('Mất kết nối tới máy dev: ' + esc(e.message)); });
   }
 
   // ---------- khu dev ----------
+  function renderTodo() {
+    if (!state.info || !state.info.dev || ($('todo').contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) return;
+    var list = state.items.filter(function (s) { return s.todo; });
+    $('todoN').textContent = list.length;
+    $('todo').innerHTML = list.length ? list.map(function (s) {
+      var notes = openNotes(s).concat((s.feedback || []).filter(function (f) { return !f.done; }).map(function (f) { return { by: f.by, at: f.at, status: 'comment', note: f.text || '(chỉ gửi ảnh)', open: true }; }));
+      return '<div class="todo" data-id="' + esc(s.id) + '"><b>' + esc(s.id) + '</b> ' + esc(s.name) + ' <span class="st ' + s.status + '">' + ST_TEXT[s.status] + '</span>' + historyHtml(notes) +
+        '<div class="row"><input maxlength="1000" placeholder="Đã sửa gì (không bắt buộc, người duyệt sẽ thấy)"><button data-fixed="' + esc(s.id) + '">✓ Đã sửa, duyệt lại</button></div></div>';
+    }).join('') + '<div class="mute">Muốn AI sửa theo góp ý: mở Creative Board trong Cocos, tab "Cần sửa".</div>' : '<div class="mute">Không còn góp ý nào chờ sửa.</div>';
+  }
+  function fixed(id, note) {
+    api('/api/fixed', { ids: [id], note: note, seen: state.now }).then(function (r) {
+      toast(r.ok ? esc(id) + ' đã về Chờ duyệt. Mọi người đã chọn cần xem lại; ai quên thì bấm Duyệt trên Creative Board.' : 'Không lưu được: ' + esc(r.error));
+      loadList(true);
+    }).catch(function (e) { toast('Mất kết nối tới máy dev: ' + esc(e.message)); });
+  }
   function loadReviews() {
     api('/api/reviews').then(function (r) {
       if (!r.ok) return;
       $('revs').innerHTML = r.items.length ? r.items.map(function (x) {
-        return '<div class="rev"><b>' + esc(x.by) + '</b> <span class="mute">' + fmtTime(x.at) + '</span> · <span class="ok-t">' + (x.approved || []).length + ' duyệt</span> · <span class="bad-t">' + (x.rejected || []).length + ' loại</span>' +
+        return '<div class="rev"><b>' + esc(x.by) + '</b> <span class="mute">' + fmtTime(x.at) + '</span> · <span class="ok-t">' + (x.approved || []).length + ' duyệt</span> · <span class="bad-t">' + (x.rejected || []).length + ' loại</span>' + ((x.comments || []).length ? ' · <span class="acc-t">' + x.comments.length + ' góp ý</span>' : '') +
           ((x.approved || []).length ? '<div class="ids">✓ ' + x.approved.map(esc).join(', ') + '</div>' : '') +
           ((x.rejected || []).length ? '<div class="ids">✕ ' + x.rejected.map(esc).join(', ') + '</div>' : '') +
           (x.notes || []).map(function (n) { return '<div class="ids">✎ ' + esc(n.id) + ': ' + esc(n.note) + '</div>'; }).join('') + '</div>';
       }).join('') : '<div class="mute">Chưa có lượt gửi nào.</div>';
     });
   }
-  function batchCheck() {
-    $('bStat').textContent = 'Đang kiểm…';
-    return api('/api/batch/check').then(function (c) {
-      var lines = [];
-      lines.push('Bản gốc: ' + (c.from || '—') + (c.builtAt ? ' (' + fmtTime(c.builtAt) + ')' : '') + ' · mạng: ' + ((c.channels || []).join(', ') || '—'));
-      lines.push('Creative đã duyệt: ' + (c.ids || []).length + ' → ' + c.total + ' file vào ' + c.out);
-      (c.skipped || []).forEach(function (s) { lines.push('Bỏ qua ' + s.id + ': ' + s.reason); });
-      (c.warnings || []).forEach(function (w) { lines.push('⚠ ' + w); });
-      (c.errors || []).forEach(function (e) { lines.push('✖ ' + e); });
-      $('bLog').hidden = false; $('bLog').textContent = lines.join('\n');
-      $('bRun').disabled = !c.ok;
-      $('bStat').innerHTML = c.ok ? '<span class="ok-t">Sẵn sàng build ' + c.total + ' file</span>' : '<span class="bad-t">Chưa build được</span>';
-    });
-  }
-  function batchRun() {
-    $('bRun').disabled = true;
-    api('/api/batch', {}).then(function (r) {
-      if (!r.ok) { $('bStat').innerHTML = '<span class="bad-t">' + esc(r.error) + '</span>'; $('bRun').disabled = false; return; }
-      pollBatch();
-    });
-  }
-  function pollBatch() {
-    api('/api/batch').then(function (b) {
-      if (!b.ok) return;
-      $('bProg').hidden = false;
-      $('bProg').firstElementChild.style.width = (b.total ? Math.round(100 * b.done / b.total) : 0) + '%';
-      $('bLog').hidden = false; $('bLog').textContent = (b.log || []).join('\n');
-      if (b.running) { $('bStat').textContent = b.done + '/' + b.total; setTimeout(pollBatch, 700); return; }
-      $('bRun').disabled = false;
-      $('bStat').innerHTML = b.error ? '<span class="bad-t">' + esc(b.error) + '</span>' : '<span class="ok-t">Xong ' + b.written + ' file → ' + esc(b.out) + '</span>';
-    });
-  }
-
   // ---------- sự kiện ----------
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (!b) return; state.tab = b.dataset.tab; render(); });
   $('q').addEventListener('input', function () { state.q = this.value; render(); });
@@ -677,20 +1041,71 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   $('grid').addEventListener('click', function (e) {
     var p = e.target.closest('[data-play]'); if (p) { openPlayer(+p.dataset.play); return; }
     var fb = e.target.closest('[data-fb]'); if (fb) { openPlayer(+fb.dataset.fb); $('plNote').focus(); return; }
+    var h = e.target.closest('[data-his]'); if (h) { var s = state.byId[h.dataset.his]; $('hisTitle').textContent = 'Lịch sử góp ý ' + s.id; $('hisBody').innerHTML = historyHtml(s.history); $('his').showModal(); return; }
     var d = e.target.closest('[data-d]'); if (d) { setDraft(d.closest('.card').dataset.id, d.dataset.d); }
   });
-  $('who').addEventListener('input', function () { store.set('pcfweb:who', this.value.trim()); });
+  $('grid').addEventListener('click', function (e) { if (e.target.dataset.tick) tick(e.target.dataset.tick, e.target.checked, e.shiftKey); });
+  $('grid').addEventListener('mousedown', function (e) { if (e.shiftKey && e.target.closest('.tick')) e.preventDefault(); }); // Shift + bấm: đừng bôi đen chữ
+  $('selAll').addEventListener('click', function () { state.view.forEach(function (s) { state.sel[s.id] = true; }); syncTicks(); });
+  $('selNone').addEventListener('click', function () { state.sel = {}; syncTicks(); });
+  $('selOk').addEventListener('click', function () { bulk(function () { return { status: 'approved', old: false }; }, 'Đã chọn Duyệt cho'); });
+  $('selBad').addEventListener('click', function () { bulk(function () { return { status: 'rejected', old: false }; }, 'Đã chọn Loại cho'); });
+  $('selPlay').addEventListener('click', function () {
+    var ids = ticked(); state.run = {}; ids.forEach(function (id) { state.run[id] = true; });
+    openPlayer(state.view.findIndex(function (s) { return s.id === ids[0]; }));
+    if (state.cur < 0) { state.run = null; saveView(); } // chưa có bản chơi thử
+  });
+  $('selNote').addEventListener('click', function () { $('nTitle').textContent = 'Góp ý cho ' + ticked().length + ' creative đang tích'; $('nText').value = ''; $('nDlg').showModal(); });
+  $('nNo').addEventListener('click', function () { $('nDlg').close(); });
+  $('nYes').addEventListener('click', function () {
+    var t = $('nText').value.trim(); if (!t) { $('nText').focus(); return; }
+    $('nDlg').close();
+    bulk(function (d) { return { note: (d.note ? d.note + '\n' + t : t).slice(0, 1000), old: false }; }, 'Đã thêm góp ý cho');
+  });
+  $('who').addEventListener('input', function () { store.set('pcfweb:who', this.value.trim()); render(true); });
+  // Mở board ở tab khác (cùng trình duyệt): chọn ở tab này thì tab kia đổi theo
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'pcfweb:who') $('who').value = store.get('pcfweb:who', '');
+    else if (e.key !== null && e.key !== draftKey()) return;
+    drafts = readDrafts(); planExpire();
+    render(true);
+  });
   $('send').addEventListener('click', askSend);
-  $('clear').addEventListener('click', function () { if (confirm('Bỏ mọi lựa chọn chưa gửi?')) { drafts = {}; saveDrafts(); render(true); } });
+  $('clear').addEventListener('click', function () { if (confirm('Bỏ mọi lựa chọn và góp ý chưa gửi? Kết quả đã gửi không đổi.')) { drafts = {}; saveDrafts(); render(true); } });
   $('dlgNo').addEventListener('click', function () { $('dlg').close(); });
   $('dlgYes').addEventListener('click', doSend);
-  $('plClose').addEventListener('click', closePlayer);
+  $('dlgBody').addEventListener('click', function (e) {
+    if (e.target.id !== 'whyAll') return;
+    var all = whyInputs(), first = all.filter(function (i) { return i.value.trim(); })[0];
+    if (!first) { all[0].focus(); return; }
+    all.forEach(function (i) { if (!i.value.trim()) i.value = first.value; });
+  });
+  $('hisClose').addEventListener('click', function () { $('his').close(); });
+  $('todo').addEventListener('click', function (e) { var b = e.target.closest('[data-fixed]'); if (b) { b.disabled = true; fixed(b.dataset.fixed, b.previousElementSibling.value); } });
+  $('plClose').addEventListener('click', leavePlayer);
+  $('plList').addEventListener('click', function () { menu($('plMenu').hidden); });
+  $('mQ').addEventListener('input', renderMenu);
+  $('mQ').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); menu(false); $('plList').focus(); }
+    else if (e.key === 'Enter') { var b = $('mItems').querySelector('[data-go]'); if (b) b.click(); }
+  });
+  $('mItems').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-go]'); if (!b) return;
+    var i = state.view.findIndex(function (s) { return s.id === b.dataset.go; });
+    menu(false);
+    if (i >= 0 && i !== state.cur) openPlayer(i);
+    if (isPhone()) enterFull(); else $('plList').focus();
+  });
+  $('fsList').addEventListener('click', function () { exitFull(); $('player').scrollTo(0, 0); menu(true); });
   $('plOk').addEventListener('click', function () { setDraft(state.view[state.cur].id, 'approved'); });
-  $('plBad').addEventListener('click', function () { setDraft(state.view[state.cur].id, 'rejected'); });
+  $('plBad').addEventListener('click', function () {
+    var id = state.view[state.cur].id;
+    setDraft(id, 'rejected');
+    var d = drafts[id];
+    if (d && d.status === 'rejected' && !d.note.trim() && !isPhone()) $('plNote').focus();
+  });
   $('plNote').addEventListener('input', function () {
-    var id = state.view[state.cur].id, d = drafts[id];
-    texts[id] = this.value; if (!this.value) delete texts[id]; saveTexts();
-    if (d) { d.note = this.value; saveDrafts(); }
+    keep(state.view[state.cur].id, { note: this.value, old: false });
   });
   $('plFb').addEventListener('click', sendFeedback);
   $('plFbs').addEventListener('click', function (e) { // nút chỉ có trên máy dev, server cũng chỉ nhận từ máy dev
@@ -702,21 +1117,21 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
       s.feedback[k] = r.item; loadList(true);
     }).catch(function (e2) { el.disabled = false; toast('Mất kết nối tới máy dev: ' + esc(e2.message)); });
   });
-  $('fsFb').addEventListener('click', function () { exitFull(); $('plNote').focus(); $('plNote').scrollIntoView({ block: 'center' }); });
   $('plPause').addEventListener('click', pause.toggle);
+  $('plPause2').addEventListener('click', pause.toggle);
   $('fsPause').addEventListener('click', pause.toggle);
-  $('plPrev').addEventListener('click', function () { if (state.cur > 0) openPlayer(state.cur - 1); });
-  $('plNext').addEventListener('click', function () { if (state.cur < state.view.length - 1) openPlayer(state.cur + 1); });
-  $('plReload').addEventListener('click', function () { var s = state.view[state.cur]; $('plEvents').textContent = ''; $('plFrame').src = playUrl(s.id) + '&r=' + Date.now(); });
+  $('plPrev').addEventListener('click', function () { var i = near(-1); if (i >= 0) openPlayer(i); });
+  $('plNext').addEventListener('click', function () { var i = near(1); if (i >= 0) openPlayer(i); });
+  $('plReload').addEventListener('click', function () { var s = state.view[state.cur]; $('plEvents').textContent = ''; frameGo(playUrl(s.id) + '&r=' + Date.now()); });
   $('plNew').addEventListener('click', function () { window.open(playUrl(state.view[state.cur].id), '_blank'); });
   $('plShare').addEventListener('click', function () { shareAct(state.view[state.cur].id, 'open'); });
+  $('plShare2').addEventListener('click', function () { $('plShare').click(); });
   $('shHost').addEventListener('change', showShare);
   $('shCopy').addEventListener('click', copyShare);
   $('shAuto').addEventListener('change', function () { shareAct(sh.id, this.checked ? 'auto-on' : 'auto-off'); });
   $('shClose').addEventListener('click', function () { $('shDlg').close(); });
   $('shRenew').addEventListener('click', function () { if (!sh.on || confirm('Tạo lại link? Link và QR đã gửi trước đó sẽ không mở được nữa.')) shareAct(sh.id, 'renew'); });
   $('shStop').addEventListener('click', function () { if (confirm('Tắt link? Người đã nhận link sẽ không mở được nữa.')) shareAct(sh.id, 'off'); });
-  $('plRot').addEventListener('click', function () { state.rot = !state.rot; fitDevice(); });
   $('plFull').addEventListener('click', enterFull);
   $('fsMenu').addEventListener('click', function () { $('fsBar').classList.toggle('open'); });
   $('fsOk').addEventListener('click', function () { $('plOk').click(); });
@@ -725,42 +1140,59 @@ dialog ul{margin:6px 0;padding-left:18px;max-height:200px;overflow:auto;color:va
   $('fsNext').addEventListener('click', function () { $('plNext').click(); });
   $('fsReload').addEventListener('click', function () { $('fsBar').classList.remove('open'); $('plReload').click(); });
   $('fsExit').addEventListener('click', exitFull);
-  $('plDev').addEventListener('change', function () { store.set('pcfweb:dev', this.value); fitDevice(); });
+  $('fsNote').addEventListener('click', function () { exitFull(); $('plNote').scrollIntoView({ block: 'center' }); $('plNote').focus(); });
   window.addEventListener('resize', function () { if (state.cur >= 0) fitDevice(); });
+  function playerKey(k) {
+    if (k === 'Escape') { if (!$('plMenu').hidden) menu(false); else if (state.full) exitFull(); else leavePlayer(); }
+    else if (k === 'ArrowRight' || k === 'ArrowDown') $('plNext').click();
+    else if (k === 'ArrowLeft' || k === 'ArrowUp') $('plPrev').click();
+    else return false;
+    return true;
+  }
   window.addEventListener('message', function (e) {
-    if (!e.data || !e.data.pcf || state.cur < 0) return;
+    if (!e.data || state.cur < 0 || e.source !== $('plFrame').contentWindow) return;
+    if (e.data.plyKey) { playerKey(e.data.plyKey); return; }
+    if (!e.data.pcf) return;
     var t = { cta: 'Người chơi bấm Install / mở store (CTA)', end: 'Hết màn: hiện endcard (game_end)' }[e.data.pcf];
     if (t) $('plEvents').textContent = '● ' + t + '  ' + new Date().toLocaleTimeString('vi-VN');
   });
   document.addEventListener('keydown', function (e) {
     if (state.cur < 0 || $('shDlg').open || /input|textarea|select/i.test(document.activeElement.tagName)) return;
-    if (e.key === 'Escape') { if (state.full) exitFull(); else closePlayer(); }
-    else if (e.key === 'f' || e.key === 'F') { if (state.full) exitFull(); else enterFull(); }
-    else if (e.key === 'a' || e.key === 'A') { try { var ap = $('plFrame').contentWindow.__plyAutoPlay; if (ap) ap.set(!ap.get()); } catch (x) { /* chưa tải */ } }
-    else if (e.key === 'ArrowRight') $('plNext').click();
-    else if (e.key === 'ArrowLeft') $('plPrev').click();
+    if (playerKey(e.key)) e.preventDefault();
+    else if (!state.ply && (e.key === 'f' || e.key === 'F')) { if (state.full) exitFull(); else enterFull(); }
+    else if (e.key === 'a' || e.key === 'A') { try { var ap = PcfGameWin($('plFrame')).__plyAutoPlay; if (ap) ap.set(!ap.get()); } catch (x) { /* chưa tải */ } }
   });
   document.addEventListener('click', function (e) {
     var c = e.target.closest('[data-copy]'); if (!c) return;
     var v = c.dataset.copy;
     (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('Đã chép link: ' + esc(v)); }, function () { prompt('Chép link này:', v); });
   });
-  $('bCheck').addEventListener('click', batchCheck);
-  $('bRun').addEventListener('click', batchRun);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) expire(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) expire(); });
 
   // ---------- khởi động ----------
+  dropExpired();
   $('who').value = store.get('pcfweb:who', '');
   state.sort = store.get('pcfweb:sort', 'new'); $('sort').value = state.sort;
-  var dv = store.get('pcfweb:dev', ''); if (dv) $('plDev').value = dv;
+  var restored = restoreView(), run = state.run; // F5: tab, ô tìm, bản đang tích, lượt chơi như trước
   loadInfo().then(function () {
-    if (state.info.dev) { loadReviews(); api('/api/batch').then(function (b) { if (b.ok && b.running) pollBatch(); }); }
+    if (state.info.dev) loadReviews();
     return loadList();
   }).then(function () {
-    if (!state.counts.pending) { state.tab = 'all'; render(); }
+    var want = wantedId(); // F5 khi đang chơi, hoặc link / QR mở thẳng một creative
+    var find = function () { return state.view.findIndex(function (s) { return s.id === want; }); };
+    if (!restored && !state.counts.pending) { state.tab = 'all'; render(); }
+    if (restored) restoreScroll();
+    if (!want) { state.run = null; saveView(); return; }
+    if (find() < 0) { state.tab = 'all'; state.q = $('q').value = ''; render(); } // link tới bản nằm ngoài bộ lọc
+    state.run = run && run[want] ? run : null;
+    var at = find();
+    if (at >= 0) openPlayer(at);
+    else { state.run = null; history.replaceState(null, '', '/'); toast('Không có creative ' + esc(want) + ' trên board.'); }
   }).catch(function (e) { toast('Không tải được board: ' + esc(e.message), 8000); });
   // cập nhật trạng thái định kỳ (người khác vừa gửi duyệt, dev vừa build lại)
   setInterval(function () {
-    if (document.hidden || state.cur >= 0) return;
+    if (document.hidden) return;
     loadInfo().then(function () { return loadList(true); }).then(function () { if (state.info.dev) loadReviews(); });
   }, 20000);
 })();

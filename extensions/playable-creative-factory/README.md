@@ -35,14 +35,27 @@ Game chưa có `creatives/contract.json` thì job đầu tiên tự thêm bướ
 ## Creative Board
 
 - Lưới thumbnail (ảnh chụp game thật với từng creative), cỡ ảnh S / M / L, **phân trang** 12 / 24 / 48 / 96 mỗi trang.
-- Tab trạng thái có đếm số: Tất cả, Chờ duyệt, Đã duyệt, Xong, Bị loại, Lỗi, Đã ẩn (chỉ hiện khi có creative đã xoá khỏi board). Tìm theo id / tên / tag, lọc theo job, sắp theo mới nhất / cũ nhất / điểm AI / tên.
+- Tab trạng thái có đếm số: Tất cả, Chờ duyệt, Đã duyệt, Xong, Bị loại, Ý kiến khác nhau (còn người loại, hoặc có ý kiến gửi sau khi dev quyết), Lỗi, Cần sửa (chỉ hiện khi còn góp ý chưa xử lý), Đã ẩn (chỉ hiện khi có creative đã xoá khỏi board). Tìm theo id / tên / tag, lọc theo job, sắp theo mới nhất / cũ nhất / điểm AI / tên.
 - Mỗi thẻ: trạng thái, điểm của người duyệt AI, nhãn "Gốc" / "Đang dùng", nút **Duyệt** (bản đã duyệt thì thành **↺ Bỏ duyệt**: về Chờ duyệt), **Loại**, **▶ Chơi thử**, **🗑 Xoá**.
-- Chọn nhiều (ô vuông góc dưới ảnh, hoặc Ctrl/Shift + click): Duyệt / Loại / Về chờ duyệt / Chụp lại / Xoá hàng loạt.
-- Bấm ảnh để mở **chi tiết**: ảnh lớn, đánh giá AI (khớp yêu cầu, giữ luật, chơi được, issue), lỗi kiểm JSON, thay đổi so với gốc (tham số, skin, feature, màu), ghi chú của AI, yêu cầu của job, JSON đầy đủ, ô ghi chú của người duyệt. Phím tắt: **A** duyệt / bỏ duyệt (bỏ duyệt thì ở lại creative đó), **R** loại, **Delete** xoá, **← / →** creative trước / sau (duyệt xong tự sang cái kế tiếp), **Esc** đóng.
+- Chọn nhiều (ô vuông góc dưới ảnh, hoặc Ctrl/Shift + click): Duyệt / Loại / Về chờ duyệt / Sửa theo góp ý / Đã sửa, duyệt lại / Chụp lại / Xoá hàng loạt.
+- Bấm ảnh để mở **chi tiết**: ảnh lớn, đánh giá AI (khớp yêu cầu, giữ luật, chơi được, issue), lỗi kiểm JSON, thay đổi so với gốc (tham số, skin, feature, màu), ghi chú của AI, yêu cầu của job, JSON đầy đủ, lịch sử góp ý, ô góp ý của dev. Phím tắt: **A** duyệt / bỏ duyệt (bỏ duyệt thì ở lại creative đó), **R** loại, **Delete** xoá, **← / →** creative trước / sau (duyệt xong tự sang cái kế tiếp), **Esc** đóng.
 - **Áp dụng vào scene**: chép creative vào `assets/9.Levels/creatives/active.json`; scene không đổi. Sau đó Build như thường (docs/03) để xuất playable của creative đó. Xuất nhiều creative cùng lúc thì dùng **Build hàng loạt** (dưới).
 - **🗑 Xoá** (thẻ, khung chi tiết, thanh chọn nhiều) hỏi hai cách:
   - **Chỉ xoá khỏi board**: đánh dấu `hidden` trong `board.json`, JSON + thumbnail giữ nguyên trong `creatives/`. Creative ẩn không hiện ở các tab khác, không vào Build hàng loạt, không được chụp lại khi bấm Chụp tất cả. Xem và **↺ Hiện lại** ở tab **Đã ẩn**.
   - **Xoá hoàn toàn** (hỏi xác nhận lần hai): xoá hẳn `creatives/levels/<id>.json` và thumbnail, không qua `_trash`, không hoàn tác. `board.json` giữ dòng `{ deleted }` để id không bị cấp lại. Creative gốc (baseline của hợp đồng) không xoá hoàn toàn được; `active.json` đang áp dụng không bị đụng tới.
+- **Góp ý và duyệt lại**: cả game chung một board, mỗi creative có lượt duyệt riêng. Lượt mới bắt đầu khi creative được sửa.
+  - **Lịch sử góp ý** (khung chi tiết, và trên Board web): ai duyệt / loại / góp ý, lúc nào, cho bản nào, đã sửa gì. Chỉ ghi thêm, không ghi đè, không giới hạn số dòng (`human` trong `board.json`; `note` là góp ý mới nhất).
+  - Tab **Cần sửa** gom creative còn góp ý chưa xử lý (nhãn 💬 trên thẻ). Để trống ô sửa rồi bấm **✎ Sửa theo góp ý** thì AI nhận mọi góp ý chưa xử lý của creative đó; có viết yêu cầu thì AI nhận cả hai.
+  - AI sửa xong (đủ hoặc một phần) thì góp ý được đóng và creative về Chờ duyệt, nhãn "Đã sửa, duyệt lại". AI không sửa được, creative lỗi sau khi sửa, hoặc **↶ Hoàn tác** thì góp ý vẫn mở. Góp ý gửi tới trong lúc AI đang sửa cũng vẫn mở.
+  - Góp ý gửi bằng **💬 Gửi feedback** (kèm ảnh được) cũng nằm trong tab Cần sửa và được đưa cho AI. Loại này chỉ đóng khi bấm **✓ Sửa xong** hoặc **✓ Đã sửa, duyệt lại**, Duyệt không tự đóng.
+  - Sửa tay (code, asset): bấm **✓ Đã sửa, duyệt lại**, kèm lời nhắn cho người duyệt nếu cần.
+  - Người duyệt bấm Duyệt thì góp ý trước đó của chính họ được đóng; dev bấm Duyệt thì đóng mọi góp ý.
+- **Nhiều người duyệt**: mọi người góp ý, dev quyết cuối cùng.
+  - Tính lần chọn cuối của từng người (tên không phân biệt hoa thường, khoảng trắng). Có người duyệt và không ai loại thì Đã duyệt, một người cũng đủ. Chỉ viết góp ý thì không tính là một lựa chọn.
+  - Còn một người loại thì chưa build được: cùng có người duyệt là **Ý kiến khác nhau** (`mixed`, có tab riêng), không ai duyệt là Bị loại. Bấm Loại mà chưa ghi lý do thì web nhắc, không bắt buộc.
+  - Sửa xong thì về Chờ duyệt và mọi người đã chọn đều xem lại (nhãn "Đã sửa, chờ 3 người xem lại"). Tất cả bấm Duyệt thì thành Đã duyệt; ai quên thì dev bấm Duyệt để build luôn.
+  - **Dev bấm Duyệt / Loại trên Creative Board là quyết định cao nhất**, vượt mọi ý kiến, kể cả khi có người chưa xem lại. Ý kiến trái gửi sau vẫn được ghi, không lật kết quả: thẻ hiện "Có ý kiến mới" và nằm trong tab Ý kiến khác nhau tới khi dev bấm **Giữ** hoặc đổi. Creative được sửa sau đó thì vòng duyệt mở lại.
+  - Dev đưa về Chờ duyệt (Bỏ duyệt) thì hỏi lại mọi người từ đầu. Ý kiến cũ còn trong lịch sử.
 - **Tạo biến thể**: mở Creative Factory với "Dựa trên" = creative đang xem.
 - **✎ Sửa bằng prompt** (khung chi tiết): viết điều cần sửa cho **đúng creative đang xem** (ví dụ "tay hướng dẫn hiện từ đầu, thêm 2 squishy") rồi bấm **✎ Sửa** (hoặc Ctrl+Enter). AI sửa đè `creatives/levels/<id>.json`, **giữ nguyên id**, rồi tool kiểm JSON + chụp lại; creative về **Chờ duyệt** (điểm AI cũ bị bỏ vì là của bản trước).
   - Sửa nhiều cái: mở từng creative, gõ yêu cầu, bấm Sửa. Các yêu cầu xếp **hàng đợi** (thẻ có nhãn "✎ Chờ sửa" / "✎ Đang sửa"); khi rảnh, mọi yêu cầu đang chờ được gom vào **một job sửa** (một phiên AI). Có job khác đang chạy (tạo creative, chụp, build hàng loạt) thì đợi nó xong. Bấm Sửa lại trên creative đang chờ thì thay yêu cầu; đang sửa thì yêu cầu mới chạy ngay sau.
@@ -61,10 +74,15 @@ Thumbnail chụp bằng Edge/Chrome headless: editor đang mở project thì dù
 Server `web/server.js` chạy trên máy dev; người cùng mạng mở link để xem, chơi thử và duyệt, không cần Cocos.
 
 - **Tự bật** khi editor mở project có `creatives/` (cổng 7710, bận thì 7711…). Menu **Tools → Creative Board (Web)** hoặc nút **🌐 Board web** trên Creative Board: mở trình duyệt và hiện link LAN (`http://<IP máy dev>:7710/`) để gửi người duyệt. Lần đầu Windows hỏi tường lửa: **Cho phép** (mạng Private). Ngoài editor: `node cli.js --project <game> --web` hoặc `node web/server.js --project <game>`.
-- **Chơi thử** chạy `build/web-mobile` với JSON của creative chèn vào `index.html` (cùng cách Build hàng loạt), trong khung điện thoại (iPhone / Android / iPad, xoay ngang). PlayableSDK giả báo khi người chơi bấm Install (CTA) / hết màn. Bản build cũ hơn `assets/` thì board hiện cảnh báo "Bản chơi thử cũ hơn code": dev Build lại Web Mobile (Build panel) là board tự dùng bản mới.
-- **Duyệt**: người duyệt nhập tên, chọn ✓ Duyệt / ✕ Loại (kèm ghi chú) trên từng creative. Lựa chọn là nháp, lưu trên trình duyệt của họ, tới khi bấm **Gửi cho dev**: trạng thái ghi vào `board.json` (thêm `by`, `note` = "tên: ghi chú", lịch sử `human`), lượt gửi lưu ở `creatives/reviews/<giờ>_<tên>.json`.
+- **Chơi thử** chạy `build/web-mobile` với JSON của creative chèn vào `index.html` (cùng cách Build hàng loạt), bằng **ply-preview nhúng ngay trong trang** (extension `ply-preview` nằm cạnh): đủ thiết bị, xoay ngang, tắt tiếng, chụp hình, nhật ký, kiểm tra CTA / game_end, QR mở thẳng creative đó trên điện thoại (`/?play=<id>`). Cột trái là phần duyệt và góp ý; ← → sang creative khác (giữ thiết bị đang chọn). Trên điện thoại thì chơi thẳng toàn màn hình, nút ☰ có Duyệt / Loại / Góp ý. Creative chạy theo scene hoặc có file build riêng cũng chơi trong khung này. Thiếu `ply-preview` thì dùng khung điện thoại đơn giản. Dung lượng và store link không chấm ở đây (bản chưa đóng gói): kiểm file đã build bằng Ply Preview. Bản build cũ hơn `assets/` thì board hiện cảnh báo "Bản chơi thử cũ hơn code": dev Build lại Web Mobile (Build panel) là board tự dùng bản mới.
+- **Duyệt**: người duyệt nhập tên, chọn ✓ Duyệt / ✕ Loại hoặc chỉ viết góp ý trên từng creative, rồi bấm **Gửi cho dev**: thêm vào lịch sử trong `board.json`, lượt gửi lưu ở `creatives/reviews/<giờ>_<tên>.json`. Thẻ và màn chơi hiện ai đã chọn gì (✓ An, Bình · ✕ Chi). Quy tắc khi lệch ý: xem "Nhiều người duyệt" ở trên.
+- **Nút Duyệt / Loại** ngoài bảng và trong màn chơi luôn giống nhau, kể cả khi mở board ở hai tab: sáng theo nháp chưa gửi ("Bạn chọn: duyệt · chưa gửi"), không có nháp thì theo ý kiến đã gửi ("Bạn đã duyệt", tính theo tên đang nhập). Đang chơi thì ý kiến của người khác tự cập nhật khoảng 20 giây một lần, game không nạp lại.
+- **Nháp** (lựa chọn và góp ý chưa gửi) lưu trên trình duyệt của người duyệt theo từng phím gõ, đóng màn chơi hay tải lại trang không mất. Giữ **8 tiếng** kể từ lần sửa cuối của từng nháp. Trang đang mở thì tự xoá đúng lúc hết hạn; trang đã đóng thì xoá ngay khi mở lại, trước khi hiện ra. Creative được sửa trong lúc đó: lựa chọn Duyệt / Loại bị bỏ, góp ý giữ lại; server từ chối kết quả của bản cũ.
 - **Báo dev**: thông báo Windows (bấm để mở board), dòng log trong Console, Creative Board trong editor tự làm mới.
-- **Khu Dev** (chỉ hiện khi mở bằng `localhost` trên máy dev): link LAN để chép, danh sách các lượt gửi duyệt kèm ghi chú, **Kiểm tra** + **📦 Build hàng loạt** các bản đã duyệt (như nút trong editor, ra `build/creatives/<Name>/`). Máy khác không gọi được các API này.
+- **Khu Dev** (chỉ hiện khi mở bằng `localhost` trên máy dev): link LAN để chép, **Góp ý cần sửa** (nút ✓ Đã sửa, duyệt lại), danh sách các lượt gửi duyệt kèm ghi chú. Máy khác không gọi được các API này. Web không có build: build ở Creative Board trong editor.
+- **Tích chọn nhiều**: ô tích ở góc mỗi thẻ (giữ Shift để tích cả dãy, có "Tích hết"), rồi Duyệt, Loại, thêm góp ý chung, hoặc **Chơi lần lượt** các bản đang tích. Vẫn là nháp cho tới khi bấm **Gửi cho dev**. Đổi bộ lọc thì bản không còn hiện sẽ bị bỏ tích.
+- **Chuyển bản khi đang chơi**: ← Trước, Sau → và nút **☰ n/N** ở giữa mở danh sách có ảnh + ô tìm để nhảy thẳng tới một creative (điện thoại toàn màn hình: ☰ → Danh sách). Đang Chơi lần lượt thì danh sách chỉ gồm các bản đã tích.
+- **Địa chỉ trang ghi bản đang chơi** (`/?play=<id>`): F5 mở lại đúng bản, chép link gửi được; ✕, Esc hoặc Back về bảng chọn. F5 giữ tab, ô tìm, bản đang tích và chỗ cuộn (theo từng tab trình duyệt).
 
 ### Ver chạy theo scene (không cần build)
 
@@ -134,6 +152,8 @@ Gửi cho người khác xem **đúng một creative**: bấm **▦ QR** trên t
 
 ### Build hàng loạt theo scene
 
+Tích sẵn các bản đã duyệt mà chưa build, hoặc đã sửa JSON / file scene sau lần build. Tool không nhận ra khi chỉ sửa script, prefab hay ảnh: tự tích bản muốn build lại. Chế độ này không chia thư mục theo đợt.
+
 Dùng khi creative khai `scene` hoặc project chưa data hoá (không có CreativeLoader); hộp thoại tự chọn chế độ này. Tool chép project sang thư mục tạm rồi build Cocos bằng CLI theo cấu hình Build panel (mạng, store link, nén), **mỗi scene một lần**, sau đó xuất ra mọi ver của scene đó: `intro` và `storeFromMap` được chèn vào HTML, `GameManager.onLoad` đọc `window.__PCF_CREATIVE__`. Phải lưu scene trước khi build (tool đọc file trên ổ đĩa). Ver khác nhánh hoặc chỉ có file build sẵn thì bỏ qua. Mẫu tên mặc định `{kenh}_{nhan}`. Build lỗi thì kết quả lần trước vẫn còn.
 
 Kết quả: **mỗi creative một thư mục, đủ các mạng bên trong**. Nút **📦 Build** trên thẻ build riêng một creative.
@@ -151,21 +171,24 @@ Build lại chỉ thay file của creative và mạng đang chọn, thư mục k
 Cocos chỉ build được một playable mỗi lần. Build hàng loạt **build một lần** rồi nhân bản ra mọi creative: tool chèn `<script id="pcf-creative">window.__PCF_CREATIVE__={…}</script>` ngay sau `<head>` của từng file HTML (với file zip thì chèn vào các `.html` bên trong zip, các file khác giữ nguyên). CreativeLoader (runtime v2) đọc biến này ở mọi bản, kể cả release. 50 creative × 9 mạng mất vài giây.
 
 1. **Build panel → Web Mobile** như thường: Name, store link iOS / Android, chọn các mạng (chip), MD5 Cache tắt → **Build** (một lần, creative nào đang ở `active.json` cũng được).
-2. Creative Board → **📦 Build hàng loạt** (mọi creative **Đã duyệt**), hoặc chọn nhiều rồi bấm **📦 Build bản đã chọn**.
+2. Creative Board trong editor → **📦 Build**. Mục 1 của hộp thoại là danh sách creative có **ô tích**: tích sẵn các bản **đã duyệt mà chưa build, hoặc đã sửa sau lần build**. Chọn nhanh: Chưa build, từng đợt, Tất cả, Bỏ tích hết; giữ Shift để tích cả dãy. Hoặc tích thẳng trên board (giữ Shift để tích cả dãy, kể cả qua trang khác; **Chọn hết** lấy mọi bản khớp bộ lọc) rồi bấm **📦 Build N bản đã chọn** thì tích đúng các bản đó.
+   - **Đợt** (V1, V2…): mỗi đợt ra một thư mục riêng; creative chưa có đợt được xếp vào đợt vừa build. Xếp tay: chọn thẻ → ô Đợt → **Xếp đợt**. Board lọc được theo đợt và tình trạng build.
+   - **Sổ build** `creatives/builds.json` (vào git): creative nào đã build, lúc nào, đợt nào, mạng nào, theo nội dung JSON lúc đó. Creative sửa sau đó tự chuyển thành "Sửa sau build". Đủ mọi mạng đã chọn trong lần build mới được ghi.
+   - Bản đã giao từ trước khi có sổ: tích rồi bấm **Đánh dấu đã build** (không tạo file).
 3. **Đặt tên**: mục 1 của hộp thoại có cột **Tên khi build** cho từng creative (ví dụ `V3_FreeShop`; cũng sửa được ở ô cạnh ghi chú trong khung chi tiết, lưu trong `board.json`). Mục 4 có **Mẫu tên file**, mặc định `{kenh}_{ten}_{nhan}`: `{kenh}` mạng, `{ten}` Name ở Build panel, `{nhan}` Tên khi build (trống thì là id), `{id}`, `{game}`. Ví dụ `AppLovin_MysteryScoop_V3_FreeShop.html`. Dấu tiếng Việt và ký tự lạ bị bỏ; hai creative trùng tên thì tự thêm `_<id>`. Cột Tên file xem trước kết quả.
 4. Hộp thoại hiện bản build gốc (mới nhất trong `build/playable/`, đổi được), các mạng tìm thấy (bỏ tích mạng không cần), kết quả kiểm tra, thư mục kết quả → bấm **Build N creative × K mạng**.
 
 Kết quả, mỗi mạng một thư mục:
 
 ```
-build/creatives/<Name>/
+build/creatives/<Name>/<Đợt>/
   AppLovin/AppLovin_<Name>_c0003.html …
   Facebook/Facebook_<Name>_c0003.zip …
   …
   pcf-batch.json           bản gốc, giờ build, danh sách creative, file + dung lượng từng mạng, file lỗi
 ```
 
-- Thư mục kết quả bị xoá và ghi lại mỗi lần build hàng loạt. Tool từ chối ghi vào thư mục đã có file khác (không có `pcf-batch.json`).
+- Build lại vào một đợt đã có: chỉ thay file của creative đang tích, file khác giữ nguyên; đợt khác không bị đụng tới. Tool từ chối ghi vào thư mục đã có file khác (không có `pcf-batch.json`).
 - JSON nhúng vào playable bỏ các khoá chỉ dùng cho tool (`source` có prompt, `notes`, `tags`, `base`, `created`, `thumb`, `$schema`).
 - Kiểm tra trước khi build: runtime Creative ≥ v2 (project cũ: nút **⤒ Cập nhật runtime** chép CreativeLoader mới, rồi Build lại một lần), scene có CreativeLoader, bản gốc build sau lần sửa runtime, bundle `build/web-mobile` của lần build đó có code đọc `__PCF_CREATIVE__`, creative không lỗi JSON. Cảnh báo (vẫn build được): `assets/` có file sửa sau lần build, file trong thư mục gốc không cùng một lần build.
 - Chơi thử các bản đã xuất: **Tools → Ply Preview**, đổi thư mục tổng sang `build/creatives/<Name>`.
@@ -208,7 +231,9 @@ creatives/
   validate.js              (tuỳ chọn) luật riêng của game cho level (giải được, đủ bộ…)
   levels/<id>.json         creative (schema pcf-creative/1)
   thumbs/<id>.jpg          thumbnail
-  board.json               trạng thái duyệt, điểm, nhận xét AI, ghi chú người duyệt, revisions (lịch sử sửa bằng prompt), hidden (đã xoá khỏi board), deleted (đã xoá hẳn), webHidden (không hiện trên Board web)
+  board.json               trạng thái duyệt, điểm, nhận xét AI, human (lịch sử góp ý), note (góp ý mới nhất), revisions (lịch sử sửa bằng prompt), hidden (đã xoá khỏi board), deleted (đã xoá hẳn), webShown (hiện trên Board web), feedback (góp ý kèm ảnh)
+  builds.json              sổ build: creative nào đã build, lúc nào, mạng nào
+  reviews/<giờ>_<tên>.json  từng lượt gửi duyệt từ Board web
   _trash/<giờ>/            bản bị loại đã dọn
 assets/7.Scripts/Creative/ runtime: Creative.ts (singleton creative), CreativeLoader.ts, CreativeAssets.ts
 assets/9.Levels/creatives/ active.json (creative đang chạy), CreativeAssets.prefab (kho asset gọi bằng tên)
@@ -220,7 +245,7 @@ assets/9.Levels/creatives/ active.json (creative đang chạy), CreativeAssets.p
   share.json               link riêng (QR) của từng creative
   editor.json              cổng cầu nối editor (pcf.js refresh / attach-loader)
 .claude/skills/pcf-*/      skill đã dùng cho job
-build/creatives/<Name>/    kết quả Build hàng loạt: <Mạng>/<tên theo mẫu, mặc định Mạng_Name_nhãn>.html|zip + pcf-batch.json (trong build/, đã gitignore)
+build/creatives/<Name>/<Đợt>/  kết quả Build hàng loạt: <Mạng>/<tên theo mẫu, mặc định Mạng_Name_nhãn>.html|zip + pcf-batch.json (trong build/, đã gitignore)
 ```
 
 ## Runtime cho người viết gameplay
@@ -247,8 +272,10 @@ node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --lis
 node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --render missing
 node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --hide c0003,c0005   # xoá khỏi board (--unhide để hiện lại)
 node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --delete c0003       # xoá hẳn file
-node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --batch-build --check
-node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --batch-build [--from build/playable/<Name>] [--ids c0001,c0004] [--channels AppLovin,Unity] [--out build/creatives/x]
+node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --batch-build --check      # mặc định: bản cần build (--all = mọi bản đã duyệt)
+node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --batch-build [--from build/playable/<Name>] [--ids c0001,c0004] [--channels AppLovin,Unity] [--round V2] [--out build/creatives/x]
+node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --round V1 --ids c0001,c0002       # xếp đợt
+node extensions/playable-creative-factory/cli.js --project "F:/Git/MyGame" --mark-built c0001,c0002 [--round V1]     # đã giao từ trước (--unmark-built <id> để bỏ)
 ```
 
 ## Skill
@@ -265,7 +292,7 @@ Cách học giống Playable Factory: AI sửa bản copy, tool từ chối file
 ## Bảo vệ
 
 - AI chỉ ghi trong project game. Đầu vào tham khảo và thư mục của các extension factory chỉ đọc.
-- Tool chặn AI sửa script lõi của base (`UI`, `SoundManager`, `PointerController`, `GameController`, `Pool/*`), runtime Creative, `active.json`, `board.json`. Scope "Chỉ dữ liệu" chặn mọi file `.ts`. Người duyệt AI bị chặn ghi `assets/`, `settings/`, `creatives/`; lỡ sửa thì tool hoàn tác vào `git stash`.
+- Tool chặn AI sửa script lõi của base (`UI`, `SoundManager`, `PointerController`, `GameController`, `Pool/*`), runtime Creative, `active.json`, `board.json`. Scope "Chỉ dữ liệu" chặn mọi file `.ts`. Người duyệt AI bị chặn ghi `assets/`, `settings/`, `creatives/`; lỡ sửa thì tool hoàn tác vào `git stash` (trừ `board.json` và `creatives/reviews/`: kết quả của người duyệt gửi trong lúc đó được giữ).
 - Repo có thay đổi chưa commit lúc bắt đầu job: tool không tự commit (bạn xem bằng `git diff`).
 - Hạn mức: như Playable Factory, chỉ dùng gói Claude, dừng khi một cửa sổ hạn mức tới 90% hoặc tài khoản dùng extra usage.
 

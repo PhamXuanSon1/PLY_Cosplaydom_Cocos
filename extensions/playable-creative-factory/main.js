@@ -22,6 +22,7 @@ const sources = require('./core/sources');
 const assetsDir = require('./core/assets');
 const batch = require('./core/batch');
 const share = require('./core/share');
+const builds = require('./core/builds');
 const webBoard = require('./web/server');
 const { Job, PHASES, validate, cleanPath, lastJob, MAX_COUNT } = require('./core/runner');
 
@@ -59,7 +60,7 @@ function openWebLocal() { if (webInfo) { try { require('electron').shell.openExt
 
 /** Người duyệt bấm "Gửi cho dev" trên Board web: báo dev (console, thông báo hệ điều hành, panel Board). */
 function notifyReview(r) {
-    const msg = r.by + ' gửi duyệt: ' + r.approved.length + ' duyệt, ' + r.rejected.length + ' loại (đã duyệt tổng ' + r.approvedTotal + ').';
+    const msg = r.by + ' gửi duyệt: ' + r.approved.length + ' duyệt, ' + r.rejected.length + ' loại, ' + r.comments.length + ' góp ý (đã duyệt tổng ' + r.approvedTotal + ').' + (r.mixed && r.mixed.length ? ' Còn người loại nên chưa build được: ' + r.mixed.join(', ') + ' (sửa, hoặc bạn bấm Duyệt để quyết).' : '');
     console.log('[Creative Board web] ' + msg + ' ' + r.file);
     tellDev(r, 'Creative Board: có lượt duyệt mới', msg);
 }
@@ -103,6 +104,7 @@ let reviseQueue = [];
 let reviseTimer = null;
 let reviseLast = null; // kết quả job sửa gần nhất (board hiện)
 const DEFAULT_MODEL = 'claude-sonnet-5-5', DEFAULT_EFFORT = 'medium';
+const NOTES_PROMPT = 'Sửa theo góp ý của người duyệt.';
 
 function editorProject() {
     try { return Editor.Project.path; } catch (e) { return path.resolve(__dirname, '..', '..'); }
@@ -399,18 +401,19 @@ exports.methods = {
         const pg = store.page(p, q);
         const links = share.states(p);
         for (const it of pg.items) { it.thumbUrl = it.thumb && !q.noThumb ? thumbData(p, it.id) : ''; it.share = links[it.id] || ''; }
-        return Object.assign({ ok: true, project: p, editorOpen: isEditorProject(p), task: task ? taskView() : null, revise: reviseView(p), running: !!(job && job.s.status === 'running'), runningJob: job && job.s.status === 'running' ? job.s.job : '' }, pg);
+        return Object.assign({ ok: true, now: new Date().toISOString(), project: p, editorOpen: isEditorProject(p), task: task ? taskView() : null, revise: reviseView(p), running: !!(job && job.s.status === 'running'), runningJob: job && job.s.status === 'running' ? job.s.job : '' }, pg);
     },
 
     boardCreative(q) {
         const p = project(q && q.project);
         const id = q && q.id;
+        const now = new Date().toISOString();
         const c = store.readCreative(p, id);
         if (!c) return { ok: false, error: 'Không có creative ' + id };
         const b = store.readBoard(p).items[id] || {};
         const v = store.validateOne(p, id);
         const ct = store.readContract(p);
-        return { ok: true, id, json: c, board: b, validation: v, thumbUrl: thumbData(p, id), baseline: !!(ct && ct.baseline === id), active: store.activeId(p) === id, file: path.join(store.P(p).levels, id + '.json') };
+        return { ok: true, now, id, json: c, board: b, status: store.statusOf(b, store.version(c, b)), opinions: store.opinions(b, store.version(c, b)), history: store.historyView(b, store.version(c, b)), notes: store.openNotes(b), validation: v, thumbUrl: thumbData(p, id), baseline: !!(ct && ct.baseline === id), active: store.activeId(p) === id, file: path.join(store.P(p).levels, id + '.json') };
     },
 
     boardSet(q) {
@@ -421,6 +424,19 @@ exports.methods = {
     /** Góp ý: đánh dấu đã sửa xong / mở lại (không có lệnh xoá góp ý). */
     boardFeedbackDone(q) {
         try { return { ok: true, item: store.markFeedback(project(q && q.project), q.id, q.at, q.by, !!q.done) }; } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    boardComment(q) {
+        const p = project(q && q.project);
+        try {
+            const { done } = store.feedback(p, 'Dev', [{ id: q.id, status: 'comment', note: q.note }], true);
+            return done.length ? { ok: true } : { ok: false, error: 'Không lưu được góp ý cho ' + q.id };
+        } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    boardFixed(q) {
+        const p = project(q && q.project);
+        try { return { ok: true, n: store.markFixed(p, q.ids || [], { note: String(q.note || '').slice(0, 1000), seen: q.seen }) }; } catch (e) { return { ok: false, error: e.message }; }
     },
 
     async boardApply(q) {
@@ -524,23 +540,46 @@ exports.methods = {
         try { return { ok: true, label: store.setLabel(p, q.id, q.label) }; } catch (e) { return { ok: false, error: e.message }; }
     },
 
+    /** Xếp đợt (V1, V2…; rỗng = bỏ đợt). q = {project, ids, round} */
+    boardRound(q) {
+        const p = project(q && q.project);
+        try { return Object.assign({ ok: true }, store.setRound(p, q.ids || [], q.round)); } catch (e) { return { ok: false, error: e.message }; }
+    },
+
+    /** Đánh dấu / bỏ đánh dấu đã build cho bản đã giao từ trước. q = {project, ids, on, round} */
+    boardMarkBuilt(q) {
+        const p = project(q && q.project);
+        try {
+            const round = store.safeFile(q.round);
+            const n = builds.mark(p, q.ids || [], !!q.on, round);
+            if (q.on && round) store.setRound(p, q.ids || [], round, true);
+            return { ok: true, n };
+        } catch (e) { return { ok: false, error: e.message }; }
+    },
+
     // ------------------------------------------------------------ Sửa bằng prompt
     /** q = {project, id, prompt, scope?, model?, effort?}: thêm vào hàng đợi (id đã có trong hàng đợi thì thay prompt). */
     boardRevise(q) {
         q = q || {};
         const p = project(q.project);
-        const id = String(q.id || '');
-        const prompt = String(q.prompt || '').trim();
-        if (!prompt) return { ok: false, error: 'Chưa nhập yêu cầu sửa.' };
-        if (!store.readCreative(p, id)) return { ok: false, error: 'Không có creative ' + id };
+        const board = store.readBoard(p);
+        const ask = String(q.prompt || '').trim();
+        const wanted = Array.isArray(q.ids) ? q.ids.map(String) : [String(q.id || '')];
+        const missing = wanted.find((id) => !store.readCreative(p, id));
+        if (missing !== undefined) return { ok: false, error: 'Không có creative ' + missing };
+        const ids = ask ? wanted : wanted.filter((id) => store.openNotes(board.items[id] || {}).length);
+        if (!ids.length) return { ok: false, error: 'Chưa nhập yêu cầu sửa và không có góp ý nào chưa xử lý.' };
         if (!store.readContract(p)) return { ok: false, error: 'Project chưa data hoá (thiếu creatives/contract.json).' };
-        const running = job && job.s.status === 'running' && job.o && job.o.revise && job.o.revise.some((r) => r.id === id);
-        const item = { project: p, id, prompt, scope: q.scope === 'logic' ? 'logic' : 'data', model: String(q.model || ''), effort: String(q.effort || '') };
-        const i = reviseQueue.findIndex((r) => r.project === p && r.id === id);
-        if (i >= 0) reviseQueue[i] = item; else reviseQueue.push(item);
+        const running = job && job.s.status === 'running' && job.o && job.o.revise && job.o.revise.some((r) => ids.includes(r.id));
+        let replaced = false;
+        for (const id of ids) {
+            const item = { project: p, id, prompt: ask || NOTES_PROMPT, scope: q.scope === 'logic' ? 'logic' : 'data', model: String(q.model || ''), effort: String(q.effort || '') };
+            const i = reviseQueue.findIndex((r) => r.project === p && r.id === id);
+            if (i >= 0) { reviseQueue[i] = item; replaced = true; } else reviseQueue.push(item);
+        }
         const busy = (job && job.s.status === 'running') || (task && task.running);
         kickRevise();
-        return { ok: true, queued: !!busy, again: !!running, replaced: i >= 0, revise: reviseView(p) };
+        return { ok: true, n: ids.length, queued: !!busy, again: !!running, replaced, revise: reviseView(p) };
     },
 
     boardReviseState(q) { return reviseView(project(q && q.project)); },
@@ -567,11 +606,11 @@ exports.methods = {
     },
 
     // ------------------------------------------------------------ Build hàng loạt
-    /** Kiểm bản build gốc + creative sẽ xuất. q: {project, from?, ids?, out?} */
+    /** Kiểm bản build gốc + creative sẽ xuất. q: {project, from?, ids?, show?, round?, out?} */
     boardBatchCheck(q) {
         q = q || {};
         const p = project(q.project);
-        try { return Object.assign({ editorOpen: isEditorProject(p) }, batch.check(p, { from: cleanPath(q.from), ids: q.ids, out: cleanPath(q.out), pattern: q.pattern, mode: q.mode, cocosPath: cocosExe() })); } catch (e) { return { ok: false, errors: [{ code: 'x', msg: e.message }], warnings: [] }; }
+        try { return Object.assign({ editorOpen: isEditorProject(p) }, batch.check(p, { from: cleanPath(q.from), ids: q.ids, show: q.show, round: q.round, out: cleanPath(q.out), pattern: q.pattern, mode: q.mode, cocosPath: cocosExe() })); } catch (e) { return { ok: false, errors: [{ code: 'x', msg: e.message }], warnings: [] }; }
     },
 
     /** Chạy nền: q = {project, from, ids?, channels?, out?}. Tiến độ qua board-task (kind 'batch'). */
@@ -579,7 +618,7 @@ exports.methods = {
         q = q || {};
         if (task && task.running) return { ok: false, error: task.kind === 'batch' ? 'Đang build hàng loạt, đợi xong.' : 'Đang chụp thumbnail, đợi xong.' };
         const p = project(q.project);
-        const o = { from: cleanPath(q.from), ids: q.ids, channels: q.channels, out: cleanPath(q.out), pattern: q.pattern, mode: q.mode, cocosPath: cocosExe() };
+        const o = { from: cleanPath(q.from), ids: q.ids, round: q.round, channels: q.channels, out: cleanPath(q.out), pattern: q.pattern, mode: q.mode, cocosPath: cocosExe() };
         const ck = batch.check(p, o);
         if (!ck.ok) return { ok: false, error: ck.errors.map((e) => e.msg).join(' · ') };
         if (job && job.s.status === 'running' && ck.mode !== 'single') return { ok: false, error: 'Job AI đang chạy (có thể đang sửa file): đợi xong rồi build.' };

@@ -3,12 +3,13 @@
  * Creative Board: mọi creative của project game, thumbnail, phân trang, lọc theo trạng thái / job / từ khoá,
  * Duyệt / Loại (từng cái hoặc nhiều cái), Xoá (chỉ khỏi board: file giữ nguyên, hiện lại ở tab "Đã ẩn"; hoặc xoá hẳn file),
  * Chơi thử, Áp dụng vào scene, xem chi tiết (đánh giá AI, JSON), chụp lại thumbnail,
- * Build hàng loạt (một bản build playable → mỗi creative đã duyệt / đang chọn × mỗi mạng, chỉ chèn JSON vào HTML).
+ * Build hàng loạt (một bản build playable → mỗi creative được tích × mỗi mạng, chỉ chèn JSON vào HTML; mỗi đợt một thư mục).
  * "Hiện trên web": chọn creative nào có mặt trên Board web (từng cái, các cái đang chọn, tất cả).
  * ▦ QR: link riêng của một creative, người nhận chỉ chơi được đúng bản đó.
  * Phím tắt trong khung chi tiết: A = duyệt, R = loại, Delete = xoá, ← / → = creative trước / sau, Esc = đóng.
  */
 const STYLE = require('./style');
+const pick = require('../core/pick');
 const PKG = 'playable-creative-factory';
 const STORE = 'pcf.board.v1';
 const req = (msg, ...a) => Editor.Message.request(PKG, msg, ...a);
@@ -19,9 +20,19 @@ const STATUS = {
     approved: { label: 'Đã duyệt' },
     done: { label: 'Xong' },
     rejected: { label: 'Bị loại' },
+    mixed: { label: 'Ý kiến khác nhau' },
+    todo: { label: 'Cần sửa' },
     error: { label: 'Lỗi' },
     hidden: { label: 'Đã ẩn' },
 };
+
+const SAID = { approved: 'Duyệt', rejected: 'Loại', comment: 'Góp ý', fixed: 'Đã sửa', pending: 'Về chờ duyệt', done: 'Xong', undo: 'Hoàn tác lần sửa' };
+/** "✓ An, Bình · ✕ Chi": lần chọn cuối của từng người duyệt cho bản hiện tại. */
+const votesHtml = (votes) => [['approved', '✓', 'ok-t'], ['rejected', '✕', 'bad-t']].map(([st, ic, tone]) => {
+    const v = votes.filter((x) => x.status === st);
+    return v.length ? '<span class="' + tone + '" title="' + esc(v.map((x) => x.by + (x.note ? ': ' + x.note : '')).join('\n')) + '">' + ic + ' ' + esc(v.map((x) => x.by).join(', ')) + '</span>' : '';
+}).filter(Boolean).join(' · ');
+const SAID_TONE = { approved: 'ok-t', rejected: 'bad-t', fixed: 'warn-t' };
 
 const template = `
 <div class="cf board">
@@ -40,7 +51,7 @@ const template = `
       <button id="shootMissing" title="Chụp thumbnail cho creative chưa có ảnh">◎ Chụp ảnh thiếu</button>
       <button id="shootAll" title="Chụp lại thumbnail cho tất cả">⟳ Chụp lại tất cả</button>
       <button id="trash" class="bad" title="Chuyển creative bị loại vào creatives/_trash (khôi phục được)">🗑 Dọn bản bị loại</button>
-      <button id="batch" class="ok" title="Build một lần ở Build panel, rồi xuất mọi creative đã duyệt cho từng mạng (mỗi mạng một thư mục)">📦 Build hàng loạt</button>
+      <button id="batch" class="ok" title="Chọn creative và mạng để build. Tích sẵn các bản đã duyệt mà chưa build hoặc đã sửa sau lần build">📦 Build hàng loạt</button>
       <button id="factory" class="primary">✦ Tạo thêm</button>
     </div>
   </header>
@@ -50,6 +61,8 @@ const template = `
     <div class="cf-row filt">
       <input id="q" placeholder="Tìm id, tên, tag, ghi chú…" style="width:200px">
       <select id="job" title="Lọc theo job"><option value="">Mọi job</option></select>
+      <select id="round" title="Lọc theo đợt"><option value="">Mọi đợt</option></select>
+      <select id="fbuild" title="Lọc theo tình trạng build"><option value="">Build: tất cả</option><option value="need">Cần build</option><option value="none">Chưa build</option><option value="built">Đã build</option><option value="changed">Sửa sau build</option></select>
       <select id="sort" title="Sắp xếp">
         <option value="new">Mới nhất</option><option value="old">Cũ nhất</option><option value="score">Điểm AI cao</option><option value="name">Tên A→Z</option>
       </select>
@@ -70,14 +83,19 @@ const template = `
     <button id="selDone" title="Đã build / giao xong: chuyển sang tab Xong, không build hàng loạt nữa">☑ Xong</button>
     <button class="bad" id="selNo">✖ Loại</button>
     <button id="selPending">↺ Về chờ duyệt</button>
+    <button id="selNotes" title="AI sửa các creative đang chọn theo góp ý chưa xử lý của người duyệt">✎ Sửa theo góp ý</button>
+    <button id="selFixed" title="Đã sửa tay xong: đóng góp ý đang chờ và đưa về Chờ duyệt để người duyệt xem lại">✓ Đã sửa, duyệt lại</button>
     <button id="selShoot">◎ Chụp lại</button>
-    <button id="selBatch" title="Build hàng loạt chỉ các creative đang chọn">📦 Build bản đã chọn</button>
+    <button id="selBatch" title="Mở hộp build, tích sẵn đúng các creative đang chọn">📦 Build bản đã chọn</button>
+    <input id="selRound" placeholder="Đợt, vd. V2" title="Tên đợt cho các creative đang chọn. Để trống rồi bấm Xếp đợt = bỏ đợt" maxlength="40" style="width:96px">
+    <button id="selRoundGo">Xếp đợt</button>
     <button id="selWebOn" title="Hiện các creative đang chọn trên Board web">🌐 Hiện trên web</button>
     <button id="selWebOff" title="Ẩn các creative đang chọn khỏi Board web">⊘ Ẩn khỏi web</button>
     <button id="selUnhide" class="cf-hidden" title="Đưa các creative đang chọn trở lại board">↺ Hiện lại</button>
     <button class="bad" id="selDel" title="Xoá khỏi board hoặc xoá hẳn các creative đang chọn">🗑 Xoá…</button>
     <span class="grow"></span>
     <button class="ghost" id="selAll">Chọn cả trang</button>
+    <button class="ghost" id="selEvery" title="Chọn mọi creative khớp bộ lọc đang đặt, ở mọi trang">Chọn hết</button>
     <button class="ghost" id="selNone">Bỏ chọn</button>
   </div>
 
@@ -108,8 +126,9 @@ const template = `
           <button class="cf-hidden" id="dUnhide" title="Đưa creative này trở lại board">↺ Hiện lại</button>
           <button class="bad" id="dDel" title="Xoá khỏi board hoặc xoá hẳn (Delete)">🗑 Xoá…</button>
         </div>
-        <div class="cf-row"><input id="dLabel" placeholder="Tên khi build (vd. V3_FreeShop)" title="Tên dùng trong tên file Build hàng loạt (biến {nhan}). Trống = dùng id. Chỉ A-Z a-z 0-9 _ - ." style="width:210px"><input id="dNote" class="grow" placeholder="Ghi chú của người duyệt (lưu cùng trạng thái)…"></div>
+        <div class="cf-row"><input id="dLabel" placeholder="Tên khi build (vd. V3_FreeShop)" title="Tên dùng trong tên file Build hàng loạt (biến {nhan}). Trống = dùng id. Chỉ A-Z a-z 0-9 _ - ." style="width:210px"><input id="dNote" class="grow" maxlength="1000" placeholder="Góp ý của dev: gõ rồi Enter để lưu vào lịch sử"></div>
         <div class="rev" id="dRevBox">
+          <div class="cf-small notes cf-hidden" id="dNotes"></div>
           <textarea id="dRev" rows="2" placeholder="✎ Sửa creative này bằng prompt, ví dụ: tay hướng dẫn hiện từ đầu, thêm 2 squishy, đổi nền sang màu hồng… (Ctrl+Enter để gửi)"></textarea>
           <div class="cf-row revrow">
             <label class="cf-small cf-muted" title="Cho AI sửa script gameplay (sau cờ feature). Mặc định chỉ sửa JSON."><input type="checkbox" id="dRevLogic"> Cho sửa logic</label>
@@ -121,6 +140,7 @@ const template = `
             <button class="primary" id="dRevGo" title="AI sửa đè đúng creative này (giữ id, có sao lưu), rồi tự chụp lại">✎ Sửa</button>
           </div>
           <div class="cf-small cf-hidden" id="dRevSt"></div>
+          <div class="cf-row revrow"><input id="dFixNote" class="grow" maxlength="1000" placeholder="Sửa tay xong: đã sửa gì (không bắt buộc, người duyệt sẽ thấy)"><button id="dFixed" title="Đóng góp ý đang chờ và đưa creative về Chờ duyệt để người duyệt xem lại">✓ Đã sửa, duyệt lại</button></div>
         </div>
         <div id="dBody" class="dbody"></div>
       </div>
@@ -174,14 +194,17 @@ const style = STYLE + `
 .tabs button.on[data-s=approved] .c { background: var(--green); color: #00210f; }
 .tabs button.on[data-s=done] .c { background: var(--blue); color: #fff; }
 .tabs button.on[data-s=rejected] .c { background: var(--red); color: #fff; }
-.tabs button.on[data-s=error] .c { background: #ff8a3c; color: #2a1000; }
+.tabs button.has[data-s=mixed] .c { background: #ff8a3c; color: #2a1000; }
+.pill.mixed { color: #2a1000; background: #ff8a3c !important; border-color: #ff8a3c; }
+.card.mixed { border-color: #ff8a3c; }
+.votes { font-size: 11px; margin-top: 3px; overflow-wrap: anywhere; }
+.tabs button.on[data-s=error] .c, .tabs button.on[data-s=todo] .c { background: #ff8a3c; color: #2a1000; }
 .tabs button.on[data-s=all] .c { background: var(--blue2); color: #fff; }
 .filt { flex-wrap: wrap; }
-.selbar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; background: rgba(79,140,255,.1); border-bottom: 1px solid rgba(79,140,255,.35); }
+.selbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 14px; position: sticky; top: 0; z-index: 6; background: #1c2740; border-bottom: 1px solid rgba(79,140,255,.35); }
 .webbar { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-bottom: 1px solid var(--line); color: var(--muted); flex-wrap: wrap; }
 .webbar b { color: var(--text); }
 .webbar button { height: 24px; padding: 0 8px; font-size: 11px; }
-.selbar { flex-wrap: wrap; }
 .cweb { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 6px; }
 .cweb button { height: 26px; padding: 0 8px; font-size: 11px; }
 .cf button.wsw { flex: 1 1 110px; justify-content: flex-start; color: var(--muted); min-width: 0; overflow: hidden; }
@@ -219,6 +242,7 @@ const style = STYLE + `
 .score { position: absolute; top: 8px; right: 8px; min-width: 34px; height: 22px; padding: 0 6px; border-radius: 11px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; background: rgba(20,22,26,.8); border: 1px solid var(--line); }
 .score.hi { color: #84e6ae; border-color: rgba(47,191,113,.5); } .score.mid { color: #ffd08a; border-color: rgba(242,169,59,.5); } .score.lo { color: #ff9f9d; border-color: rgba(239,83,80,.5); }
 .check { position: absolute; bottom: 8px; left: 8px; width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,.55); background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.check { opacity: .8; }
 .card:hover .check, .card.sel .check, .board.selecting .check { opacity: 1; }
 .card.sel .check { background: var(--blue2); border-color: var(--blue2); }
 .meta { padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 4px; min-height: 52px; }
@@ -256,14 +280,8 @@ const style = STYLE + `
 .sev-blocker { color: #ff8a87; } .sev-major { color: #ffc56b; } .sev-minor { color: var(--muted); }
 .bmode { display: flex; flex: none; min-height: 32px; } .bmode button { flex: 1; padding: 7px 8px; white-space: normal; line-height: 1.3; font-weight: 600; }
 #bBody > * { flex-shrink: 0; }
-.bnames { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-.bnames td { padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.bnames td.id { font-family: ui-monospace, Consolas, monospace; color: var(--muted); white-space: nowrap; }
-.bnames td.nm { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.bnames td.fn { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #9be8bc; word-break: break-all; }
-.bnames input { width: 140px; height: 24px; }
-.bnamewrap { max-height: 210px; overflow-y: auto; }
-@media (max-width: 640px) { .bnames td.nm, .bnames tr td:nth-child(2) { display: none; } .bnames input { width: 110px; } }
+${pick.CSS}
+.pill.built { color: #84e6ae; } .pill.changed { background: rgba(242,169,59,.85) !important; color: #201400; border-color: transparent; }
 .meta .lbl { color: #9be8bc; }
 .rev { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid rgba(79,140,255,.35); border-radius: 9px; background: rgba(79,140,255,.06); }
 .rev textarea { width: 100%; box-sizing: border-box; min-height: 44px; }
@@ -271,6 +289,10 @@ const style = STYLE + `
 .revrow select { height: 26px; padding: 0 4px; }
 .revrow button { height: 26px; }
 #dRevSt { line-height: 1.5; }
+.notes { line-height: 1.5; max-height: 110px; overflow-y: auto; overflow-wrap: anywhere; }
+.his li { overflow-wrap: anywhere; }
+.his .n { white-space: pre-wrap; }
+.pill.note-on { background: rgba(242,169,59,.85) !important; color: #201400; border-color: transparent; }
 #dRevSt .bar { margin-top: 4px; }
 .pill.rev-on { background: rgba(79,140,255,.85) !important; color: #fff; border-color: transparent; }
 .revres { padding: 6px 8px; border-radius: 7px; line-height: 1.5; }
@@ -281,7 +303,7 @@ const style = STYLE + `
 .pill.rev-q { background: rgba(167,123,255,.8) !important; color: #fff; border-color: transparent; }
 .k { font-size: 9.5px; padding: 0 4px; border-radius: 3px; border: 1px solid currentColor; opacity: .7; }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #2b3140; border: 1px solid #44506a; color: var(--text); padding: 8px 14px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 60; max-width: 80%; }
-.bsheet { width: min(760px, 100%); max-height: min(780px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.bsheet { width: min(940px, 100%); max-height: min(780px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; gap: 12px; padding: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
 .bfoot { padding-top: 10px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .btbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
 .btbl td { padding: 3px 6px; border-bottom: 1px solid var(--line); }
@@ -324,29 +346,31 @@ module.exports = Editor.Panel.define({
     style,
     $: {
         root: '.board', game: '#game', proj: '#proj', runPill: '#runPill', refresh: '#refresh', web: '#web', shootMissing: '#shootMissing', shootAll: '#shootAll', trash: '#trash', factory: '#factory', batch: '#batch',
-        tabs: '#tabs', q: '#q', job: '#job', sort: '#sort', size: '#size', zoom: '#zoom',
-        selbar: '#selbar', selN: '#selN', selOk: '#selOk', selNo: '#selNo', selDone: '#selDone', selPending: '#selPending', selShoot: '#selShoot', selBatch: '#selBatch', selWebOn: '#selWebOn', selWebOff: '#selWebOff', webN: '#webN', webAll: '#webAll', webNone: '#webNone', selUnhide: '#selUnhide', selDel: '#selDel', selAll: '#selAll', selNone: '#selNone',
+        tabs: '#tabs', q: '#q', job: '#job', round: '#round', fbuild: '#fbuild', selRound: '#selRound', selRoundGo: '#selRoundGo', sort: '#sort', size: '#size', zoom: '#zoom',
+        selbar: '#selbar', selN: '#selN', selOk: '#selOk', selNo: '#selNo', selDone: '#selDone', selPending: '#selPending', selNotes: '#selNotes', selFixed: '#selFixed', selShoot: '#selShoot', selBatch: '#selBatch', selWebOn: '#selWebOn', selWebOff: '#selWebOff', webN: '#webN', webAll: '#webAll', webNone: '#webNone', selUnhide: '#selUnhide', selDel: '#selDel', selAll: '#selAll', selEvery: '#selEvery', selNone: '#selNone',
         bmodal: '#bmodal', bBody: '#bBody', bClose: '#bClose', bBuildPanel: '#bBuildPanel', bRecheck: '#bRecheck', bOpenOut: '#bOpenOut', bStop: '#bStop', bRun: '#bRun',
         task: '#task', taskFill: '#taskFill', taskTxt: '#taskTxt', err: '#err', grid: '#grid', empty: '#empty', pager: '#pager',
         qmodal: '#qmodal', qName: '#qName', qClose: '#qClose', qOn: '#qOn', qOff: '#qOff', qImg: '#qImg', qHost: '#qHost', qUrl: '#qUrl', qCopy: '#qCopy', qNote: '#qNote', qAuto: '#qAuto', qRenew: '#qRenew', qStop: '#qStop', dWeb: '#dWeb', dShare: '#dShare',
         modal: '#modal', dImg: '#dImg', dNoImg: '#dNoImg', dName: '#dName', dSub: '#dSub', dPrev: '#dPrev', dNext: '#dNext', dClose: '#dClose',
         dOk: '#dOk', dNo: '#dNo', dDone: '#dDone', dPlay: '#dPlay', dAuto: '#dAuto', addScene: '#addScene', dApply: '#dApply', dVariant: '#dVariant', dFile: '#dFile', dUnhide: '#dUnhide', dDel: '#dDel', dNote: '#dNote', dLabel: '#dLabel', dBody: '#dBody', toast: '#toast',
-        dRevBox: '#dRevBox', dRev: '#dRev', dRevLogic: '#dRevLogic', dRevModel: '#dRevModel', dRevEffort: '#dRevEffort', dRevCancel: '#dRevCancel', dRevUndo: '#dRevUndo', dRevGo: '#dRevGo', dRevSt: '#dRevSt',
+        dRevBox: '#dRevBox', dRev: '#dRev', dRevLogic: '#dRevLogic', dRevModel: '#dRevModel', dRevEffort: '#dRevEffort', dRevCancel: '#dRevCancel', dRevUndo: '#dRevUndo', dRevGo: '#dRevGo', dRevSt: '#dRevSt', dNotes: '#dNotes', dFixNote: '#dFixNote', dFixed: '#dFixed',
     },
     methods: {
-        q() { return { project: this.project, status: this.status, q: this.$.q.value.trim(), job: this.$.job.value, sort: this.$.sort.value, size: +this.$.size.value, page: this.page }; },
+        q() { return { project: this.project, status: this.status, q: this.$.q.value.trim(), job: this.$.job.value, round: this.$.round.value, build: this.$.fbuild.value, sort: this.$.sort.value, size: +this.$.size.value, page: this.page }; },
         persist() { save({ pattern: load().pattern || '', batchMode: load().batchMode || '', status: this.status, sort: this.$.sort.value, size: this.$.size.value, zoom: this.zoom, revModel: this.$.dRevModel.value, revEffort: this.$.dRevEffort.value }); },
         /** main.js báo: người duyệt vừa bấm Gửi cho dev trên Board web. */
         onWebReview(r) {
             if (!r) return;
-            this.reload(true);
-            if (r.open) { this.openDetail(r.open); return; }
+            if (r.open) { this.reload(true); this.openDetail(r.open); return; }
             if (r.feedback) {
+                this.reload(true);
                 if (this.detailId === r.feedback.id) this.openDetail(this.detailId); // đang mở đúng creative: hiện góp ý mới ngay
                 this.toast('💬 ' + r.feedback.by + ' góp ý ' + r.feedback.id + ': ' + (r.feedback.text.slice(0, 120) || '(gửi ảnh)'));
                 return;
             }
-            this.toast('🌐 ' + r.by + ' gửi duyệt: ' + r.approved.length + ' duyệt, ' + r.rejected.length + ' loại');
+            const id = this.detailId;
+            this.reload(true).then(() => { if (id && this.detailId === id && [...r.approved, ...r.rejected, ...r.comments].includes(id)) this.openDetail(id); });
+            this.toast('🌐 ' + r.by + ' gửi duyệt: ' + r.approved.length + ' duyệt, ' + r.rejected.length + ' loại, ' + r.comments.length + ' góp ý' + (r.mixed && r.mixed.length ? '. Ý kiến khác nhau: ' + r.mixed.join(', ') : ''));
         },
         toast(t) {
             const el = this.$.toast;
@@ -361,7 +385,8 @@ module.exports = Editor.Panel.define({
                 if (!keepPage) this.page = this.page || 1;
                 const r = await req('board-page', this.q());
                 if (!r.ok) { $.err.textContent = r.error; $.grid.innerHTML = ''; return; }
-                $.err.textContent = '';
+                if (!r.rounds) { $.err.textContent = '⚠ Extension vừa được cập nhật nhưng Cocos còn chạy bản cũ: khởi động lại Cocos Creator.'; $.grid.innerHTML = ''; return; }
+                $.err.textContent = r.warning ? '⚠ ' + r.warning : '';
                 this.data = r;
                 this.page = r.page;
                 this.renderAll();
@@ -373,15 +398,20 @@ module.exports = Editor.Panel.define({
             $.proj.textContent = r.project + (r.editorOpen ? '  ·  đang mở trong editor' : '');
             $.runPill.classList.toggle('cf-hidden', !r.running);
             $.runPill.textContent = r.running ? '● Job ' + r.runningJob + ' đang chạy' : '';
-            $.tabs.innerHTML = Object.entries(STATUS).filter(([k]) => k !== 'hidden' || r.counts.hidden || this.status === 'hidden').map(([k, s]) => '<button data-s="' + k + '" class="' + (this.status === k ? 'on' : '') + '">' + s.label + ' <span class="c">' + (r.counts[k] || 0) + '</span></button>').join('');
+            $.tabs.innerHTML = Object.entries(STATUS).filter(([k]) => !['hidden', 'todo'].includes(k) || r.counts[k] || this.status === k).map(([k, s]) => '<button data-s="' + k + '" class="' + (this.status === k ? 'on' : '') + (r.counts[k] ? ' has' : '') + '">' + s.label + ' <span class="c">' + (r.counts[k] || 0) + '</span></button>').join('');
             const jobs = ['<option value="">Mọi job</option>'].concat(r.jobs.map((j) => '<option' + ($.job.value === j ? ' selected' : '') + '>' + esc(j) + '</option>'));
             $.job.innerHTML = jobs.join('');
+            const curRound = $.round.value;
+            $.round.innerHTML = '<option value="">Mọi đợt</option>' + r.rounds.map((v) => '<option value="' + esc(v) + '">Đợt ' + esc(v) + '</option>').join('') + '<option value="-">Chưa xếp đợt</option>';
+            $.round.value = curRound === '-' || r.rounds.includes(curRound) ? curRound : '';
+            $.round.classList.toggle('cf-hidden', !r.rounds.length);
+            if (curRound && !$.round.value) { this.page = 1; this.reload(); return; } // đợt đang lọc không còn: bỏ lọc
             $.trash.disabled = !r.counts.rejected;
             $.shootAll.disabled = $.shootMissing.disabled = !r.counts.all;
             $.webN.textContent = (r.counts.web || 0) + '/' + r.counts.all;
             $.webAll.disabled = r.counts.web === r.counts.all;
             $.webNone.disabled = !r.counts.web;
-            $.batch.textContent = '📦 Build hàng loạt' + (r.counts.approved ? ' (' + r.counts.approved + ')' : '');
+            $.batch.textContent = '📦 Build' + (r.need ? ' (' + r.need + ' bản mới)' : '…');
             this.renderGrid();
             this.renderPager();
             this.renderTask(r.task);
@@ -394,7 +424,7 @@ module.exports = Editor.Panel.define({
                 $.grid.innerHTML = '';
                 $.empty.classList.remove('cf-hidden');
                 $.empty.innerHTML = r.counts.all
-                    ? '<div class="big">⌕</div>Không có creative nào khớp bộ lọc.'
+                    ? '<div class="big">⌕</div>' + (this.status === 'mixed' && !r.counts.mixed ? 'Chưa có bản nào bị lệch ý. Khi có người duyệt và có người loại cùng một bản, bản đó hiện ở đây để bạn sửa hoặc chốt.' : 'Không có creative nào khớp bộ lọc.')
                     : '<div class="big">✦</div><b>Chưa có creative nào.</b><br>Mở <b>Creative Factory</b>, viết yêu cầu (ví dụ "6 level mới khó dần") rồi bấm Tạo creative.' + (r.hasContract ? '' : '<br><span class="cf-muted">Job đầu tiên sẽ data hoá game (hợp đồng JSON + creative gốc).</span>');
                 return;
             }
@@ -403,11 +433,15 @@ module.exports = Editor.Panel.define({
             $.grid.innerHTML = items.map((it) => {
                 const badges = ['<span class="pill ' + it.status + '">' + STATUS[it.status].label + '</span>'];
                 if (it.hidden) badges.unshift('<span class="pill">Đã ẩn</span>');
+                if (it.status === 'pending' && it.waiting.length) badges.push('<span class="pill info" title="' + esc('Đã sửa, chờ xem lại. Bấm Duyệt nếu muốn build luôn.\n' + it.waiting.map((v) => v.by + ' (bản trước: ' + SAID[v.status].toLowerCase() + (v.note ? ', ' + v.note : '') + ')').join('\n')) + '">Chờ ' + (it.waiting.length > 1 ? it.waiting.length + ' người' : esc(it.waiting[0].by)) + ' xem lại</span>');
+                else if (it.again) badges.push('<span class="pill info" title="Đã sửa sau lượt duyệt trước, chờ người duyệt xem lại">Đã sửa, duyệt lại</span>');
+                if (it.todo) badges.push('<span class="pill note-on" title="' + esc(it.history.filter((e) => e.open).concat(it.feedback.filter((f) => !f.done).map((f) => ({ by: f.by, note: f.text || '(chỉ gửi ảnh)' }))).map((e) => e.by + ': ' + e.note).join('\n')) + '">💬 ' + it.todo + '</span>');
+                if (it.late.length) badges.push('<span class="pill mixed" title="' + esc(it.late.map((v) => v.by + ': ' + SAID[v.status] + (v.note ? ', ' + v.note : '')).join('\n')) + '">Có ý kiến mới</span>');
+                if (it.build.state !== 'none') { const b = pick.buildLabel(it.build); badges.push('<span class="pill ' + it.build.state + '" title="' + esc(b.title) + '">' + (it.build.state === 'built' ? '📦 Đã build' : '📦 ' + esc(b.text)) + '</span>'); }
                 if (it.baseline) badges.push('<span class="pill info">Gốc</span>');
                 if (r.active === it.id) badges.push('<span class="pill info">Đang dùng</span>');
                 if (it.scene) badges.push(it.scene.ok ? '<span class="pill info" title="Chạy thẳng theo scene đang làm, không dùng file build">Theo scene</span>' : '<span class="pill" title="' + esc(it.scene.error) + '">Khác nhánh</span>');
-                const todo = it.feedback.filter((f) => !f.done).length;
-                if (it.feedback.length) badges.push('<span class="pill info" title="' + (todo ? todo + ' góp ý chưa sửa, mở creative để đọc' : 'Đã sửa hết ' + it.feedback.length + ' góp ý') + '">💬 ' + (todo || '✓') + '</span>');
+                if (it.feedback.length && !it.todo) badges.push('<span class="pill info" title="Đã sửa hết ' + it.feedback.length + ' góp ý">💬 ✓</span>');
                 const rs = this.reviseOf(it.id);
                 if (rs === 'running') badges.push('<span class="pill rev-on">✎ Đang sửa</span>');
                 else if (rs === 'queued') badges.push('<span class="pill rev-q">✎ Chờ sửa</span>');
@@ -419,8 +453,9 @@ module.exports = Editor.Panel.define({
                     (it.score != null ? '<div class="score ' + scoreCls(it.score) + '" title="Điểm người duyệt AI">' + it.score + '</div>' : '') +
                     '<div class="check" data-act="sel">' + (sel.has(it.id) ? '✓' : '') + '</div></div>' +
                     '<div class="meta"><div class="nm" title="' + esc(it.name) + '">' + esc(it.name) + '</div>' +
-                    '<div class="id">' + it.id + (it.label ? ' · <span class="lbl" title="Tên khi build">' + esc(it.label) + '</span>' : '') + (it.job ? ' · ' + esc(it.job) : '') + ' · ' + ago(it.created) + '</div>' +
+                    '<div class="id">' + it.id + (it.round ? ' · đợt ' + esc(it.round) : '') + (it.label ? ' · <span class="lbl" title="Tên khi build">' + esc(it.label) + '</span>' : '') + (it.job ? ' · ' + esc(it.job) : '') + ' · ' + ago(it.created) + '</div>' +
                     (it.tags.length ? '<div class="tags">' + it.tags.slice(0, 4).map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
+                    (it.votes.length ? '<div class="votes">' + votesHtml(it.votes) + '</div>' : '') +
                     (it.error ? '<div class="er" title="' + esc(it.error) + '">⚠ ' + esc(it.error) + '</div>' : '') + '</div>' +
                     '<div class="cweb">' + (it.hidden ? '<span></span>' : '<button class="wsw' + (it.webHidden ? '' : ' on') + '" role="switch" aria-checked="' + !it.webHidden + '" data-act="web" title="Bật: người mở Board web thấy creative này. Tắt: không thấy, không mở được."><i></i>Hiện trên web</button>') +
                     '<button' + (it.share === 'on' ? ' class="shared"' : '') + ' data-act="share" title="QR + link riêng: người nhận chỉ chơi được đúng creative này' + (it.share === 'on' ? ' (link đang chạy)' : '') + '">▦ QR</button>' +
@@ -428,18 +463,19 @@ module.exports = Editor.Panel.define({
                     (it.hidden
                         ? '<div class="cacts hid"><button data-act="unhide" title="Đưa trở lại board">↺ Hiện lại</button>'
                         : '<div class="cacts">' +
-                        (it.status === 'approved'
+                        (it.status === 'approved' && !it.late.length
                             ? '<button class="ok" data-act="done" title="Đã build / giao xong: chuyển sang tab Xong">☑ Xong</button><button class="ghost" data-act="unapprove" title="Bỏ duyệt: về Chờ duyệt">↺ Bỏ duyệt</button>'
                             : it.status === 'done'
                             ? '<button class="ghost" data-act="approved" title="Mở lại: về Đã duyệt">↺ Mở lại</button>'
-                            : '<button class="ok" data-act="approved" title="Duyệt">✔ Duyệt</button>') +
-                        (it.status === 'approved' ? '' : '<button class="bad" data-act="rejected" title="Loại"' + (it.status === 'rejected' ? ' disabled' : '') + '>✖ Loại</button>')) +
+                            : '<button class="ok" data-act="approved" title="' + this.decideTip(it, 'Duyệt') + '">✔ ' + (it.status === 'approved' ? 'Giữ duyệt' : 'Duyệt') + '</button>') +
+                        (it.status === 'approved' && !it.late.length ? '' : '<button class="bad" data-act="rejected" title="' + this.decideTip(it, 'Loại') + '"' + (it.status === 'rejected' && !it.late.length ? ' disabled' : '') + '>✖ ' + (it.status === 'rejected' && it.late.length ? 'Giữ loại' : 'Loại') + '</button>')) +
                     '<button class="play icon" data-act="play" title="Chơi thử">▶</button>' +
                     '<button class="play icon" data-act="auto" title="Tự chơi: máy tự chơi từ đầu tới bước ra store (chỉ máy dev)">🤖</button>' +
                     '<button class="del icon ghost" data-act="del" title="Xoá…">🗑</button></div></div>';
             }).join('');
             this.renderSel();
         },
+        decideTip(it, word) { return it.status === 'mixed' || it.late.length || it.waiting.length ? word + ': dev quyết, vượt mọi ý kiến khác' : word; },
         renderPager() {
             const $ = this.$, r = this.data;
             if (r.pages <= 1) { $.pager.innerHTML = r.total ? '<span class="cf-muted info">' + r.total + ' creative</span>' : ''; return; }
@@ -458,9 +494,14 @@ module.exports = Editor.Panel.define({
             $.selbar.classList.toggle('cf-hidden', !n);
             $.root.classList.toggle('selecting', !!n);
             $.selN.textContent = 'Đã chọn ' + n;
+            const ids = this.data.ids;
+            $.selBatch.textContent = '📦 Build ' + n + ' bản đã chọn';
+            $.selEvery.textContent = 'Chọn hết ' + ids.length;
+            $.selEvery.classList.toggle('cf-hidden', ids.length <= this.data.items.length);
+            $.selEvery.disabled = ids.every((id) => this.sel.has(id));
             const onHidden = this.status === 'hidden';
             $.selUnhide.classList.toggle('cf-hidden', !onHidden);
-            for (const b of [$.selOk, $.selDone, $.selNo, $.selPending, $.selWebOn, $.selWebOff]) b.classList.toggle('cf-hidden', onHidden);
+            for (const b of [$.selOk, $.selDone, $.selNo, $.selPending, $.selNotes, $.selFixed, $.selWebOn, $.selWebOff]) b.classList.toggle('cf-hidden', onHidden);
         },
         renderTask(t) {
             const $ = this.$;
@@ -480,16 +521,41 @@ module.exports = Editor.Panel.define({
             this.renderTask(t);
             if (wasRunning && !this._taskRunning) {
                 this.reload(true);
+                if (t && t.kind === 'batch' && this.bt && !this.$.bmodal.classList.contains('cf-hidden')) this.batchCheck(); // cột Tình trạng đổi theo sổ build
                 if (t && t.kind === 'batch') this.toast(t.error ? '⚠ Build hàng loạt: ' + t.error : '📦 Xong ' + t.ok + ' file → ' + t.out);
             }
         },
         async setStatus(ids, status) {
             if (!ids.length) return;
-            const note = this.detailId && ids.length === 1 && ids[0] === this.detailId ? this.$.dNote.value : undefined;
-            const r = await req('board-set', { project: this.project, ids, status, note });
+            const r = await req('board-set', { project: this.project, ids, status });
             if (!r.ok) { this.toast('⚠ ' + r.error); return; }
             this.toast((status === 'approved' ? '✔ Đã duyệt ' : status === 'done' ? '☑ Đã chuyển sang Xong ' : status === 'rejected' ? '✖ Đã loại ' : '↺ Về chờ duyệt ') + ids.length + ' creative');
             await this.reload(true);
+        },
+        async markFixed(ids, note, seen) {
+            const r = await req('board-fixed', { project: this.project, ids, note, seen });
+            this.toast(r.ok ? '✓ Đã đưa ' + r.n + ' creative về Chờ duyệt để duyệt lại' : '⚠ ' + r.error);
+            await this.reload(true);
+            return r.ok;
+        },
+        async saveNote() {
+            const $ = this.$, id = this.detailId, note = $.dNote.value.trim();
+            if (!note) return;
+            $.dNote.value = '';
+            const r = await req('board-comment', { project: this.project, id, note });
+            if (!r.ok) { this.toast('⚠ ' + r.error); if (this.detailId === id) $.dNote.value = note; return; }
+            this.toast('💬 Đã lưu góp ý cho ' + id);
+            await this.reload(true);
+            if (this.detailId === id) this.openDetail(id);
+        },
+        async reviseNotes(ids) {
+            const $ = this.$;
+            const r = await req('board-revise', { project: this.project, ids, model: $.dRevModel.value, effort: $.dRevEffort.value });
+            if (!r.ok) { this.toast('⚠ ' + r.error); return; }
+            this.toast('✎ ' + (r.queued ? 'Đã xếp hàng sửa ' : 'Bắt đầu sửa ') + r.n + ' creative theo góp ý' + (r.n < ids.length ? ' · ' + (ids.length - r.n) + ' cái không có góp ý chờ sửa' : ''));
+            this._revLastKey = this._revLastKey || '';
+            this.onRevise(r.revise);
+            this.renderGrid();
         },
         /**
          * Xoá creative: hỏi chỉ xoá khỏi board (file giữ nguyên, hiện lại được ở tab "Đã ẩn") hay xoá hẳn file.
@@ -640,9 +706,9 @@ module.exports = Editor.Panel.define({
             if (!r.ok) this.toast('⚠ ' + r.error);
         },
         // ------------------------------------------------ build hàng loạt
-        /** ids = null → mọi creative đã duyệt; mảng → đúng các id đó. */
+        /** ids = null → tích sẵn bản đã duyệt mà chưa build / đã sửa sau build; mảng → tích đúng các id đó. */
         async openBatch(ids) {
-            this.bt = { ids: ids && ids.length ? ids : null, from: '', out: '', off: new Set(), res: null, outTouched: false, pattern: load().pattern || '', mode: load().batchMode === 'groups' ? 'groups' : 'single' };
+            this.bt = { ids: ids && ids.length ? ids : null, show: ids || [], round: '', from: '', out: '', off: new Set(), res: null, outTouched: false, pattern: load().pattern || '', mode: load().batchMode === 'groups' ? 'groups' : 'single' };
             this.$.bmodal.classList.remove('cf-hidden');
             this.$.bmodal.focus();
             this.$.bOpenOut.classList.add('cf-hidden');
@@ -653,11 +719,22 @@ module.exports = Editor.Panel.define({
         closeBatch() { this.$.bmodal.classList.add('cf-hidden'); },
         async batchCheck() {
             const bt = this.bt;
-            const r = await req('board-batch-check', { project: this.project, from: bt.from, ids: bt.ids, out: bt.outTouched ? bt.out : '', pattern: bt.pattern, mode: bt.mode });
+            const seq = bt.seq = (bt.seq || 0) + 1;
+            this.$.bRun.disabled = true;
+            const r = await req('board-batch-check', { project: this.project, from: bt.from, ids: bt.ids, show: bt.show, round: bt.round, out: bt.outTouched ? bt.out : '', pattern: bt.pattern, mode: bt.mode });
+            if (this.bt !== bt || seq !== bt.seq) return; // đã tích thêm / mở lại hộp trong lúc kiểm
             bt.res = r;
+            if (!bt.ids) bt.ids = (r.ids || []).slice();
             if (r.from) bt.from = r.from;
             if (!bt.outTouched && r.out) bt.out = r.out;
             this.renderBatch();
+        },
+        /** Đổi lựa chọn creative: vẽ ngay, kiểm lại sau một nhịp (tích liên tiếp chỉ kiểm một lần). */
+        batchPick(ids) {
+            this.bt.ids = ids;
+            this.$.bRun.disabled = true;
+            clearTimeout(this._pickT);
+            this._pickT = setTimeout(() => this.batchCheck(), 250);
         },
         batchChannels() {
             const r = this.bt.res || {};
@@ -677,13 +754,8 @@ module.exports = Editor.Panel.define({
                     : 'Dùng bản build có sẵn trong build/playable (Build panel bấm tay). Mọi file mang cả kho asset của mọi creative: cùng dung lượng với bản gốc.') + '</div>');
             // 1. creative
             const ids = r.ids || [];
-            const items = (this.data && this.data.items) || [];
-            const nameOf = (id) => (items.find((x) => x.id === id) || {}).name || '';
-            const labels = r.labels || {}, names = r.names || {};
-            secs.push('<div class="sec"><h4>1 · Creative ' + (bt.ids ? 'đang chọn' : 'đã duyệt') + ' · ' + ids.length + ' · đặt tên</h4>' +
-                (ids.length ? '<div class="bnamewrap"><table class="bnames"><tr class="cf-muted"><td>Id</td><td>Creative</td><td>Tên khi build</td><td>Tên file' + (r.namesChannel ? ' (' + esc(r.namesChannel) + ')' : '') + '</td></tr>' +
-                    ids.map((id) => '<tr><td class="id">' + esc(id) + '</td><td class="nm" title="' + esc(nameOf(id)) + '">' + esc(nameOf(id)) + '</td><td><input data-label="' + esc(id) + '" value="' + esc(labels[id] || '') + '" placeholder="' + esc(id) + '"></td><td class="fn">' + esc(names[id] || '') + '</td></tr>').join('') + '</table></div>'
-                    : '<div class="cf-muted">Không có creative nào.' + (bt.ids ? '' : ' Bấm ✔ Duyệt các bản muốn xuất, hoặc chọn nhiều rồi bấm "Build bản đã chọn".') + '</div>') +
+            secs.push('<div class="sec"><h4>1 · Chọn creative để build</h4>' +
+                pick.html({ rows: r.rows, picked: bt.ids || [], names: r.names, namesChannel: r.namesChannel, labels: true }) +
                 ((r.skipped || []).length ? '<div class="warn-t cf-small">Bỏ qua: ' + r.skipped.map((x) => esc(x.id) + ' (' + esc(x.reason) + ')').join(' · ') + '</div>' : '') + '</div>');
             // 2. bản build gốc
             const cands = r.candidates || [];
@@ -729,13 +801,23 @@ module.exports = Editor.Panel.define({
             const chs = this.batchChannels();
             const n = ids.length * chs.length;
             secs.push('<div class="sec"><h4>4 · Kết quả · ' + n + ' file</h4>' +
+                (sceneMode ? '' : '<div class="cf-row"><label class="cf-muted cf-small" style="white-space:nowrap" for="bRound">Đợt</label><input id="bRound" list="bRounds" value="' + esc(bt.round || r.round || '') + '" maxlength="40" style="width:120px" title="Mỗi đợt một thư mục. Creative chưa có đợt sẽ được xếp vào đợt này sau khi build xong"><datalist id="bRounds">' + (r.rounds || []).map((v) => '<option value="' + esc(v) + '">').join('') + '</datalist><span class="cf-muted cf-small">Mỗi đợt một thư mục, đợt khác giữ nguyên.</span></div>') +
+                (r.existing ? '<div class="bmsg w"><span>' + esc(pick.existingText(r.existing)) + '</span></div>' : '') +
                 '<div class="cf-row"><label class="cf-muted cf-small" style="white-space:nowrap">Mẫu tên file</label><input id="bPattern" class="grow" value="' + esc(bt.pattern || r.pattern || '') + '" placeholder="{kenh}_{ten}_{nhan}" title="Biến: {kenh} mạng · {ten} Name ở Build panel · {nhan} Tên khi build (trống = id) · {id} · {game}"><button id="bPatternReset" class="ghost" title="Về mẫu mặc định {kenh}_{ten}_{nhan}">↺</button></div>' +
                 '<div class="cf-muted cf-small">Biến: <code>{kenh}</code> mạng · <code>{ten}</code> Name ở Build panel · <code>{nhan}</code> Tên khi build (trống = id) · <code>{id}</code> · <code>{game}</code>. Tên trùng nhau tự thêm <code>_&lt;id&gt;</code>; ký tự lạ / dấu tiếng Việt bị bỏ.</div>' +
-                '<div class="cf-row"><input id="bOut" class="grow" value="' + esc(bt.out) + '" title="Thư mục kết quả ' + (sceneMode ? '' : ' (xoá và ghi lại mỗi lần build hàng loạt)') + '"><button id="bPickOut">Chọn…</button></div>' +
+                '<div class="cf-row"><input id="bOut" class="grow" value="' + esc(bt.out) + '" title="Thư mục kết quả"><button id="bPickOut">Chọn…</button></div>' +
                 (sceneMode ? '<div class="cf-muted cf-small">Mỗi creative một thư mục, đủ ' + chs.length + ' mạng:' + ids.map((id) => '<br><code>' + esc((r.folders || {})[id] || id) + '/</code>').join('') + '<br>Build lại chỉ thay file của creative và mạng đang chọn, thư mục khác giữ nguyên.</div>' :
-                '<div class="cf-muted cf-small">Mỗi mạng một thư mục: <code>&lt;thư mục&gt;/&lt;Mạng&gt;/&lt;tên theo mẫu&gt;.html | .zip</code>, kèm <code>pcf-batch.json</code> (danh sách creative, dung lượng). Thư mục này bị xoá và ghi lại mỗi lần build.</div>') +
+                '<div class="cf-muted cf-small">Mỗi mạng một thư mục: <code>&lt;thư mục&gt;/&lt;Mạng&gt;/&lt;tên theo mẫu&gt;.html | .zip</code>, kèm <code>pcf-batch.json</code> (danh sách creative, dung lượng).</div>') +
                 '<div class="bprog cf-hidden" id="bProg"><div class="bar"><div class="fill" id="bFill"></div><span id="bTxt"></span></div><pre id="bLog"></pre></div></div>');
+            const act = $.bBody.contains($.bBody.getRootNode().activeElement) ? $.bBody.getRootNode().activeElement : null;
+            const focusSel = act && act.dataset ? (act.dataset.pick ? '[data-pick="' + act.dataset.pick + '"]' : act.dataset.quick !== undefined ? '[data-quick="' + act.dataset.quick + '"]' : '') : '';
+            const keep = [$.bBody.scrollTop, ($.bBody.querySelector('.pk-wrap') || {}).scrollTop || 0];
             $.bBody.innerHTML = secs.join('');
+            const wrap = $.bBody.querySelector('.pk-wrap');
+            if (wrap) wrap.scrollTop = keep[1];
+            $.bBody.scrollTop = keep[0];
+            const back = focusSel && $.bBody.querySelector(focusSel);
+            if (back) back.focus({ preventScroll: true });
             $.bRun.textContent = n ? (sceneMode ? 'Build ' + r.scenes.length + ' scene → ' : groupsMode ? 'Build ' + sz.groups.length + ' nhóm → ' : 'Build ') + ids.length + ' creative × ' + chs.length + ' mạng' : 'Build';
             $.bRun.disabled = !r.ok || !n || !!(this._lastBatch && this._lastBatch.running);
             if (this._lastBatch) this.renderBatchTask(this._lastBatch);
@@ -759,7 +841,7 @@ module.exports = Editor.Panel.define({
         },
         async batchRun() {
             const bt = this.bt;
-            const r = await req('board-batch-run', { project: this.project, from: bt.from, ids: bt.ids, channels: this.batchChannels(), out: bt.out, pattern: bt.pattern, mode: bt.mode });
+            const r = await req('board-batch-run', { project: this.project, from: bt.from, ids: bt.ids, round: bt.round || (bt.res && bt.res.round) || '', channels: this.batchChannels(), out: bt.outTouched ? bt.out : '', pattern: bt.pattern, mode: bt.mode });
             if (!r.ok) { this.toast('⚠ ' + r.error); return; }
             this.renderBatchTask({ kind: 'batch', running: true, total: r.total, done: 0, ok: 0, out: r.out, log: [] });
             const box = this.$.bBody.querySelector('#bProg');
@@ -810,7 +892,11 @@ module.exports = Editor.Panel.define({
             const real = (b.revisions || []).filter((x) => !x.reverted);
             $.dRevUndo.disabled = !real.length || st === 'running';
             $.dRevUndo.textContent = '↶ Hoàn tác' + (real.length ? ' (' + real.length + ')' : '');
-            $.dRevGo.textContent = st === 'queued' ? '✎ Cập nhật yêu cầu' : st === 'running' ? '✎ Sửa tiếp sau lần này' : '✎ Sửa';
+            const notes = (this.detail && this.detail.id === id && this.detail.notes) || [];
+            $.dRevGo.textContent = st === 'queued' ? '✎ Cập nhật yêu cầu' : st === 'running' ? '✎ Sửa tiếp sau lần này' : notes.length && !$.dRev.value.trim() ? '✎ Sửa theo góp ý (' + notes.length + ')' : '✎ Sửa';
+            $.dNotes.classList.toggle('cf-hidden', !notes.length);
+            $.dNotes.innerHTML = notes.length ? '<b class="warn-t">Góp ý chưa xử lý, AI sẽ nhận cùng yêu cầu bên dưới:</b>' + notes.map((n) => '<div>• <b>' + esc(n.by) + '</b> (' + SAID[n.status].toLowerCase() + '): ' + esc(n.note) + '</div>').join('') : '';
+            $.dFixed.disabled = st === 'running';
             const lines = [];
             if (st === 'running') {
                 const r = rv.running;
@@ -837,7 +923,7 @@ module.exports = Editor.Panel.define({
         async reviseGo() {
             const $ = this.$, id = this.detailId;
             const prompt = $.dRev.value.trim();
-            if (!prompt) { this.toast('Viết yêu cầu sửa trước'); $.dRev.focus(); return; }
+            if (!prompt && !((this.detail && this.detail.notes) || []).length) { this.toast('Viết yêu cầu sửa trước'); $.dRev.focus(); return; }
             const r = await req('board-revise', { project: this.project, id, prompt, scope: $.dRevLogic.checked ? 'logic' : 'data', model: $.dRevModel.value, effort: $.dRevEffort.value });
             if (!r.ok) { this.toast('⚠ ' + r.error); return; }
             $.dRev.value = '';
@@ -866,9 +952,10 @@ module.exports = Editor.Panel.define({
             // giữ bản nháp prompt sửa của từng creative khi chuyển qua lại
             const drafts = this._revDraft || (this._revDraft = {});
             if (this.detailId && this.detailId !== id) drafts[this.detailId] = $.dRev.value;
-            if (this.detailId !== id) $.dRev.value = drafts[id] || '';
+            if (this.detailId !== id) { $.dRev.value = drafts[id] || ''; $.dNote.value = ''; $.dFixNote.value = ''; }
             this.detailId = id;
             const r = await req('board-creative', { project: this.project, id });
+            if (this.detailId !== id) return;
             if (!r.ok) { this.toast('⚠ ' + r.error); return; }
             this.detail = r;
             const wasOpen = !$.modal.classList.contains('cf-hidden');
@@ -877,16 +964,17 @@ module.exports = Editor.Panel.define({
             $.dImg.src = r.thumbUrl || '';
             $.dImg.classList.toggle('cf-hidden', !r.thumbUrl);
             $.dNoImg.classList.toggle('cf-hidden', !!r.thumbUrl);
-            const c = r.json, b = r.board || {}, st = b.status || 'pending';
+            const c = r.json, b = r.board || {}, st = r.status, op = r.opinions, mixed = st === 'mixed' || op.late.length > 0;
             $.dName.innerHTML = esc(c.name || id) + ' <span class="pill ' + st + '">' + STATUS[st].label + '</span>' + (r.baseline ? ' <span class="pill info">Gốc</span>' : '') + (r.active ? ' <span class="pill info">Đang dùng</span>' : '');
             $.dSub.textContent = id + (c.base ? ' · dựa trên ' + c.base : '') + ((c.source && c.source.job) ? ' · ' + c.source.job : '') + (c.created ? ' · ' + new Date(c.created).toLocaleString() : '');
             // đã duyệt → nút thành "Bỏ duyệt" (về Chờ duyệt)
-            $.dOk.innerHTML = st === 'approved' ? '↺ Bỏ duyệt <span class="k">A</span>' : (st === 'done' ? '↺ Mở lại' : '✔ Duyệt') + ' <span class="k">A</span>';
-            $.dOk.classList.toggle('ok', st !== 'approved' && st !== 'done');
-            $.dOk.classList.toggle('ghost', st === 'approved' || st === 'done');
+            const undo = st === 'approved' && !op.late.length;
+            $.dOk.innerHTML = (undo ? '↺ Bỏ duyệt' : st === 'done' ? '↺ Mở lại' : st === 'approved' ? '✔ Giữ duyệt' : mixed ? '✔ Chốt duyệt' : '✔ Duyệt') + ' <span class="k">A</span>';
+            $.dOk.classList.toggle('ok', !undo && st !== 'done');
+            $.dOk.classList.toggle('ghost', undo || st === 'done');
+            $.dNo.innerHTML = (st === 'rejected' && op.late.length ? '✖ Giữ loại' : mixed ? '✖ Chốt loại' : '✖ Loại') + ' <span class="k">R</span>';
+            $.dNo.disabled = st === 'rejected' && !op.late.length;
             $.dDone.disabled = st === 'done';
-            $.dNo.disabled = st === 'rejected';
-            $.dNote.value = b.note || '';
             $.dLabel.value = b.label || '';
             $.dUnhide.classList.toggle('cf-hidden', !b.hidden);
             this.renderWebSwitch();
@@ -904,6 +992,11 @@ module.exports = Editor.Panel.define({
                     ((f.images || []).length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + f.images.map((n) => '<img data-fbimg title="Bấm để phóng to / thu nhỏ" style="height:120px;max-width:100%;border-radius:6px;cursor:zoom-in" src="' + esc(fbDir + encodeURIComponent(n)) + '">').join('') + '</div>' : '') + '</div>' +
                     '<button data-fbdone="' + i + '" class="' + (f.done ? 'ghost' : 'ok') + '" title="' + (f.done ? 'Chưa ổn: đưa về chưa sửa' : 'Đánh dấu góp ý này đã sửa xong') + '">' + (f.done ? '↺ Mở lại' : '✓ Sửa xong') + '</button></div>').join('') + '</div>');
             }
+            const wait = op.decision ? [] : op.waiting, no = op.votes.filter((v) => v.status === 'rejected').map((v) => v.by).join(', ');
+            if (op.votes.length || wait.length) secs.push('<div class="sec"><h4>Ý kiến người duyệt · ' + (op.votes.length + wait.length) + '</h4><ul>' + op.votes.map((v) => '<li><b class="' + SAID_TONE[v.status] + '">' + (v.status === 'approved' ? '✓ ' : '✕ ') + esc(v.by) + '</b>' + (op.late.some((x) => x.by === v.by) ? ' <span class="warn-t">· gửi sau khi bạn quyết</span>' : '') + (v.note ? ': ' + esc(v.note) : '') + '</li>').join('') +
+                wait.map((v) => '<li><b class="warn-t">↻ ' + esc(v.by) + '</b> cần xem lại' + ' <span class="cf-muted">(bản trước: ' + SAID[v.status].toLowerCase() + (v.note ? ', ' + esc(v.note) : '') + ')</span>' + '</li>').join('') + '</ul>' +
+                (st === 'mixed' ? '<div class="warn-t">Còn ' + esc(no) + ' loại nên chưa build được. Sửa theo góp ý, hoặc bấm Chốt duyệt / Chốt loại để quyết luôn.</div>' : wait.length && st === 'pending' ? '<div class="warn-t">Đã sửa, đang chờ mọi người xem lại. Ai quên thì bạn bấm Duyệt để build luôn.</div>' : op.late.length ? '<div class="warn-t">Có người chọn khác sau khi bạn quyết. Bản này vẫn theo bạn. Bấm Giữ để tắt nhắc, hoặc đổi.</div>' : '') + '</div>');
+            if (r.history.length) secs.push('<div class="sec his"><h4>Lịch sử góp ý · ' + r.history.length + '</h4><ul>' + r.history.slice().reverse().map((e) => '<li>' + esc(new Date(e.at).toLocaleString()) + ' · <b>' + esc(e.by) + '</b> · <b class="' + (SAID_TONE[e.status] || '') + '">' + esc(SAID[e.status] || e.status) + '</b>' + (e.old ? ' <span class="cf-muted">· bản cũ</span>' : '') + (e.open ? ' <span class="warn-t">· chưa xử lý</span>' : '') + (e.note ? '<div class="n">' + esc(e.note) + '</div>' : '') + '</li>').join('') + '</ul></div>');
             if (b.score != null || rv.summary) {
                 secs.push('<div class="sec"><h4>Đánh giá AI' + (b.score != null ? ' · <span class="' + (b.score >= 80 ? 'ok-t' : b.score >= 60 ? 'warn-t' : 'bad-t') + '">' + b.score + '/100</span>' : '') + (rv.verdict ? ' · ' + (rv.verdict === 'pass' ? '<span class="ok-t">đạt</span>' : '<span class="bad-t">chưa đạt</span>') : '') + '</h4>' +
                     '<div class="kv">' + (rv.prompt_match != null ? '<span>Khớp yêu cầu</span><span>' + rv.prompt_match + '%</span>' : '') + (rv.rules_ok != null ? '<span>Giữ luật cốt lõi</span><span>' + (rv.rules_ok ? '<span class="ok-t">có</span>' : '<span class="bad-t">không</span>') + '</span>' : '') + (rv.playable != null ? '<span>Chơi được</span><span>' + (rv.playable ? '<span class="ok-t">có</span>' : '<span class="bad-t">không</span>') + '</span>' : '') + '</div>' +
@@ -951,8 +1044,8 @@ module.exports = Editor.Panel.define({
             else this.closeDetail();
         },
         async toggleApprove() {
-            const st = ((this.detail && this.detail.board) || {}).status || 'pending';
-            if (st !== 'approved') return this.detailStatus('approved');
+            const d = this.detail || {}, st = d.status || 'pending';
+            if (st !== 'approved' || d.opinions.late.length) return this.detailStatus('approved');
             // bỏ duyệt: ở lại creative này, không nhảy sang cái kế tiếp
             const id = this.detailId;
             await this.setStatus([id], 'pending');
@@ -984,7 +1077,7 @@ module.exports = Editor.Panel.define({
 
         $.tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; this.status = b.dataset.s; this.page = 1; this.sel.clear(); this.persist(); this.reload(); });
         $.q.addEventListener('input', () => { clearTimeout(this._qT); this._qT = setTimeout(() => { this.page = 1; this.reload(); }, 250); });
-        for (const k of ['job', 'sort', 'size']) $[k].addEventListener('change', () => { this.page = 1; this.persist(); this.reload(); });
+        for (const k of ['job', 'round', 'fbuild', 'sort', 'size']) $[k].addEventListener('change', () => { this.page = 1; this.persist(); this.reload(); });
         $.zoom.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { setZoom(b.dataset.v); this.persist(); } });
         $.pager.addEventListener('click', (e) => { const b = e.target.closest('button[data-p]'); if (!b || b.disabled) return; this.page = +b.dataset.p; this.reload(true); $.grid.scrollIntoView(); });
         $.grid.addEventListener('click', (e) => {
@@ -993,9 +1086,11 @@ module.exports = Editor.Panel.define({
             const actEl = e.target.closest('[data-act]');
             const act = actEl ? actEl.dataset.act : '';
             if (act === 'sel' || (e.ctrlKey || e.metaKey || e.shiftKey)) {
-                if (this.sel.has(id)) this.sel.delete(id); else this.sel.add(id);
-                card.classList.toggle('sel', this.sel.has(id));
-                card.querySelector('.check').textContent = this.sel.has(id) ? '✓' : '';
+                // Shift: cả dãy từ thẻ bấm lần trước tới thẻ này, kể cả khi hai thẻ ở hai trang khác nhau
+                const order = this.data.ids, on = !this.sel.has(id), a = order.indexOf(this._lastSel), b = order.indexOf(id);
+                for (const x of e.shiftKey && a >= 0 && b >= 0 ? order.slice(Math.min(a, b), Math.max(a, b) + 1) : [id]) { if (on) this.sel.add(x); else this.sel.delete(x); }
+                this._lastSel = id;
+                for (const c of $.grid.querySelectorAll('.card')) { const s = this.sel.has(c.dataset.id); c.classList.toggle('sel', s); c.querySelector('.check').textContent = s ? '✓' : ''; }
                 this.renderSel();
                 return;
             }
@@ -1014,8 +1109,20 @@ module.exports = Editor.Panel.define({
         $.selDone.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.setStatus(ids, 'done'); });
         $.selNo.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.setStatus(ids, 'rejected'); });
         $.selPending.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.setStatus(ids, 'pending'); });
+        $.selNotes.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.reviseNotes(ids); });
+        $.selFixed.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.markFixed(ids, '', this.data.now); });
         $.selShoot.addEventListener('click', () => { const ids = [...this.sel]; this.sel.clear(); this.renderGrid(); this.shoot(ids); });
         $.selBatch.addEventListener('click', () => this.openBatch([...this.sel]));
+        const doRound = async () => {
+            const ids = [...this.sel];
+            const r = await req('board-round', { project: this.project, ids, round: $.selRound.value.trim() });
+            if (!r.ok) { this.toast('⚠ ' + r.error); return; }
+            this.toast(r.round ? 'Đã xếp ' + ids.length + ' creative vào đợt ' + r.round : 'Đã bỏ đợt của ' + ids.length + ' creative');
+            this.sel.clear(); $.selRound.value = '';
+            this.reload(true);
+        };
+        $.selRoundGo.addEventListener('click', doRound);
+        $.selRound.addEventListener('keydown', (e) => { if (e.key === 'Enter') doRound(); });
         $.selDel.addEventListener('click', () => this.removeCreatives([...this.sel]));
         $.selUnhide.addEventListener('click', () => this.unhide([...this.sel]));
         $.batch.addEventListener('click', () => this.openBatch(null));
@@ -1056,14 +1163,34 @@ module.exports = Editor.Panel.define({
                     this.batchCheck(); this.renderGrid();
                 });
             }
+            else if (el.dataset && el.dataset.pick) {
+                const id = el.dataset.pick, ids = pick.toggle(this.bt.res.rows, this.bt.ids || [], id, el.checked, this._shift ? this.bt.last : '');
+                this.bt.last = id;
+                for (const x of $.bBody.querySelectorAll('[data-pick]')) { x.checked = ids.includes(x.dataset.pick); x.closest('tr').classList.toggle('on', x.checked); }
+                this.batchPick(ids);
+            }
+            else if (el.id === 'bRound') { this.bt.round = el.value.trim(); this.batchCheck(); }
             else if (el.id === 'bOut') { this.bt.out = el.value.trim(); this.bt.outTouched = !!this.bt.out; this.batchCheck(); }
             else if (el.dataset && el.dataset.ch) { if (el.checked) this.bt.off.delete(el.dataset.ch); else this.bt.off.add(el.dataset.ch); this.renderBatch(); }
         });
         $.bBody.addEventListener('click', async (e) => {
+            if (e.target.dataset && e.target.dataset.pick) { this._shift = e.shiftKey; return; } // sự kiện change (không có shiftKey) chạy ngay sau
             const b = e.target.closest('button'); if (!b) return;
             const setMode = (m) => { this.bt.mode = m; save(Object.assign(load(), { batchMode: m })); this.batchCheck(); };
             if (b.closest('#bMode') && b.dataset.v) { setMode(b.dataset.v); return; }
             if (b.dataset.bact === 'groups') { setMode('groups'); return; }
+            if (b.dataset.quick !== undefined) {
+                const q = pick.quick(this.bt.res.rows).find((x) => x.key === b.dataset.quick);
+                if (q) { this.bt.ids = q.ids; this.batchCheck(); }
+                return;
+            }
+            if (b.dataset.mark) {
+                const on = b.dataset.mark === 'on', round = this.bt.round || this.bt.res.round;
+                const r = await req('board-mark-built', { project: this.project, ids: this.bt.ids, on, round });
+                this.toast(r.ok ? (on ? '📦 Đã đánh dấu ' + r.n + ' creative là đã build' + (round ? ' (đợt ' + round + ')' : '') : 'Đã bỏ đánh dấu ' + r.n + ' creative') : '⚠ ' + r.error);
+                if (r.ok) { this.bt.ids = null; this.bt.round = ''; await this.batchCheck(); this.reload(true); }
+                return;
+            }
             if (b.id === 'bPatternReset') { this.bt.pattern = ''; save(Object.assign(load(), { pattern: '' })); this.batchCheck(); return; }
             if (b.id === 'bPick' || b.id === 'bPickOut') {
                 const isFrom = b.id === 'bPick';
@@ -1081,6 +1208,7 @@ module.exports = Editor.Panel.define({
             } else if (b.dataset.bact === 'build') req('open-build-panel');
         });
         $.selAll.addEventListener('click', () => { for (const it of this.data.items) this.sel.add(it.id); this.renderGrid(); });
+        $.selEvery.addEventListener('click', () => { for (const id of this.data.ids) this.sel.add(id); this.renderGrid(); });
         $.selNone.addEventListener('click', () => { this.sel.clear(); this.renderGrid(); });
         $.refresh.addEventListener('click', () => this.reload(true));
         $.web.addEventListener('click', () => Editor.Message.request(PKG, 'open-web-board'));
@@ -1126,6 +1254,13 @@ module.exports = Editor.Panel.define({
         $.dRevGo.addEventListener('click', () => this.reviseGo());
         $.dRevUndo.addEventListener('click', () => this.reviseUndo());
         $.dRevCancel.addEventListener('click', async () => { const r = await req('board-revise-cancel', { project: this.project, id: this.detailId }); this.onRevise(r.revise); this.renderGrid(); this.toast('Đã bỏ ' + this.detailId + ' khỏi hàng đợi sửa'); });
+        $.dRev.addEventListener('input', () => this.renderRevise());
+        $.dFixed.addEventListener('click', async () => {
+            const id = this.detailId;
+            if (!(await this.markFixed([id], $.dFixNote.value.trim(), this.detail && this.detail.now)) || this.detailId !== id) return;
+            $.dFixNote.value = '';
+            this.openDetail(id);
+        });
         $.dRevSt.addEventListener('click', async (e) => {
             const btn = e.target.closest('[data-rev-logic]'); if (!btn) return;
             const revs = ((this.detail && this.detail.board) || {}).revisions || [];
@@ -1162,10 +1297,7 @@ module.exports = Editor.Panel.define({
             this.reload(true);
             if (this.detailId === id) this.openDetail(id);
         });
-        $.dNote.addEventListener('change', () => {
-            const b = (this.detail && this.detail.board) || {};
-            req('board-set', { project: this.project, ids: [this.detailId], status: b.status || 'pending', note: $.dNote.value });
-        });
+        $.dNote.addEventListener('change', () => this.saveNote());
         $.modal.tabIndex = -1;
         $.modal.addEventListener('keydown', (e) => {
             if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;

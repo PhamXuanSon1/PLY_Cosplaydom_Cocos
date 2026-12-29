@@ -6,6 +6,9 @@
  *   - Danh sách / thumbnail đọc chung creatives/ với Creative Board trong editor (core/store).
  *   - Chơi thử: phục vụ build/web-mobile, chèn <script id="pcf-creative"> của creative vào index.html
  *     (cùng cách Build hàng loạt chèn vào bản playable), nên một bản build dùng cho mọi creative.
+ *     Trên máy tính trang nhúng ply-preview (extensions/ply-preview, đường dẫn /ply/): đủ thiết bị, nhật ký, kiểm tra CTA, QR.
+ *     Không có ply-preview (hoặc trên điện thoại) thì chạy thẳng /play/?id=.
+ *     Creative chạy theo scene / có bản build riêng cũng chơi trong ply-preview (plyPage).
  *   - Người duyệt chọn Duyệt / Loại (nháp trên trình duyệt của họ) rồi bấm "Gửi cho dev":
  *     trạng thái ghi vào creatives/board.json, lượt gửi lưu ở creatives/reviews/<giờ>_<tên>.json, dev được báo.
  *   - Creative chạy theo scene (store.sceneOf): trang chơi lấy thẳng từ preview của Cocos editor đang mở project, không cần build.
@@ -13,7 +16,8 @@
  *   - Mặc định creative KHÔNG hiện trên web; chưa bật "Hiện trên web" (board.json: webShown) thì server coi như không có: không liệt kê, không ảnh, không chơi, không duyệt.
  *   - Link riêng /s/<token>/ (core/share): chỉ chơi đúng một creative, kể cả khi nó đang ẩn trên board.
  *   - Tự chơi (web/autoplay.js): chỉ máy dev, server không đưa file này cho máy khác.
- *   - Chỉ máy dev (mở bằng localhost) thấy khu Dev: các lượt gửi, Build hàng loạt các bản đã duyệt (core/batch).
+ *   - Chỉ máy dev (mở bằng localhost) thấy khu Dev: link LAN, góp ý cần sửa, các lượt gửi.
+ *     Build creative làm ở Creative Board trong editor, không làm trên web.
  *
  * Trong editor: extension tự bật server khi mở project có creatives/ (menu Tools → Creative Board (Web)).
  * Ngoài editor:  node extensions/playable-creative-factory/web/server.js [--project <game>] [--port 7710]
@@ -28,11 +32,16 @@ const batch = require('../core/batch');
 const share = require('../core/share');
 const qr = require('../core/qr');
 
+let ply = null; // extension ply-preview nằm cạnh; thiếu thì board vẫn chạy với khung chơi đơn giản
+try { ply = require('../../ply-preview/core/handler'); } catch (e) { /* không có */ }
+
 const PAGE = path.join(__dirname, 'board.html');
 const SHARE_PAGE = path.join(__dirname, 'share.html');
 const AUTOPLAY = path.join(__dirname, 'autoplay.js');
 const PLAYKIT = path.join(__dirname, 'playkit.js');
 const PLAYTOOLS = path.join(__dirname, 'playtools.js');
+/** Đường của ply-preview mở cho trang board: chỉ xem và chơi, không có đổi thư mục, duyệt thư mục hay ghi file duyệt riêng của nó. */
+const PLY_OPEN = /^\/ply(\/|\/index\.html|\/(app\.js|style\.css|favicon\.svg|qr\.svg)|\/api\/(state|changes|reports|device-report)|\/play\/c\d{4,}(\/(index\.html)?)?)?$/;
 const DEFAULT_PORT = 7710;
 /** Đường dẫn gốc của preview Cocos (không trùng đường dẫn nào của board). socket.io không chuyển: chỉ dùng để tự tải lại trang. */
 const PREVIEW_PATHS = /^\/(?:(?:scripting|preview-app|engine_external|assets|query-extname|missing-asset|scene)\/|(?:settings\.js|index\.css)$)/;
@@ -44,7 +53,6 @@ const MIME = {
     '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4',
     '.wasm': 'application/wasm', '.bin': 'application/octet-stream', '.cconb': 'application/octet-stream', '.ttf': 'font/ttf', '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
-/** PlayableSDK giả cho bản chơi thử: báo về board khi bấm CTA / hết game; hàm khác không làm gì. */
 /**
  * Màn hình máy tính thường chỉ có 1 điểm ảnh cho 1 px CSS: khung điện thoại 390 px vẽ ra bị răng cưa, mờ hơn điện thoại thật.
  * Cho game vẽ ở độ nét 2x như điện thoại (Cocos cũng tối đa 2x) rồi trình duyệt thu lại. Khung quá lớn (toàn màn hình) thì giữ như cũ cho khỏi giật.
@@ -59,6 +67,7 @@ const REFIT = '<script id="pcf-refit">(function(){var w=0,h=0;function fit(){var
     'addEventListener("resize",function(){fit();setTimeout(fit,300)});setInterval(fit,150)})()</script>';
 /** Tạm dừng + chụp màn game cho trang bao ngoài (web/playkit.js). */
 const kitTag = () => '<script id="pcf-kit">' + fs.readFileSync(PLAYKIT, 'utf8').replace(/<\/script/gi, '<\\/script') + '</script>';
+/** PlayableSDK giả cho bản chơi thử: báo về board khi bấm CTA / hết game; hàm khác không làm gì. */
 const SDK_STUB = '<script id="pcf-web-sdk">(function(){var post=function(t){try{parent.postMessage({pcf:t},"*")}catch(e){}};' +
     'var base={channel:"Preview",download:function(){post("cta")},game_end:function(){post("end")},game_start:function(){}};' +
     'window.PlayableSDK=typeof Proxy=="function"?new Proxy(base,{get:function(o,k){return k in o?o[k]:(typeof k!="string"||k=="then"||k=="toJSON")?undefined:function(){}}}):base;})();</script>';
@@ -74,13 +83,6 @@ function isLoopback(req) {
  */
 function isDevBrowser(req) {
     return isLoopback(req) && !req.headers['x-forwarded-for'] && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(req.headers.host || '');
-}
-
-/** Lệnh ghi chỉ nhận từ chính trang board: Origin (nếu có) phải trùng Host. */
-function sameOrigin(req) {
-    const o = req.headers.origin;
-    if (!o) return true;
-    try { return new URL(o).host === req.headers.host; } catch (e) { return false; }
 }
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'); }
@@ -100,6 +102,18 @@ function lanIps() {
     return out;
 }
 
+/** Host là máy này (chặn trang lạ trỏ tên miền của nó về 127.0.0.1 để gọi API của dev). */
+function hostOk(req) {
+    const h = String(req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase(), me = os.hostname().toLowerCase();
+    return ['localhost', '127.0.0.1', '::1', me, me + '.local'].includes(h) || lanIps().includes(h);
+}
+/** Lệnh ghi chỉ nhận từ chính trang board: JSON và Origin (nếu có) trùng Host. */
+function writeOk(req) {
+    if (!/application\/json/i.test(String(req.headers['content-type'] || ''))) return false;
+    if (!req.headers.origin) return true;
+    try { return new URL(req.headers.origin).host === req.headers.host; } catch (e) { return false; }
+}
+
 function slug(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'nguoi-duyet'; }
 function stamp(d = new Date()) { const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; }
 
@@ -114,7 +128,6 @@ function create(project, opts = {}) {
     const webDir = path.join(project, 'build', 'web-mobile');
     const reviewsDir = path.join(P.root, 'reviews');
     const log = opts.onLog || (() => {});
-    let job = null; // build hàng loạt đang chạy
 
     // ---- bản chơi thử: build/web-mobile có cũ hơn assets/ không (cache 15 s) ----
     let buildCache = { t: 0, v: null };
@@ -145,6 +158,24 @@ function create(project, opts = {}) {
         for (let pg = 2; pg <= first.pages; pg++) items = items.concat(store.page(project, { size: 200, page: pg, sort: 'old' }).items);
         return { meta: first, items };
     }
+
+    // ---- chơi thử bằng ply-preview: mỗi creative là một bản "chưa đóng gói" chạy trên build/web-mobile ----
+    const preview = ply && ply.createPlyPreview({
+        prefix: '/ply', mode: 'standalone', lan: true, lockRoot: true, watch: false, root: P.root, rootLabel: 'Creative Board',
+        scan: async () => {
+            const t0 = Date.now();
+            const list = allItems().items.filter((s) => !s.webHidden).map((s) => {
+                let mtime = 0;
+                try { mtime = fs.statSync(path.join(P.levels, s.id + '.json')).mtimeMs; } catch (e) { /* vừa bị xoá */ }
+                return {
+                    id: s.id, rel: '', file: s.id + ' · ' + s.name, kind: 'dir', unpacked: true, share: '/?play=' + s.id, channel: 'AppLovin', version: s.name,
+                    dir: '', size: 0, limit: 0, maxFiles: 0, limitNote: '', needsStore: false, fileCount: 0, mtime,
+                };
+            });
+            return { items: list, groups: list.map((it) => ({ key: it.id, name: it.file, dir: '', mtime: it.mtime, over: 0, items: [it] })), warnings: [], scanMs: Date.now() - t0 };
+        },
+        pageFor: (it, q) => plyPage(it.id, q),
+    });
 
     // ---- HTTP helpers ----
     function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
@@ -198,7 +229,8 @@ function create(project, opts = {}) {
         });
     }
     const NO_PREVIEW = 'Creative này chạy theo scene: cần mở project trong Cocos Creator trên máy dev.';
-    async function sendScenePage(req, res, sc, tail) {
+    /** Trang preview của Cocos, đã đổi sang đúng scene của ver và bỏ thanh công cụ. null: editor chưa mở. device: cách Cocos lấy cỡ khung. */
+    async function sceneHtml(sc, device) {
         const base = await previewBase();
         let html = '';
         try {
@@ -208,15 +240,20 @@ function create(project, opts = {}) {
             for await (const d of r) parts.push(d);
             html = Buffer.concat(parts).toString('utf8');
             if (r.statusCode !== 200 || !/id="GameCanvas"/.test(html)) throw new Error('trang preview lạ');
-        } catch (e) { send(res, 503, notePage('Chưa chơi được', NO_PREVIEW), MIME['.html'], { 'Cache-Control': 'no-store' }); return; }
+        } catch (e) { return null; }
         html = html
-            .replace(/(id="view-select"[^>]*\svalue=")[^"]*"/, '$1WebpageFullScreen"') // phủ kín khung, không dùng khung máy giả lập
+            .replace(/(id="view-select"[^>]*\svalue=")[^"]*"/, '$1' + device + '"') // phủ kín khung, không dùng khung máy giả lập
             .replace(/(id="btn-(?:show-fps|rotate)"\s+class=")[^"]*"/g, '$1"')
             .replace(/<script[^>]*vconsole[^>]*>\s*<\/script>/gi, '') // công cụ gỡ lỗi của preview, người xem không cần
             .replace(/(id="opts-debug-mode"\s+value=")[^"]*"/, '$1NONE"')
             .replace(/settings\.js\?scene=[\w-]+/, 'settings.js?scene=' + sc.uuid); // đúng scene của ver, kể cả khi editor đang mở scene khác
         const css = '<style>.toolbar{display:none!important}html,body,.content,.contentWrap,#GameDiv{margin:0!important;padding:0!important;border:0!important;width:100%!important;height:100%!important;background:#000}</style>';
-        send(res, 200, batch.injectHtml(html, '<base href="/">' + HIDPI + REFIT + kitTag() + SDK_STUB).replace(/<\/head>/i, () => css + '</head>') + tail, MIME['.html'], { 'Cache-Control': 'no-store' });
+        return html.replace(/<\/head>/i, () => css + '</head>');
+    }
+    async function sendScenePage(req, res, sc, tail) {
+        const html = await sceneHtml(sc, 'WebpageFullScreen');
+        if (html === null) { send(res, 503, notePage('Chưa chơi được', NO_PREVIEW), MIME['.html'], { 'Cache-Control': 'no-store' }); return; }
+        send(res, 200, batch.injectHtml(html, '<base href="/">' + HIDPI + REFIT + kitTag() + SDK_STUB) + tail, MIME['.html'], { 'Cache-Control': 'no-store' });
     }
     /** Người này có đang được xem một creative chạy theo scene không: máy dev, creative đang hiện trên web, hoặc có link riêng. */
     function maySeeScene(req) {
@@ -272,13 +309,33 @@ function create(project, opts = {}) {
         if (!buildInfo().ok) { send(res, 503, buildInfo().error); return; }
         sendFile(req, res, path.join(webDir, 'index.html'), (html) => batch.injectHtml(html, HIDPI + kitTag() + SDK_STUB + batch.scriptTag(c)) + tail);
     }
+    /**
+     * Trang chơi đưa cho ply-preview (nó tự chèn phần giả lập máy, độ nét, nhật ký): cùng ba loại nguồn với sendPlay.
+     * fakeSdk: trang chưa đóng gói, không có PlayableSDK thật.
+     */
+    async function plyPage(id, q) {
+        const c = store.readCreative(project, id);
+        if (!c) return null;
+        const note = (text) => ({ html: notePage('Chưa chơi được', text), fakeSdk: true });
+        const sc = store.sceneOf(project, c), own = store.runBuild(project, c);
+        if (sc && sc.ok) {
+            const html = await sceneHtml(sc, q.get('touch') === '1' ? 'FullScreen' : 'WebpageFullScreen');
+            return html === null ? note(NO_PREVIEW) : { html, head: '<base href="/">' + REFIT + kitTag(), fakeSdk: true };
+        }
+        if (own) { try { return { html: fs.readFileSync(own, 'utf8'), head: kitTag() }; } catch (e) { return note('Không còn file build: ' + c.build); } }
+        if (sc) return note(sc.error);
+        if (!buildInfo().ok) return note(buildInfo().error);
+        return { html: fs.readFileSync(path.join(webDir, 'index.html'), 'utf8'), head: '<base href="/play/">' + kitTag() + batch.scriptTag(c), fakeSdk: true };
+    }
     /** File của build/web-mobile (script, ảnh…). Trang .html chỉ đi qua sendPlay, không đưa bản gốc. */
     function sendWebFile(req, res, rel) {
         const f = inside(webDir, rel);
         if (!f) { send(res, 403, 'Đường dẫn không hợp lệ'); return; }
         const name = path.relative(webDir, f);
         if (/\.html?$/i.test(name) || name.includes(':')) { send(res, 404, 'Không có file'); return; }
-        sendFile(req, res, f);
+        // Bản build Debug bật sẵn bảng FPS của Cocos: tắt khi chơi thử
+        const isApp = /^application(\.[0-9a-z]+)?\.js$/i.test(name);
+        sendFile(req, res, f, isApp ? (js) => js.replace(/(\.showFPS\s*=\s*)(?:true|!0)/g, '$1false') : undefined);
     }
 
     // ---- link riêng (QR) ----
@@ -339,39 +396,30 @@ function create(project, opts = {}) {
     function submit(body) {
         const reviewer = String(body.reviewer || '').trim().slice(0, 60);
         if (!reviewer) throw new Error('Nhập tên người duyệt trước khi gửi.');
-        const list = Array.isArray(body.decisions) ? body.decisions : [];
-        const at = new Date().toISOString();
-        const b = store.readBoard(project);
-        const known = new Set(store.creativeIds(project).filter((id) => store.webVisible(project, id, b)));
-        const done = [];
-        for (const d of list) {
-            const id = String(d && d.id || '');
-            const status = d && d.status;
-            if (!known.has(id) || (status !== 'approved' && status !== 'rejected')) continue;
-            const note = String(d.note || '').trim().slice(0, 1000);
-            const cur = b.items[id] || {};
-            if (cur.status === 'done') continue; // đã Xong: chỉ dev mở lại được (panel Board)
-            const next = Object.assign({}, cur, { status, at, by: reviewer });
-            if (note) next.note = reviewer + ': ' + note;
-            delete next.error;
-            next.human = (Array.isArray(cur.human) ? cur.human : []).concat([{ by: reviewer, status, note, at }]).slice(-10);
-            b.items[id] = next;
-            done.push({ id, status, note });
-        }
-        if (!done.length) throw new Error('Chưa chọn Duyệt / Loại creative nào.');
-        store.writeBoard(project, b);
+        const board = store.readBoard(project);
+        const list = (Array.isArray(body.decisions) ? body.decisions : []).filter(Boolean).map((d) => ({ id: String(d.id || ''), status: d.status, note: d.note, ver: String(d.ver || '') }))
+            .filter((d) => store.webVisible(project, d.id, board));
+        const { at, done, stale } = store.feedback(project, reviewer, list);
+        if (!done.length) throw new Error(stale.length ? stale.join(', ') + ' vừa được sửa. Chơi lại bản mới rồi gửi.' : 'Chưa chọn Duyệt / Loại hoặc ghi góp ý cho creative nào.');
         const rec = {
             at, by: reviewer, game: store.gameName(project),
             approved: done.filter((d) => d.status === 'approved').map((d) => d.id),
             rejected: done.filter((d) => d.status === 'rejected').map((d) => d.id),
+            comments: done.filter((d) => d.status === 'comment').map((d) => d.id),
             notes: done.filter((d) => d.note).map((d) => ({ id: d.id, status: d.status, note: d.note })),
+            mixed: done.filter((d) => d.result === 'mixed').map((d) => d.id),
+            waiting: done.filter((d) => d.waiting.length && d.result === 'pending').map((d) => ({ id: d.id, by: d.waiting })),
+            late: done.filter((d) => d.late).map((d) => d.id),
             approvedTotal: batch.approvedIds(project).length,
         };
         fs.mkdirSync(reviewsDir, { recursive: true });
-        const file = path.join(reviewsDir, stamp(new Date(at)) + '_' + slug(reviewer) + '.json');
+        const base = path.join(reviewsDir, stamp(new Date(at)) + '_' + slug(reviewer));
+        let file = base + '.json';
+        for (let i = 2; fs.existsSync(file); i++) file = base + '_' + i + '.json';
         fs.writeFileSync(file, JSON.stringify(rec, null, 2) + '\n');
+        rec.stale = stale;
         rec.file = path.relative(project, file).split(path.sep).join('/');
-        log(`[Board web] ${reviewer} gửi duyệt: ${rec.approved.length} duyệt, ${rec.rejected.length} loại → ${rec.file}`);
+        log(`[Board web] ${reviewer} gửi duyệt: ${rec.approved.length} duyệt, ${rec.rejected.length} loại, ${rec.comments.length} góp ý${rec.mixed.length ? ', ' + rec.mixed.length + ' bản ý kiến khác nhau' : ''} → ${rec.file}`);
         try { if (opts.onSubmit) opts.onSubmit(rec); } catch (e) { /* bỏ qua */ }
         return rec;
     }
@@ -382,31 +430,8 @@ function create(project, opts = {}) {
         return names.map((n) => Object.assign({ file: n }, store.readJson(path.join(reviewsDir, n), {})));
     }
 
-    // ---- build hàng loạt (chỉ máy dev) ----
-    function batchView() {
-        if (!job) return { running: false };
-        return { running: job.running, done: job.done, total: job.total, error: job.error, out: job.out ? path.relative(project, job.out).split(path.sep).join('/') : '', written: job.written, log: job.logs.slice(-12), endedAt: job.endedAt || 0 };
-    }
-    function startBatch() {
-        if (job && job.running) throw new Error('Build hàng loạt đang chạy.');
-        const ck = batch.check(project, {});
-        if (!ck.ok) throw new Error(ck.errors.map((e) => e.msg).join('\n'));
-        job = { running: true, done: 0, total: ck.total, error: '', out: ck.out, written: 0, logs: [] };
-        const j = job;
-        (async () => {
-            try {
-                const r = await batch.run(project, { onLog: (l) => { j.logs.push(l); log('[Board web] ' + l); }, onProgress: (d, t) => { j.done = d; j.total = t; } });
-                j.written = r.written; j.out = r.out;
-                if (!r.ok) j.error = r.failed.length + ' file lỗi (xem log).';
-            } catch (e) { j.error = String(e && e.message || e); }
-            j.running = false; j.endedAt = Date.now();
-        })();
-        return batchView();
-    }
-
     /** Nhận góp ý từ Board web hoặc trang link riêng: gửi ngay cho dev, không đổi trạng thái duyệt. pick(body) trả về id creative được phép, '' là không. */
     async function takeFeedback(req, res, pick) {
-        if (!sameOrigin(req) || !/^application\/json\b/i.test(req.headers['content-type'] || '')) { json(res, { ok: false, error: 'Yêu cầu không hợp lệ' }, 403); return; }
         try {
             const b = await readBody(req, 14 * 1024 * 1024), id = pick(b); // tối đa 3 ảnh
             if (!id) { json(res, { ok: false, error: 'Creative này không còn nhận góp ý.' }, 404); return; }
@@ -421,7 +446,24 @@ function create(project, opts = {}) {
     async function handle(req, res) {
         const u = new URL(req.url, 'http://x');
         const p = u.pathname;
-        const dev = isLoopback(req);
+        const dev = isDevBrowser(req);
+        if (req.method === 'POST' && !writeOk(req)) { json(res, { ok: false, error: 'Chỉ nhận lệnh từ trang Creative Board' }, 403); return; }
+
+        if (p === '/ply' || p.startsWith('/ply/')) {
+            if (!preview) { send(res, 404, 'Thiếu extension ply-preview'); return; }
+            if (!PLY_OPEN.test(p)) { send(res, 404, 'Không có trang này'); return; }
+            if (p === '/ply/api/state') await preview.rescan(); // danh sách theo đúng công tắc "Hiện trên web" lúc này
+            const pm = /^\/ply\/play\/(c\d{4,})\/(?:index\.html)?$/.exec(p);
+            if (pm) {
+                const c = store.webVisible(project, pm[1]) ? store.readCreative(project, pm[1]) : null;
+                if (!c) { send(res, 404, 'Không có creative ' + pm[1]); return; }
+                if (!preview.state.items.has(pm[1])) await preview.rescan(); // vừa bật "Hiện trên web"
+                const go = sceneQuery(c, store.sceneOf(project, c), u);
+                if (go) { res.writeHead(302, { Location: p + go }); res.end(); return; }
+            }
+            await preview.handle(req, res);
+            return;
+        }
 
         if (p === '/' || p === '/index.html') { sendFile(req, res, PAGE, (s) => s); return; }
 
@@ -441,21 +483,23 @@ function create(project, opts = {}) {
         }
         if (p === '/api/info') {
             const b = buildInfo();
-            json(res, { game: store.gameName(project), dev, auto: isDevBrowser(req), build: b, lan: lanIps().map((ip) => 'http://' + ip + ':' + port()), batchRunning: !!(job && job.running) });
+            json(res, { game: store.gameName(project), dev, auto: dev, ply: !!preview && hostOk(req), build: b, lan: lanIps().map((ip) => 'http://' + ip + ':' + port()) });
             return;
         }
         if (p === '/api/list') {
+            const now = new Date().toISOString();
             const all = allItems();
             const items = all.items.filter((s) => !s.webHidden);
             const counts = { all: items.length, pending: 0, approved: 0, done: 0, rejected: 0, error: 0, hidden: 0 };
-            for (const s of items) counts[s.status]++;
+            for (const s of items) if (s.status !== 'mixed') counts[s.status]++;
+            counts.mixed = items.filter(store.needsDecision).length;
             const bi = store.readBoard(project).items;
             json(res, {
-                game: all.meta.game, counts, active: items.some((s) => s.id === all.meta.active) ? all.meta.active : '',
+                now, game: all.meta.game, counts, active: items.some((s) => s.id === all.meta.active) ? all.meta.active : '', rounds: store.roundsOf(items), people: all.meta.people,
                 items: items.map((s) => ({
                     id: s.id, name: s.name, own: !!s.scene || !!store.runBuild(project, store.readCreative(project, s.id)), scene: !!(s.scene && s.scene.ok), tags: s.tags, notes: s.notes, baseline: s.baseline, status: s.status, feedback: s.feedback, score: s.score,
                     review: s.review, error: s.error, note: s.note, at: s.at, job: s.job, thumb: s.thumb ? '/thumbs/' + s.id + '?v=' + Math.round(s.thumbMtime) : '',
-                    by: (bi[s.id] || {}).by || '',
+                    by: (bi[s.id] || {}).by || '', ver: s.ver, history: s.history, todo: s.todo, again: s.again, round: s.round, votes: s.votes, waiting: s.waiting, decided: s.decided, late: s.late,
                 })),
             });
             return;
@@ -485,7 +529,6 @@ function create(project, opts = {}) {
         if (PREVIEW_PATHS.test(p)) { await sendPreviewFile(req, res, u); return; }
         if (p === '/socket.io/socket.io.js') { send(res, 200, 'window.io=function(){return{on:function(){},emit:function(){}}};', MIME['.js']); return; } // preview cần có, board không dùng tự tải lại
         if (p === '/api/share' && req.method === 'POST') { // {id, action}: link riêng của creative người xem đang thấy trên board
-            if (!sameOrigin(req) || !/^application\/json\b/i.test(req.headers['content-type'] || '')) { json(res, { ok: false, error: 'Yêu cầu không hợp lệ' }, 403); return; }
             try {
                 const b = await readBody(req);
                 const id = String(b.id || '');
@@ -508,28 +551,25 @@ function create(project, opts = {}) {
             return;
         }
         if (p === '/api/feedback/done' && req.method === 'POST') { // {id, at, by, done}: chỉ máy dev đánh dấu đã sửa xong / mở lại
-            if (!isDevBrowser(req) || !sameOrigin(req) || !/^application\/json\b/i.test(req.headers['content-type'] || '')) { json(res, { ok: false, error: 'Chỉ máy dev' }, 403); return; }
+            if (!dev) { json(res, { ok: false, error: 'Chỉ máy dev' }, 403); return; }
             try {
                 const b = await readBody(req);
                 json(res, { ok: true, item: store.markFeedback(project, String(b.id || ''), b.at, b.by, !!b.done) });
             } catch (e) { json(res, { ok: false, error: e.message }, 400); }
             return;
         }
+        if (p === '/api/fixed' && req.method === 'POST') {
+            if (!dev) { json(res, { ok: false, error: 'Chỉ máy dev' }, 403); return; }
+            try {
+                const { ids, note, seen } = await readBody(req);
+                const n = store.markFixed(project, Array.isArray(ids) ? ids.map(String) : [], { note: String(note || '').slice(0, 1000), seen });
+                json(res, n ? { ok: true, n } : { ok: false, error: 'Không có creative nào để duyệt lại.' }, n ? 200 : 400);
+            } catch (e) { json(res, { ok: false, error: e.message }, 400); }
+            return;
+        }
         if (p === '/api/reviews') {
             if (!dev) { json(res, { ok: false, error: 'Chỉ máy dev' }, 403); return; }
             json(res, { ok: true, items: reviews() });
-            return;
-        }
-        if (p === '/api/batch/check') {
-            if (!dev) { json(res, { ok: false, error: 'Chỉ máy dev' }, 403); return; }
-            const ck = batch.check(project, {});
-            json(res, { ok: ck.ok, from: ck.from ? path.relative(project, ck.from).split(path.sep).join('/') : '', builtAt: ck.builtAt, channels: ck.channels, ids: ck.ids, skipped: ck.skipped, errors: ck.errors.map((e) => e.msg), warnings: ck.warnings, out: path.relative(project, ck.out).split(path.sep).join('/'), total: ck.total });
-            return;
-        }
-        if (p === '/api/batch') {
-            if (!dev) { json(res, { ok: false, error: 'Chỉ máy dev' }, 403); return; }
-            if (req.method === 'POST') { try { json(res, Object.assign({ ok: true }, startBatch())); } catch (e) { json(res, { ok: false, error: e.message }, 400); } return; }
-            json(res, Object.assign({ ok: true }, batchView()));
             return;
         }
         send(res, 404, 'Không có trang này');

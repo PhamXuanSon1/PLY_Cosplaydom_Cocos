@@ -20,15 +20,37 @@ function which(name, extra = []) {
     return '';
 }
 
+/**
+ * Node (từ 18.20.2/20.12.2) không spawn thẳng .cmd/.bat được nếu không có shell: báo "spawn EINVAL".
+ * Bản cài bằng npm chỉ có claude.cmd gọi tới bin\claude.exe: đọc shim để lấy đường dẫn .exe thật.
+ */
+function resolveCmdShim(p) {
+    if (!IS_WIN || !/\.(cmd|bat)$/i.test(p)) return p;
+    try {
+        const dir = path.dirname(p);
+        const txt = fs.readFileSync(p, 'utf8');
+        const re = /"([^"]*\.exe)"/gi;
+        let m;
+        while ((m = re.exec(txt))) {
+            const exe = path.resolve(m[1].replace(/%~?dp0%?\\?/gi, dir + path.sep));
+            if (/node\.exe$/i.test(exe)) continue;
+            if (fs.existsSync(exe)) return exe;
+        }
+    } catch (e) { /* bỏ qua */ }
+    // Thử chỗ cài mặc định của gói npm
+    const exe = path.join(path.dirname(p), 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe');
+    return fs.existsSync(exe) ? exe : p;
+}
+
 function findClaude(custom) {
-    if (custom && fs.existsSync(custom)) return custom;
+    if (custom && fs.existsSync(custom)) return resolveCmdShim(custom);
     const home = os.homedir();
-    return which('claude', [
+    return resolveCmdShim(which('claude', [
         path.join(home, '.local', 'bin'),
         path.join(home, 'AppData', 'Roaming', 'npm'),
         path.join(home, '.claude', 'local'),
         '/usr/local/bin', '/opt/homebrew/bin',
-    ]);
+    ]));
 }
 
 function findFfmpeg(baseDir) {

@@ -13,7 +13,7 @@ Job `{{JOB}}` của game `{{GAME}}` vừa xong (kết quả: **{{RESULT}}**). Nh
 1. `{{JOBDIR}}/prompt.md` và `{{JOBDIR}}/requests.md` (nếu có): yêu cầu của người dùng. Yêu cầu bổ sung giữa chừng cho thấy AI đã hiểu sai / thiếu gì.
 2. `{{JOBDIR}}/review/round-*/report.md` + `result.json`: issue người duyệt bắt được, nhất là issue lặp lại qua nhiều creative / nhiều vòng.
 3. `{{JOBDIR}}/lessons.md`, `generate-report.md`, `onboard-report.md` (nếu có data hoá), `plan.md`.
-4. `creatives/board.json`: creative nào người dùng đã **duyệt / loại** trước đây (và `note`): tín hiệu mạnh nhất về gu của người dùng. So với nhận xét của AI duyệt.
+4. `creatives/board.json`: creative nào người dùng đã **duyệt / loại** trước đây, và `human` (lịch sử góp ý từng creative: ai nói gì, `fixed` là đã sửa gì, sau đó có được duyệt không): tín hiệu mạnh nhất về gu của người dùng. So với nhận xét của AI duyệt.
 5. Khi cần biết chỗ tốn thời gian: `grep` trong `{{JOBDIR}}/logs/*.jsonl`, không đọc nguyên file.
 6. Skill hiện tại: `{{JOBDIR}}/learn/skills/pcf-*/SKILL.md`, `pcf-creative-playbook/history.md`.
 

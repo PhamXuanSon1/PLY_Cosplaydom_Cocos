@@ -15,7 +15,13 @@
         '.pt-draw canvas{display:block;margin:0 auto;border-radius:8px;touch-action:none;cursor:crosshair}.pt-draw .pt-bar{display:flex;gap:8px;align-items:center;margin-top:10px;font:13px system-ui,sans-serif}.pt-draw .pt-bar span{flex:1;color:#9aa3b5}' +
         '.pt-draw .pt-bar button{font:inherit;color:inherit;cursor:pointer;background:#242832;border:1px solid #313744;border-radius:8px;padding:9px 14px}.pt-draw .pt-bar .ok{background:#5b8cff;border-color:#5b8cff;color:#fff;font-weight:600}';
     document.head.appendChild(css);
-    function kit(frame) { var k = null; try { k = frame.contentWindow.__pcfKit; } catch (e) { /* trang khác nguồn */ } if (!k) throw new Error('Game chưa tải xong.'); return k; }
+    /** Cửa sổ của game trong khung chơi. Khung đang mở ply-preview (Board web trên máy tính) thì game nằm ở khung con của nó. */
+    window.PcfGameWin = function (frame) {
+        var w = frame.contentWindow;
+        try { if (/^\/ply\/(index\.html)?$/.test(w.location.pathname)) { var f = w.document.querySelector('iframe'); if (f) return f.contentWindow; } } catch (e) { /* trang khác nguồn */ }
+        return w;
+    };
+    function kit(frame) { var k = null; try { k = window.PcfGameWin(frame).__pcfKit; } catch (e) { /* trang khác nguồn */ } if (!k) throw new Error('Game chưa tải xong.'); return k; }
 
     /** Tạm dừng. o: { frame, host: khung chứa iframe (position khác static), onChange(paused), onError(chữ) } */
     window.PcfPause = function (o) {
