@@ -229,6 +229,14 @@
         }
       ],
       "by": "Dev"
+    },
+    "c0027": {
+      "status": "pending",
+      "label": "Cosplaydom_ver46_yzma_HasIntro"
+    },
+    "c0028": {
+      "status": "pending",
+      "label": "Cosplaydom_ver46_yzma_NoIntro"
     }
   }
 }

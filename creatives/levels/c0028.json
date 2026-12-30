@@ -1,0 +1,15 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0028",
+  "name": "Ver 46 · Yzma 3 màn · Không intro",
+  "tags": [
+    "ver46",
+    "yzma",
+    "NoIntro"
+  ],
+  "scene": "db://assets/6.Scenes/PlayScene_3Man.scene",
+  "branch": "Cosplaydom_ver46_yzma",
+  "intro": false,
+  "notes": "3 màn: cởi đồ → trang điểm → tóc giả (vào màn 3 là ra store).",
+  "created": "2026-12-30T03:37:22.744Z"
+}
