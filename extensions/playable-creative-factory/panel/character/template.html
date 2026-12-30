@@ -1,0 +1,110 @@
+<div id="app">
+    <section class="form">
+        <h3>Nhân vật</h3>
+        <div class="row">
+            <label class="field grow">Tên<input id="name" type="text" placeholder="Yzma" spellcheck="false"></label>
+            <label class="field ver">Số ver<input id="number" type="number" min="1"></label>
+        </div>
+        <div id="branch" class="hint"></div>
+
+        <h3>Nguồn</h3>
+        <div id="imageBox" class="imagebox" tabindex="0" aria-label="Ảnh brief: dán, thả hoặc chọn ảnh">
+            <img id="thumb" alt="Ảnh brief">
+            <div class="grow">
+                <div id="imageStatus">Dán (Ctrl+V), thả hoặc chọn 1 ảnh brief. Claude đọc ảnh và điền kịch bản từng màn bên dưới.</div>
+                <div class="row wrap">
+                    <button id="pickImage" class="primary">Chọn ảnh...</button>
+                    <button id="readImage">Đọc lại</button>
+                    <button id="stopImage">Dừng</button>
+                    <button id="undoImage">Hoàn tác</button>
+                    <button id="clearImage">Bỏ ảnh</button>
+                </div>
+            </div>
+        </div>
+        <label class="field">Brief khác (mỗi dòng 1 file, không bắt buộc)</label>
+        <div class="row top"><textarea id="brief" rows="2" class="grow" spellcheck="false"></textarea><button id="pickBrief">Chọn...</button></div>
+        <label class="field">Video (file hoặc link YouTube, thêm mốc thời gian nếu cần)</label>
+        <div class="row top"><textarea id="video" rows="2" class="grow" spellcheck="false" placeholder="https://youtu.be/... (0:30 - 3:10)"></textarea><button id="pickVideo">Chọn...</button></div>
+        <label class="field">Thư mục asset</label>
+        <div class="row"><select id="asset" class="grow"></select><button id="pickAsset">Chọn...</button></div>
+        <div id="assetInfo" class="hint"></div>
+        <label class="field">Level trong ripper</label>
+        <div class="row"><select id="level" class="grow"></select><button id="refresh" title="Quét lại ripper và thư mục asset">Quét lại</button></div>
+        <div id="levelInfo" class="hint"></div>
+
+        <h3>Bản cần làm</h3>
+        <div class="row">
+            <label class="field grow">Scene<select id="scene"></select></label>
+            <label class="field grow">Khung giống ver<input id="reference" type="text" placeholder="ver45 Poppy 3 màn"></label>
+        </div>
+        <div class="row wrap checks">
+            <label><input id="hasIntro" type="checkbox"> HasIntro</label>
+            <label><input id="noIntro" type="checkbox"> NoIntro</label>
+            <label><input id="firstClick" type="checkbox"> 1stClickMap2</label>
+        </div>
+        <label class="field">Ra store khi<input id="store" type="text" placeholder="chạm bất kỳ ở màn cuối"></label>
+
+        <h3>Kịch bản <span class="plain">(màn nào để trống thì ghi "theo brief")</span></h3>
+        <div id="maps"></div>
+        <div class="row"><button id="addMap">+ Thêm màn</button><button id="removeMap">Bớt màn cuối</button></div>
+        <label class="field">Khác ver trước / lưu ý (mỗi dòng 1 ý)</label>
+        <textarea id="diff" rows="2"></textarea>
+
+        <h3>AI</h3>
+        <div class="row">
+            <label class="field grow">Model<select id="model"><option value="">Theo Claude Code trên máy</option><option value="opus">Opus</option><option value="sonnet">Sonnet (nhanh, tiết kiệm)</option></select></label>
+            <label class="field grow">Mức suy nghĩ<select id="effort"><option value="">Mặc định</option><option value="medium">medium</option><option value="high">high</option><option value="xhigh">xhigh</option></select></label>
+        </div>
+
+        <details>
+            <summary>Đường dẫn trên máy này</summary>
+            <label class="field">Thư mục chứa asset các nhân vật</label>
+            <div class="row"><input id="assetRoot" type="text" class="grow" spellcheck="false"><button id="pickRoot">Chọn...</button></div>
+            <label class="field">Ripper (thư mục Assets của ExportedProject)</label>
+            <div class="row"><input id="ripperRoot" type="text" class="grow" spellcheck="false"><button id="pickRipper">Chọn...</button></div>
+        </details>
+    </section>
+
+    <section class="output">
+        <ul id="warnings"></ul>
+        <div class="tabs">
+            <button data-tab="plan">1. Plan</button>
+            <button data-tab="build">2. Dựng</button>
+            <button data-tab="fix">3. Sửa</button>
+            <button data-tab="brief">Brief</button>
+        </div>
+
+        <div id="hint" class="hint"></div>
+        <div id="fixBox">
+            <label class="field">Cần sửa (mỗi dòng 1 lỗi: màn, món, đang sao → muốn sao)</label>
+            <textarea id="fixes" rows="4" placeholder="Màn 2, cọ má: tay chỉ lệch lên trán → chỉ thẳng vào má trái"></textarea>
+        </div>
+        <div id="actions" class="row wrap">
+            <button id="makePlan" class="primary">Tạo plan</button>
+            <button id="approve" class="ok">Duyệt &amp; dựng</button>
+            <button id="runFix" class="primary">Sửa các lỗi này</button>
+            <button id="openPlan">Mở file plan</button>
+            <button id="openBoard">Creative Board</button>
+        </div>
+        <div id="noteBox">
+            <label class="field">Trả lời câu hỏi / góp ý cho plan</label>
+            <textarea id="note" rows="3" placeholder="1. Ra store ngay khi vừa sang màn 3&#10;Màn 2 bỏ bước gắn mi giả"></textarea>
+            <div class="row"><button id="revise">Sửa plan theo góp ý</button><span class="hint">Bấm Duyệt &amp; dựng thì góp ý này cũng được gửi kèm.</span></div>
+        </div>
+
+        <div id="runBox">
+            <div class="bar"><div id="fill"></div><span id="pct"></span></div>
+            <div class="row"><b id="phase" class="grow"></b><button id="stop">Dừng</button></div>
+            <div id="msg" class="hint"></div>
+            <details id="logBox"><summary>Chi tiết đang làm</summary><pre id="log"></pre></details>
+        </div>
+        <div id="error"></div>
+
+        <div id="doc" class="doc"></div>
+        <details id="promptBox">
+            <summary>Xem hoặc copy prompt</summary>
+            <button id="copy">Copy</button>
+            <pre id="out"></pre>
+        </details>
+    </section>
+</div>

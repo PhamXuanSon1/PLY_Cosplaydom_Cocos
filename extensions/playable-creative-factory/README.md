@@ -32,6 +32,21 @@ Mục **Môi trường** cuối panel báo cái nào có / thiếu. Extension t�
 
 Game chưa có `creatives/contract.json` thì job đầu tiên tự thêm bước **data hoá**: AI gắn `CreativeLoader` vào scene (`pcf.js attach-loader`), nối gameplay vào runtime (`creative.level()`, `applyParams`, skin slot, palette), viết **hợp đồng** `creatives/contract.json` (những gì creative được đổi + luật cốt lõi) và creative gốc `c0000` tái hiện đúng game hiện tại. Đặt **Số creative = 0** để chỉ data hoá. Tích **Data hoá lại** để AI viết lại hợp đồng.
 
+## Nhân vật mới (dựng ver cosplay trong scene)
+
+Menu **Tools → Creative Factory: Nhân vật mới**, hoặc nút **＋ Nhân vật mới** trong panel Creative Factory. Dùng cho project PLY Cosplaydom: mỗi nhân vật là một ver dựng trong scene, không phải creative JSON.
+
+1. **Nhập**: gõ tên nhân vật. Tool tự tìm thư mục asset, level và script trong ripper, số ver, nhánh git. Dán, thả hoặc chọn **1 ảnh brief**: AI đọc ảnh rồi điền kịch bản từng màn. Ô Video nhận file hoặc link YouTube, ghi kèm đoạn cần xem được, vd `https://youtu.be/abc (0:30 - 3:10)`.
+2. **Tạo plan**: AI xem video, asset, ripper rồi viết `docs/PLAN_<ver>.md`, hiện ngay trong panel. Phiên này chỉ ghi được đúng file plan. Ghi góp ý hoặc trả lời câu hỏi rồi bấm **Sửa plan theo góp ý**, bao nhiêu lần cũng được.
+3. **Duyệt & dựng**: sao lưu scene vào `.pcf/characters/<nhánh>/backup/`, tạo nhánh nếu ver chưa có, rồi AI dựng từng màn và chơi thử. Không commit, không push.
+4. **Sửa**: ghi lỗi, mỗi dòng một lỗi, bấm **Sửa các lỗi này**.
+
+- Đóng panel thì job vẫn chạy; đóng Cocos thì dừng. Mỗi lúc chỉ một job AI, dùng chung với Creative Factory. Dừng khi hạn mức gói tới 90%.
+- Link YouTube: tool mở trang trong cửa sổ ẩn, chờ hết quảng cáo, tua từng giây và chụp màn hình. Không tải video. Video riêng tư hoặc chặn theo tuổi thì dùng file .mp4.
+- AI điều khiển scene qua MCP của Cocos (`cocos-ply-cosplaydom` trong `.mcp.json`), nên Cocos phải đang mở project.
+- Hồ sơ từng ver ở `.pcf/characters/<nhánh>/`: hình từ video, log, bản sao lưu scene. Máy khác để asset chỗ khác thì đổi ở **Đường dẫn trên máy này** cuối form.
+- Code: `character/` (dò file, prompt, video, job) và `panel/character/`. Test không gọi AI: `node character/test.js`.
+
 ## Creative Board
 
 - Lưới thumbnail (ảnh chụp game thật với từng creative), cỡ ảnh S / M / L, **phân trang** 12 / 24 / 48 / 96 mỗi trang.

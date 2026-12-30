@@ -17,17 +17,27 @@
             "type": "dockable",
             "main": "panel/board.js",
             "size": { "min-width": 520, "min-height": 420, "width": 1180, "height": 800 }
+        },
+        "character": {
+            "title": "Nhân vật mới",
+            "type": "dockable",
+            "main": "panel/character/index.js",
+            "size": { "min-width": 420, "min-height": 480, "width": 1080, "height": 880 }
         }
     },
     "contributions": {
         "menu": [
             { "path": "Tools", "label": "Playable Creative Factory", "message": "open-panel" },
+            { "path": "Tools", "label": "Creative Factory: Nhân vật mới", "message": "open-character" },
             { "path": "Tools", "label": "Creative Board", "message": "open-board" },
             { "path": "Tools", "label": "Creative Board (Web)", "message": "open-web-board" }
         ],
         "messages": {
             "open-panel": { "methods": ["openPanel"] },
             "open-board": { "methods": ["openBoard"] },
+            "open-character": { "methods": ["openCharacter"] },
+            "character-start": { "methods": ["characterStart"] },
+            "character-state": { "methods": ["characterState"] },
             "get-project": { "methods": ["getProject"] },
             "set-project": { "methods": ["setProject"] },
             "set-prefill": { "methods": ["setPrefill"] },

@@ -24,6 +24,7 @@ const batch = require('./core/batch');
 const share = require('./core/share');
 const builds = require('./core/builds');
 const webBoard = require('./web/server');
+const character = require('./character/job');
 const { Job, PHASES, validate, cleanPath, lastJob, MAX_COUNT } = require('./core/runner');
 
 function dropCache() {
@@ -245,6 +246,32 @@ function startJob(opts) {
     return { ok: true };
 }
 
+/** Địa chỉ MCP của Cocos trong .mcp.json: AI dựng scene qua đó. */
+function cocosMcpUrl(p) {
+    const s = ((U.readJson(path.join(p, '.mcp.json'), {}).mcpServers) || {})['cocos-ply-cosplaydom'];
+    return s && s.url || '';
+}
+
+/** Nhân vật mới: q = {action: 'plan'|'revise'|'build'|'fix', form, note, model, effort}. Dùng chung biến job nên chỉ một job AI chạy một lúc. */
+function startCharacter(q) {
+    const p = editorProject();
+    const error = character.validate(q);
+    if (error) return { ok: false, error };
+    if (job && job.s.status === 'running') return { ok: false, error: 'Đang có một job chạy. Dừng nó trước.' };
+    if (task && task.running) return { ok: false, error: 'Creative Board đang chụp hoặc build, đợi xong.' };
+    const mcpUrl = cocosMcpUrl(p);
+    if (!mcpUrl) return { ok: false, error: 'Không thấy MCP của Cocos trong .mcp.json: AI không điều khiển được scene.' };
+    job = new character.CharacterJob({ project: p, action: q.action, form: q.form, note: String(q.note || ''), model: q.model || '', effort: q.effort || '', mcpUrl });
+    const j = job;
+    j.run().then(() => {
+        last = j.s;
+        if (j.s.status === 'failed') console.error('[Creative Factory] ' + j.s.name + ': ' + j.s.error);
+        else console.log('[Creative Factory] ' + j.s.name + ': ' + j.s.message);
+        kickRevise();
+    });
+    return { ok: true };
+}
+
 /** Bắt đầu job sửa cho hàng đợi nếu đang rảnh; không thì thử lại sau. */
 function kickRevise() {
     clearTimeout(reviseTimer); reviseTimer = null;
@@ -285,6 +312,14 @@ function reviseView(p) {
 exports.methods = {
     openPanel() { Editor.Panel.open('playable-creative-factory'); },
     openBoard() { Editor.Panel.open('playable-creative-factory.board'); },
+    openCharacter() { Editor.Panel.open('playable-creative-factory.character'); },
+    characterStart(q) { return startCharacter(q || {}); },
+    /** Job đang chạy (của ver nào cũng được) + hồ sơ của ver đang xem. */
+    characterState(branch) {
+        const s = job && job.s.kind === 'character' ? job.s : null;
+        const other = job && job.s.status === 'running' && !s ? 'Creative Factory đang chạy job ' + job.s.job + '.' : '';
+        return { job: s ? Object.assign({}, s, { logs: s.logs.slice(-200) }) : null, other, record: branch ? character.readRecord(editorProject(), branch) : null };
+    },
 
     /** Menu Tools → Creative Board (Web): bật server (nếu chưa), mở trình duyệt, hiện link LAN để gửi người duyệt. */
     async openWebBoard() {

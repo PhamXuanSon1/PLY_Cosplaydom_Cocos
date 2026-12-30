@@ -40,7 +40,7 @@ const template = `
     <h3><span class="n">1</span>Project game <span class="cf-muted">(đã export bằng Playable Factory)</span></h3>
     <div class="cf-row"><input id="project" class="grow" placeholder="Thư mục project Cocos"><button id="pickProject">Chọn</button><button id="useOpen" title="Dùng project đang mở trong editor">Đang mở</button></div>
     <div class="stat" id="pinfo"><span class="cf-muted">Đang đọc…</span></div>
-    <div class="cf-row"><button id="openBoard" class="primary">▦ Mở Creative Board</button><span class="cf-muted cf-small" id="boardHint"></span></div>
+    <div class="cf-row"><button id="openBoard" class="primary">▦ Mở Creative Board</button><button id="openCharacter" title="Từ ảnh brief + video: tạo plan, duyệt rồi AI dựng ver mới trong scene">＋ Nhân vật mới</button><span class="cf-muted cf-small" id="boardHint"></span></div>
   </div>
 
   <div class="cf-card">
@@ -166,7 +166,7 @@ module.exports = Editor.Panel.define({
     template,
     style,
     $: {
-        project: '#project', pickProject: '#pickProject', useOpen: '#useOpen', pinfo: '#pinfo', openBoard: '#openBoard', openBoard2: '#openBoard2', boardHint: '#boardHint',
+        project: '#project', pickProject: '#pickProject', useOpen: '#useOpen', pinfo: '#pinfo', openBoard: '#openBoard', openBoard2: '#openBoard2', openCharacter: '#openCharacter', boardHint: '#boardHint',
         prompt: '#prompt', chips: '#chips', count: '#count', baseOn: '#baseOn', idList: '#idList', scope: '#scope', scopeHint: '#scopeHint', reonboard: '#reonboard',
         attBox: '#attBox', attAdd: '#attAdd', attHint: '#attHint', attList: '#attList',
         inBox: '#inBox', inSum: '#inSum', video: '#video', html: '#html', apk: '#apk', unity: '#unity', assets: '#assets', pickAssets: '#pickAssets',
@@ -488,6 +488,7 @@ module.exports = Editor.Panel.define({
         const board = () => Editor.Message.send(PKG, 'open-board');
         $.openBoard.addEventListener('click', board);
         $.openBoard2.addEventListener('click', board);
+        $.openCharacter.addEventListener('click', () => req('open-character'));
         $.openReport.addEventListener('click', () => this.report && req('open-path', this.report));
         $.openJob.addEventListener('click', () => this.jobDir && req('open-path', this.jobDir));
         this.validateForm();
