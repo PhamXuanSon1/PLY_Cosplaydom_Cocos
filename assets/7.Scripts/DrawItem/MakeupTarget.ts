@@ -128,6 +128,13 @@ export class MakeupTarget extends Component {
     public turnOffOnlyWhenDone: boolean = false;
 
     @property({
+        group: { name: '3. Turn Off Settings', id: 'turnOffSettings' },
+        displayName: 'Show New Instantly',
+        tooltip: 'BẬT: vừa chạm là slot mới hiện đủ 100% alpha, chỉ slot cũ (Turn Off) mờ dần theo tiến độ rồi tắt hẳn (VD chải tóc).\nTẮT: slot mới hiện dần theo tiến độ.'
+    })
+    public showNewInstantly: boolean = false;
+
+    @property({
         type: [EventHandler],
         group: { name: '3. Turn Off Settings', id: 'turnOffSettings' },
         displayName: 'On Applied Event',
@@ -374,7 +381,7 @@ export class MakeupTarget extends Component {
 
             const progressAlpha = targetMaxDraws > 0 ? Math.min(1.0, Math.max(0.0, this.currentDrawTimes / targetMaxDraws)) : 1.0;
             // Có Spine Reveal: hình bật đủ 100%, mask lo phần hiện dần theo vệt cọ
-            const targetAlpha = this.spineReveal ? 1.0 : progressAlpha;
+            const targetAlpha = (this.spineReveal || this.showNewInstantly) ? 1.0 : progressAlpha;
 
             const hasTurnOnSettings = !!(this.slotName || (this.multipleTurnOnSlots && this.multipleTurnOnSlots.length > 0) || this.objectToTurnOn || (this.multipleObjectsToTurnOn && this.multipleObjectsToTurnOn.length > 0));
 
