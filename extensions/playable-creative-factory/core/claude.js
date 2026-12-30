@@ -84,6 +84,8 @@ function buildSettings(readOnlyDirs, extraDeny = []) {
  * @param {string} o.effort
  * @param {string[]} o.addDirs
  * @param {object} o.settings
+ * @param {string} [o.permissionMode] mặc định acceptEdits
+ * @param {string[]} [o.extraArgs] tham số CLI thêm (vd. --mcp-config)
  * @param {string[]} [o.extraPath] thư mục thêm vào đầu PATH
  * @param {string} [o.sessionId] tạo phiên mới với id này
  * @param {string} [o.resume]    tiếp tục phiên cũ
@@ -98,7 +100,7 @@ function buildSettings(readOnlyDirs, extraDeny = []) {
 function runClaude(o) {
     return new Promise((resolve) => {
         const args = ['-p', '--output-format', 'stream-json', '--verbose',
-            '--permission-mode', 'acceptEdits', '--permission-prompts', 'none',
+            '--permission-mode', o.permissionMode || 'acceptEdits', '--permission-prompts', 'none',
             '--settings', JSON.stringify(o.settings)];
         if (o.model) args.push('--model', o.model);
         if (o.effort) args.push('--effort', o.effort);
@@ -106,6 +108,7 @@ function runClaude(o) {
         else if (o.sessionId) args.push('--session-id', o.sessionId);
         for (const d of (o.addDirs || []).filter(Boolean)) args.push('--add-dir', d);
         if (o.jsonSchema) args.push('--json-schema', JSON.stringify(o.jsonSchema));
+        if (o.extraArgs) args.push(...o.extraArgs);
 
         fs.mkdirSync(path.dirname(o.logFile), { recursive: true });
         const raw = fs.createWriteStream(o.logFile, { flags: 'a' });
