@@ -111,13 +111,24 @@
       "label": "Cosplaydom_ver45_poppy"
     },
     "c0023": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver45_poppy_HasIntro",
       "webShown": "2026-12-28T06:33:22.442Z",
-      "at": "2026-12-28T08:45:37.857Z"
+      "at": "2026-12-30T02:46:42.320Z",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T02:46:42.320Z",
+          "status": "done",
+          "note": "",
+          "ver": "9caf6b84",
+          "dev": true
+        }
+      ],
+      "by": "Dev"
     },
     "c0024": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver45_poppy_NoIntro",
       "webShown": "2026-12-28T06:33:21.328Z",
       "feedback": [
@@ -140,19 +151,84 @@
           ]
         }
       ],
-      "at": "2026-12-28T08:45:37.457Z"
+      "at": "2026-12-30T03:12:13.568Z",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T02:46:41.993Z",
+          "status": "done",
+          "note": "",
+          "ver": "9980bdcc",
+          "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T03:12:08.356Z",
+          "status": "approved",
+          "note": "",
+          "ver": "9980bdcc",
+          "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T03:12:08.970Z",
+          "status": "done",
+          "note": "",
+          "ver": "9980bdcc",
+          "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T03:12:11.406Z",
+          "status": "approved",
+          "note": "",
+          "ver": "9980bdcc",
+          "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T03:12:13.568Z",
+          "status": "done",
+          "note": "",
+          "ver": "9980bdcc",
+          "dev": true
+        }
+      ],
+      "by": "Dev"
     },
     "c0025": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver45_poppy_1stClickMap2_HasIntro",
       "webShown": "2026-12-28T08:34:02.994Z",
-      "at": "2026-12-28T08:45:37.055Z"
+      "at": "2026-12-30T02:46:41.580Z",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T02:46:41.580Z",
+          "status": "done",
+          "note": "",
+          "ver": "c7eb083d",
+          "dev": true
+        }
+      ],
+      "by": "Dev"
     },
     "c0026": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver45_poppy_1stClickMap2_NoIntro",
       "webShown": "2026-12-28T08:34:03.979Z",
-      "at": "2026-12-28T08:45:35.043Z"
+      "at": "2026-12-30T02:46:40.969Z",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T02:46:40.969Z",
+          "status": "done",
+          "note": "",
+          "ver": "193f843c",
+          "dev": true
+        }
+      ],
+      "by": "Dev"
     }
   }
 }
