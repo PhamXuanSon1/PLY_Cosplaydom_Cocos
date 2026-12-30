@@ -1,0 +1,250 @@
+than tai export.png
+size:3668,3668
+filter:Linear,Linear
+scale:0.6
+base body/base armL
+bounds:3231,1375,190,337
+rotate:90
+base body/base body
+bounds:876,627,424,775
+rotate:90
+base body/base forearmL
+bounds:3496,326,170,280
+base body/base hand1L
+bounds:3325,191,154,228
+base body/base legL
+bounds:2004,2664,256,961
+rotate:90
+base body/base_nake_body
+bounds:818,201,424,775
+rotate:90
+base body/hand_1
+bounds:2324,2,185,188
+cos/back_03
+bounds:2498,1348,495,554
+offsets:6,0,504,554
+cos/bag_back
+bounds:2145,538,254,89
+cos/bag_front
+bounds:2859,923,307,326
+cos/bang_06
+bounds:2948,2228,368,291
+rotate:90
+cos/beard_1
+bounds:2511,3,187,212
+rotate:90
+cos/beard_2
+bounds:3581,2341,77,128
+cos/beard_3
+bounds:2762,926,82,80
+offsets:1,0,83,80
+cos/belly_pad
+bounds:1498,1080,608,535
+rotate:90
+cos/cos_big_gold
+bounds:2145,629,449,280
+rotate:90
+cos/cos_dress
+bounds:2,2123,928,1543
+cos/cos_dress_B
+bounds:932,2723,1070,943
+cos/cos_gemstone_belt_1
+bounds:1958,35,99,320
+rotate:90
+cos/cos_gemstone_belt_2
+bounds:2498,1251,95,553
+rotate:90
+cos/cos_gold_ shoulder_L
+bounds:3051,22,239,191
+cos/cos_hand_dress_L
+bounds:932,2216,505,1069
+rotate:90
+cos/cos_hand_shirt_02_L
+bounds:2003,2261,401,943
+rotate:90
+cos/cos_hat
+bounds:3201,2735,931,445
+rotate:90
+cos/cos_hip_belt
+bounds:818,29,740,170
+cos/cos_neckle
+bounds:2995,1447,470,234
+rotate:90
+cos/cos_shirt_01
+bounds:2004,2922,744,1195
+rotate:90
+cos/cos_shirt_02
+bounds:2,676,872,1445
+cos/cos_shoes_L
+bounds:2967,2598,231,322
+cos/cos_trouser
+bounds:2,22,652,814
+rotate:90
+cos/gold
+bounds:3504,1129,244,157
+rotate:90
+cos/hand_L_holding
+bounds:1780,1707,214,134
+cos/hand_shirt_01_L
+bounds:2003,1904,355,829
+rotate:90
+cos/tie_01
+bounds:3292,2,224,47
+cos/tie_02
+bounds:2725,27,164,143
+head/base eye
+bounds:3166,1390,56,55
+head/base eye white back
+bounds:3581,2471,262,70
+rotate:90
+head/base_Eyebrows_L
+bounds:2834,2232,103,27
+head/basehead
+bounds:2834,1919,307,386
+rotate:90
+head/cos_ear_L
+bounds:2995,1363,82,169
+rotate:90
+head/ear
+bounds:2694,197,56,106
+offsets:0,7,56,113
+head/god_eyebrowS_L
+bounds:3200,2651,82,39
+rotate:90
+head/god_eyeliner_01_L
+bounds:876,2022,99,46
+offsets:1,0,100,46
+rotate:90
+head/lens
+bounds:3596,2089,56,55
+rotate:90
+head/liner
+bounds:3528,776,99,65
+head/lipstick1
+bounds:2324,417,119,26
+rotate:90
+head/lipstick2
+bounds:2694,305,110,58
+rotate:90
+head/lipstick3
+bounds:1595,540,85,56
+rotate:90
+head/lipstick4
+bounds:2401,537,90,24
+rotate:90
+head/lowet lid
+bounds:3518,14,96,35
+head/mouth 1
+bounds:3022,50,120,27
+rotate:90
+head/mouth 2
+bounds:3053,1251,110,59
+rotate:90
+head/mouth 3
+bounds:3581,2147,86,58
+rotate:90
+head/mouth 4
+bounds:1498,1053,91,25
+head/red_dot
+bounds:818,658,16,16
+head/spark
+bounds:1560,183,16,16
+head/upper lid
+bounds:3528,714,99,60
+offsets:0,0,100,60
+makeup/bang_dust_01
+bounds:2035,1080,381,223
+makeup/bang_soap
+bounds:1595,179,418,343
+makeup/blush
+bounds:1560,38,396,139
+offsets:27,23,444,196
+makeup/cheek
+bounds:3241,2138,338,210
+offsets:1,0,339,210
+makeup/cheek_pad_L
+bounds:2891,28,129,142
+offsets:0,0,130,142
+makeup/chin_pad
+bounds:3114,1255,106,52
+rotate:90
+makeup/cleanser_02
+bounds:3581,2280,59,85
+rotate:90
+makeup/cleanser_03
+bounds:2280,39,95,42
+rotate:90
+makeup/cleanser_blend
+bounds:3241,2350,338,383
+makeup/conclear_apply_01
+bounds:3099,620,76,41
+rotate:90
+makeup/conclear_apply_02
+bounds:2352,464,72,40
+rotate:90
+makeup/contour_apply
+bounds:3641,2168,25,65
+makeup/contour_blend
+bounds:2427,693,333,313
+offsets:14,0,361,330
+makeup/dirt
+bounds:2763,172,286,247
+offsets:35,0,360,260
+makeup/face_wet
+bounds:2015,136,307,386
+makeup/foundation_apply
+bounds:2418,1261,78,42
+makeup/foundation_blend
+bounds:3231,1567,328,359
+offsets:6,2,338,361
+makeup/highlight
+bounds:3168,833,263,337
+offsets:1,6,281,367
+rotate:90
+makeup/makeup_nose
+bounds:3528,663,75,49
+offsets:0,0,75,50
+makeup/shampoo_apply
+bounds:3581,2235,85,43
+makeup/tophoe_dust
+bounds:2427,417,334,274
+makeup/water_bang_01
+bounds:2762,698,381,223
+makeup/water_tophoe
+bounds:3168,1098,334,275
+makeup/wrinkles
+bounds:3507,843,284,121
+rotate:90
+set base/back_01
+bounds:876,1053,620,635
+set base/back_02
+bounds:1653,524,490,554
+offsets:7,0,504,554
+set base/bang_01
+bounds:3145,608,381,223
+set base/bang_02
+bounds:2427,1008,430,241
+set base/bang_03
+bounds:1780,1843,371,214
+offsets:0,10,371,224
+rotate:90
+set base/bang_04
+bounds:3222,1928,372,208
+set base/bang_05
+bounds:2324,192,368,223
+offsets:0,22,368,245
+set base/base_shirt
+bounds:2035,1305,461,597
+set base/base_shirt_arm_L
+bounds:3051,215,204,272
+rotate:90
+set base/base_shoes_L
+bounds:3481,51,178,273
+set base/base_socks_L
+bounds:3099,421,185,395
+rotate:90
+set base/base_trouser
+bounds:932,1690,524,846
+rotate:90
+set base/tophoe
+bounds:2763,421,334,275
