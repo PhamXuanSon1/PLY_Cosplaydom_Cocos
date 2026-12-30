@@ -149,17 +149,43 @@ export class Character extends Component {
     public eyeOpenAnim: string = '';
     private eyesClosed: boolean = false;
 
+    @property({ tooltip: "Spine không có anim nhắm mắt: tên bone kéo mí mắt (VD Eyes_ctrl). Để trống = không dùng." })
+    public eyeCloseBone: string = '';
+    @property({ tooltip: "Độ dịch bone (đơn vị spine, trục y của bone cha) khi nhắm mắt. VD -60." })
+    public eyeCloseOffsetY: number = -60;
+    @property({ tooltip: "Thời gian nhắm / mở mắt (giây) khi dùng bone." })
+    public eyeCloseDuration: number = 0.12;
+    private eyeBoneBaseY: number | null = null;
+    private eyeBoneK = 0;
+
     /** Nhắm mắt (chạy trên track riêng nên không ảnh hưởng idle / cảm xúc). */
     public closeEyes(): void {
-        if (!this.spineSkeleton || !this.eyeCloseAnim || this.eyesClosed) return;
-        this.eyesClosed = true;
-        this.spineSkeleton.setAnimation(2, this.eyeCloseAnim, false);
+        if (!this.spineSkeleton || this.eyesClosed) return;
+        if (this.eyeCloseAnim) {
+            this.eyesClosed = true;
+            this.spineSkeleton.setAnimation(2, this.eyeCloseAnim, false);
+        } else if (this.eyeCloseBone) {
+            this.eyesClosed = true;
+        }
     }
 
     public openEyes(): void {
-        if (!this.spineSkeleton || !this.eyeOpenAnim || !this.eyesClosed) return;
+        if (!this.spineSkeleton || !this.eyesClosed) return;
         this.eyesClosed = false;
-        this.spineSkeleton.setAnimation(2, this.eyeOpenAnim, false);
+        if (this.eyeOpenAnim) this.spineSkeleton.setAnimation(2, this.eyeOpenAnim, false);
+    }
+
+    protected update(dt: number): void {
+        if (!this.eyeCloseBone || !this.spineSkeleton) return;
+        const goal = this.eyesClosed ? 1 : 0;
+        if (this.eyeBoneK === goal && this.eyeBoneBaseY === null) return;
+        const k: any = (this.spineSkeleton as any)._skeleton;
+        const bone = k && typeof k.findBone === 'function' ? k.findBone(this.eyeCloseBone) : null;
+        if (!bone) return;
+        if (this.eyeBoneBaseY === null) this.eyeBoneBaseY = bone.y;
+        const step = this.eyeCloseDuration > 0 ? dt / this.eyeCloseDuration : 1;
+        this.eyeBoneK = goal > this.eyeBoneK ? Math.min(goal, this.eyeBoneK + step) : Math.max(goal, this.eyeBoneK - step);
+        bone.y = (this.eyeBoneBaseY as number) + this.eyeCloseOffsetY * this.eyeBoneK;
     }
 
     /**
