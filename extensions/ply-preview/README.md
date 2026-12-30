@@ -92,7 +92,8 @@ File không có tên kênh (ví dụ `single-file-3x.html` của adapter ppgee) 
     - *Desktop*: bỏ khung, game chiếm hết vùng chơi và co giãn theo cửa sổ. Không giả lập, chuột như trình duyệt máy tính.
   - Ở chế độ Điện thoại có thêm:
     - máy giả lập, Xoay, Tai thỏ;
-    - độ nét: mặc định "DPR theo máy", lấy ratio của thiết bị;
+    - độ nét: mặc định "Nét theo màn hình", game vẽ đúng số điểm ảnh mà khung chiếm trên màn hình nên nét như preview trực tiếp.
+      "DPR máy" lấy ratio của thiết bị, giống điện thoại thật nhưng bị thu nhỏ nên hình mềm hơn; dùng khi cần xem tốc độ ở độ phân giải thật;
     - thu phóng.
   - Nút Chơi lại, Tắt tiếng, Ẩn app, Tab mới, QR.
   - **Máy giả lập**, gom theo nhóm:

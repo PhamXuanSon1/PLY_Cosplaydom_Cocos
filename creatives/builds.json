@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "builds": [
+    {
+      "at": "2026-12-30T07:46:27.609Z",
+      "round": "",
+      "out": "build/creatives/Cosplaydom_ver45_poppy",
+      "mode": "scene",
+      "from": "",
+      "builtAt": "",
+      "channels": [
+        "AppLovin",
+        "Facebook",
+        "Google",
+        "IronSource",
+        "Mintegral",
+        "Moloco",
+        "TikTok",
+        "Unity"
+      ],
+      "items": [
+        {
+          "id": "c0027",
+          "channels": [
+            "AppLovin",
+            "Facebook",
+            "Google",
+            "IronSource",
+            "Mintegral",
+            "Moloco",
+            "TikTok",
+            "Unity"
+          ],
+          "ver": "6af2a84c",
+          "scene": "d37ceed1"
+        },
+        {
+          "id": "c0028",
+          "channels": [
+            "AppLovin",
+            "Facebook",
+            "Google",
+            "IronSource",
+            "Mintegral",
+            "Moloco",
+            "TikTok",
+            "Unity"
+          ],
+          "ver": "bbd55cd5",
+          "scene": "d37ceed1"
+        },
+        {
+          "id": "c0029",
+          "channels": [
+            "AppLovin",
+            "Facebook",
+            "Google",
+            "IronSource",
+            "Mintegral",
+            "Moloco",
+            "TikTok",
+            "Unity"
+          ],
+          "ver": "a7ff060e",
+          "scene": "d37ceed1"
+        },
+        {
+          "id": "c0030",
+          "channels": [
+            "AppLovin",
+            "Facebook",
+            "Google",
+            "IronSource",
+            "Mintegral",
+            "Moloco",
+            "TikTok",
+            "Unity"
+          ],
+          "ver": "08d3fb0d",
+          "scene": "d37ceed1"
+        }
+      ]
+    }
+  ]
+}

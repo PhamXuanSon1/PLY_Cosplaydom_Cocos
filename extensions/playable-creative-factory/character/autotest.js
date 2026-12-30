@@ -89,8 +89,6 @@ fs.mkdirSync(out, { recursive: true });
 const comp = (n) => `cc.director.getScene().getComponentInChildren('${n}')`;
 const steps = [
     { waitFor: `${comp('DrawItemManager')} && ${comp('DrawInputManager')} && ${mapNo ? `${comp('DrawItemManager')}.currentMapIndex===${mapNo - 1} && !${comp('DrawItemManager')}.isSwitchingMap && ` : ''}!(${comp('IntroLogo')}||{}).IsPlaying`, timeout: 20000 },
-    // trang preview của Cocos có máy giả lập riêng: phải bấm nút Rotate thì game mới sang ngang
-    ...(pass.includes('--landscape') ? [{ eval: "(function(){var b=[].slice.call(document.querySelectorAll('button,div,span')).find(function(e){return !e.children.length&&e.textContent.trim()==='Rotate'});if(b)b.click();return !!b})()" }, { wait: 1500 }] : []),
     { eval: fs.readFileSync(path.join(__dirname, '..', 'web', 'autoplay.js'), 'utf8') },
     { waitFor: 'window.__plyAutoPlay && window.__plyAutoPlay.state().ready', timeout: 10000 },
     { eval: `(${setup})(${JSON.stringify(names)}, ${mapNo})` },
@@ -99,7 +97,7 @@ const steps = [
 ];
 const stepsFile = path.join(out, 'steps.json');
 fs.writeFileSync(stepsFile, JSON.stringify(steps));
-cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'playtest.js'), '--url', base.href, '--steps', stepsFile, '--out', out, '--speed', opt.speed, '--boot', '40000', '--sheet', ...pass], { stdio: 'ignore', windowsHide: true });
+cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'playtest.js'), '--url', base.href, '--steps', stepsFile, '--out', out, '--speed', opt.speed, '--boot', '40000', '--sheet', '--preview-orient', ...pass], { stdio: 'ignore', windowsHide: true });
 
 let r = null;
 try { r = JSON.parse(fs.readFileSync(path.join(out, 'result.json'), 'utf8')); } catch (e) { console.error('Lỗi: playtest không chạy được'); process.exit(1); }

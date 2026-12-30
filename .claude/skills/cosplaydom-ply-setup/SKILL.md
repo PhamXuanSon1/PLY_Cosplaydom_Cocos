@@ -41,7 +41,7 @@ Script hỗ trợ trong thư mục này:
 7. **Khay đồ ngang (map mặc đồ)**: 4 món 1 hàng (ô 245px, món cao ~200px), nhãn đếm `0/11` ở góc trái, thanh cuộn bên dưới. Dùng `ItemTray` + `WorldSpaceScrollbar`.
    **Căn cạnh dưới bằng `UI.ts`** (thêm node khay vào `Bindings` type `Bottom`). Nền khay chỉ kéo xuống tới ngay trên nút INSTALL một chút, phía dưới là nền phòng.
 8. **Tỷ lệ màn hình như game gốc** (khung 1080x1920): phần trên ~20% (ảnh góc trái, logo), nhân vật ở giữa (mắt ~46% chiều cao, rộng ~72% bề ngang),
-   mặt bàn ~24% dưới cùng. Đặt thẳng vị trí/scale trong scene; **bàn chỉ căn cạnh dưới bằng `UI.ts`**, không viết script tự co giãn hay nâng bàn lên theo màn hình.
+   mặt bàn ~24% dưới cùng (bàn chung, quy tắc 16). Đặt thẳng vị trí/scale trong scene; **bàn chỉ căn cạnh dưới bằng `UI.ts`**, không viết script tự co giãn hay nâng bàn lên theo màn hình.
 9. **Ảnh góc trái trên** (`LogoLeft/KhungDen/AnhDemo`) luôn hiện: ảnh nhân vật lúc xong, mặt nằm giữa khung.
 10. **Logo**: `IntroLogo` (logo bay từ màn load vào chỗ) → On Intro Finished gọi `LogoLightSweeper.StartSweep` (component để tắt sẵn), logo tới nơi mới quét sáng.
     `backgroundColor` của `IntroLogo` = màu nền splash trong Project Settings; cỡ logo tự khớp với màn load.
@@ -54,6 +54,15 @@ Script hỗ trợ trong thư mục này:
     Đồ hình vòm/vòng khác cũng làm vậy: gốc node nằm trên phần có hình.
 14. Sau khi đổi map/đồ: bấm thử từng nút ở **Công cụ Test Map** (mục 9).
 15. **Xong lượt nào dọn trang ẩn lượt đó** để máy không lag (mục 8b). Tự làm trước khi báo cáo, không cần hỏi, kể cả khi test lỗi hoặc dừng giữa chừng.
+16. **Bàn luôn dùng bàn chung** `assets/3.Sprites/Table-larger-surface-brown-preserved.png` (gỗ hồng nâu, một mặt phẳng) cho mọi map có bàn, kể cả khi video / ripper / ver trước dùng bàn khác.
+    Không cắt hay vẽ bàn riêng cho ver mới (`<ver>_table.png`), trừ khi user yêu cầu. Mẫu: `PlayScene_3Man` của ver46, node `Scene/Table/Image`:
+    - 1 tấm duy nhất: `sizeMode = CUSTOM`, type SIMPLE, content size **5600×540**, scale 1, y = **266** (tính trong `Table`). Đừng lát nhiều tấm: hai mép ảnh có viền sáng, lộ đường nối.
+    - `Apron` (dải màu dưới bàn) = **(131, 96, 92)** cho liền màu.
+    - Mặt bàn nằm trong khoảng y 185–535: hàng trước có đáy món ~200, hàng sau ~410. Không xếp món theo kiểu kệ hai tầng.
+17. **Ảnh món đồ lấy nguyên ảnh full trong ripper**, không tự ghép / tự vẽ. Đồ cởi ra (áo, quần, giày, tất), dụng cụ trên bàn, tóc giả, manocanh…
+    đều đã có ảnh hoàn chỉnh trong `Texture2D` của ripper. Thư mục asset của ver thường chỉ có mảnh spine (vd `base_jacket.png` chỉ nửa trái),
+    ghép từ spine sẽ thiếu mặt lưng / phần bị che → user bắt làm lại (ver46: `jacket_1`, `shirt_30`, `pant_10`, `shoes_L_5/R_5` của `RemoveCloth`).
+    Tra đúng ảnh bằng `scripts/ripper-sprites.py <Level.unity>` (mục 0.5). Chỉ khi ripper thật sự không có mới dựng từ spine, và phải ghi vào báo cáo.
 
 ---
 
@@ -69,6 +78,13 @@ Script hỗ trợ trong thư mục này:
 3. **Asset** của version: `assets/3.Sprites/<Ver>/` (ảnh item) và `assets/0.Spines/<Ver>Json/` (spine). Ghép
    contact sheet ảnh item bằng PIL để nhìn từng ảnh là gì.
 4. Nếu chi tiết nào không rõ và ảnh hưởng gameplay (thứ tự, item nào làm gì) → hỏi user; còn lại theo mặc định ở dưới.
+5. **Ảnh gốc trong ripper** (quy tắc 17): chạy `python -I scripts/ripper-sprites.py "<ripper>/Assets/_GAME/Levels/.../LevelNNN.unity" > <scratchpad>/srs.txt`
+   (mất ~2 phút, chạy nền). Mỗi dòng: đường dẫn GameObject, file sprite, **file PNG thật trong `Texture2D`**, vị trí, scale.
+   Tìm theo tên node của level: `RemoveCloth/Jacket|Shirt|Pant|P1_ShoeL…` (đồ cởi), `Desk/Slot_0/...` (bàn màn makeup),
+   `Desk/Slot_1/...` (bàn màn tóc), `HairContainer`, `FakeHair`, `Mano`, `BG_*`. Ghép contact sheet các PNG tìm được để xem nhanh.
+   - Ảnh full thường lớn hơn hoặc lệch tỉ lệ với nhân vật: thu theo **bề ngang** của slot trên spine, căn **mép trên** (áo, quần) hoặc **đế** (giày) vào đúng chỗ trên người.
+   - Ảnh nhỏ hơn cỡ hiển thị thì giữ nguyên file, chỉ tăng content size (không phóng to file).
+   - Sao lưu ảnh cũ trước khi ghi đè.
 
 ## 1. Khảo sát scene + spine
 
@@ -94,6 +110,8 @@ Script hỗ trợ trong thư mục này:
 
 ## 2. Map 1 – cởi đồ (DragAwayToFade)
 
+- **Ảnh đồ cởi lấy từ ripper** (`RemoveCloth/*` trong Level.unity, quy tắc 17), mỗi món một ảnh full (áo có cả mặt lưng, giày trái / phải riêng).
+  Không ghép từ mảnh spine. Món nào ripper tách trái/phải (giày, tất) thì làm 2 món riêng, cởi từng chiếc.
 - **Resize ảnh quần áo** cho khớp nhân vật ở scale = 1: ảnh gốc ở đơn vị spine → `new = gốc × spineScale` (PIL LANCZOS).
   ⚠️ Ảnh trong folder ver thường chưa commit → **backup bản gốc** (vd `<scratchpad>/orig/`) trước khi ghi đè.
   Sau đó `asset-db refresh-asset` folder đó.
@@ -219,7 +237,7 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 - **NoIntro**: vào thẳng màn 1.
 - Logo: ở màn intro nằm **giữa bề ngang**, vào màn chơi thì trượt sang góc phải. Gắn `LogoDock` vào node `Logo` (Intro Node = `Intro`, Screen Center = `Canvas3D`). `LogoDock` tự hạ logo xuống dưới tai thỏ / Dynamic Island ở cả intro lẫn màn chơi (**Avoid Notch**), không đặt tay.
 - Thử xoay ngang / dọc ở intro và mọi map trước khi báo xong.
-- Chữ `TextBottom` (Tap to cosplay) **chỉ có ở màn intro**: nằm trong `List Object In Intro`, không đặt ở `UI.firstOff`. Nút `Install` nằm trong Objects của **mọi** map, nên bản NoIntro vào là thấy Install luôn.
+- Chữ `TextBottom` (Tap to cosplay) **chỉ có ở màn intro**: nằm trong `List Object In Intro`, không đặt ở `UI.firstOff`. Bản NoIntro **không có chữ này**, dù ảnh brief có vẽ: để trống `No Intro: Show On Map 1`. Nút `Install` nằm trong Objects của **mọi** map, nên bản NoIntro vào là thấy Install luôn.
 - Hand hint: bước đầu 0,5 s, các lần sau 5 s không thao tác; logo bay xong mới bắt đầu đếm.
 - Trạng thái có sẵn khi vào màn (đeo băng đô, sạch bẩn) đặt ở **On Map Start** của màn đó.
 - Công cụ Test Map có nút **0. Màn intro** khi `List Object In Intro` có node. `Test Start Map`: 0 = từ đầu, -1 = luôn vào intro, 1 trở lên = vào thẳng map đó, bỏ qua intro.

@@ -1,0 +1,17 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0029",
+  "name": "Ver 46 · Yzma · 1st click map 2 · Có intro",
+  "tags": [
+    "ver46",
+    "yzma",
+    "1stClickMap2",
+    "HasIntro"
+  ],
+  "scene": "db://assets/6.Scenes/PlayScene_3Man.scene",
+  "branch": "Cosplaydom_ver46_yzma",
+  "intro": true,
+  "storeFromMap": 2,
+  "notes": "Chỉ chơi màn cởi đồ. Cởi xong sang màn 2, chạm đâu cũng ra store.",
+  "created": "2026-12-30T07:36:16.552Z"
+}

@@ -231,12 +231,70 @@
       "by": "Dev"
     },
     "c0027": {
-      "status": "pending",
-      "label": "Cosplaydom_ver46_yzma_HasIntro"
+      "status": "approved",
+      "label": "Cosplaydom_ver46_yzma_HasIntro",
+      "webShown": "2026-12-30T07:16:34.108Z",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T07:44:10.466Z",
+          "status": "approved",
+          "note": "",
+          "ver": "6af2a84c",
+          "dev": true
+        }
+      ],
+      "at": "2026-12-30T07:44:10.466Z",
+      "by": "Dev"
     },
     "c0028": {
-      "status": "pending",
-      "label": "Cosplaydom_ver46_yzma_NoIntro"
+      "status": "approved",
+      "label": "Cosplaydom_ver46_yzma_NoIntro",
+      "webShown": "2026-12-30T07:16:34.912Z",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T07:44:09.585Z",
+          "status": "approved",
+          "note": "",
+          "ver": "bbd55cd5",
+          "dev": true
+        }
+      ],
+      "at": "2026-12-30T07:44:09.585Z",
+      "by": "Dev"
+    },
+    "c0029": {
+      "status": "approved",
+      "label": "Cosplaydom_ver46_yzma_1stClickMap2_HasIntro",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T07:44:09.139Z",
+          "status": "approved",
+          "note": "",
+          "ver": "a7ff060e",
+          "dev": true
+        }
+      ],
+      "at": "2026-12-30T07:44:09.139Z",
+      "by": "Dev"
+    },
+    "c0030": {
+      "status": "approved",
+      "label": "Cosplaydom_ver46_yzma_1stClickMap2_NoIntro",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T07:44:07.223Z",
+          "status": "approved",
+          "note": "",
+          "ver": "08d3fb0d",
+          "dev": true
+        }
+      ],
+      "at": "2026-12-30T07:44:07.223Z",
+      "by": "Dev"
     }
   }
 }

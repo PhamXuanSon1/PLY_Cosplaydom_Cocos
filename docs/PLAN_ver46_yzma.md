@@ -54,7 +54,7 @@ Ghi chú tên slot: danh sách tên trong file `.skel` dính thêm 1 ký tự r�
 - Đồ lót còn lại: `base_bodysuit` (áo ống + quần đùi đen như video) luôn bật.
 - Ảnh rời mỗi món (`base_jacket.png`, `base_shirt.png`…) chỉ có nửa trái (`_L`) → xem mục 3.
 - Map config: `itemsInMap` 4 món, `completeDelay ≈ 0,3`, `OnMapCompleted = TurnOnNextMap`. HeartRewardGroup = cả 4 món.
-- Chữ **"Tap to cosplay"**: bản HasIntro chỉ hiện ở màn intro. Bản NoIntro hiện ở đầu màn 1 như brief, tắt khi sang map 2 (xem câu hỏi 1).
+- Chữ **"Tap to cosplay"**: bản HasIntro chỉ hiện ở màn intro. Bản NoIntro **không có chữ này** (đã chốt, dù ảnh brief có vẽ).
 - Ảnh after `yzma_f.png` ở **góc trái trên** (`LogoLeft/KhungDen/AnhDemo`), mặt nằm giữa khung; logo ở góc phải (`LogoDock` tự tránh tai thỏ).
 - Hand hint: bước đầu sau 0,5 s (logo bay xong mới bắt đầu đếm); sau đó 5 s không thao tác mới hiện. Kiểu tay: chạm rồi kéo ngang ra (như các bản 3 màn). Giống nhau ở cả 2 bản.
 
@@ -76,6 +76,7 @@ Vào map: zoom nhân vật vào mặt (khai `poses`), **On Map Start** bật `co
 - Khoá thứ tự bằng `requireItemsToUnlock` đúng thứ tự 5 → 11; hand hint cùng thứ tự.
 - `SpineEmotionController`: `happy` / `angry`; mặt cười dùng `Base_mouth_1→4`, khi đã có son dùng `cos_mouth_1→4`.
 - `ProgressTrackingManager.totalItemsRequired` = 11 (4 món màn 1 + 7 món màn 2).
+- **Đã chốt: không có cọ lớn (BigBrush).** Mút tán bật luôn `foundation_blend` + `concealer_blend` + `contour_blend` cùng lúc.
 - Các món bị bỏ theo brief **không đặt lên bàn**: concealer, thỏi contour, cọ lớn tán contour. Hộp mi giả cũng không đặt (đã chốt: không có bước dán mi giả). Bút kẻ mày chưa đặt (xem câu hỏi 2).
 
 ### Màn 3 – Tóc giả (map `Map3_Wig`, cùng nền phòng trang điểm, bàn đổi đồ) → ra store
@@ -136,14 +137,13 @@ Vào map: zoom nhân vật vào mặt (khai `poses`), **On Map Start** bật `co
 7. Khai 3 chỗ cùng thứ tự: `GameManager.maps`, `DrawItemManager.mapConfigs` (map 1, 2, 3), `HandHintManager.mapHints`.
 8. Bấm từng nút Công cụ Test Map (có nút **0. Màn intro**), chơi thử trên preview từ intro tới store, thử xoay ngang/dọc ở intro và mọi map.
 9. Tạo creative **HasIntro**: `creatives/levels/<id>.json` với `scene` = PlayScene_3Man, `branch` = `Cosplaydom_ver46_yzma`, `"intro": true`.
-10. Bản HasIntro chạy ổn thì **nhân bản file đó** thành file creative NoIntro: id mới, tên "… Không intro", `"intro": false`, giữ nguyên `scene` và `branch`. Chơi thử bản NoIntro: vào thẳng màn 1, có chữ "Tap to cosplay", hand tap sau 0,5 s.
+10. Bản HasIntro chạy ổn thì **nhân bản file đó** thành file creative NoIntro: id mới, tên "… Không intro", `"intro": false`, giữ nguyên `scene` và `branch`. Chơi thử bản NoIntro: vào thẳng màn 1, không có chữ "Tap to cosplay", hand tap sau 0,5 s.
 
 ---
 
 ## Cần bạn trả lời
 
-1. **Bản NoIntro có hiện chữ "Tap to cosplay" ở màn 1 không?** Brief muốn có. Quy ước chung là chữ này chỉ thuộc màn intro, nên bản NoIntro (bỏ qua intro) sẽ không thấy chữ nếu giữ quy ước.
-   *Nếu không trả lời:* bản NoIntro vẫn hiện chữ ở đầu màn 1 như brief, tắt khi sang màn 2. Bản HasIntro chỉ hiện chữ ở intro.
+1. ~~Bản NoIntro có hiện chữ "Tap to cosplay" ở màn 1 không?~~ Đã chốt: không hiện.
 2. **Có thêm bước kẻ chân mày tím không?** Video kẻ bằng bút chì riêng, spine có slot `cos_eyebrow_L/R`; brief không ghi.
    *Nếu không trả lời:* bỏ bước, chân mày giữ màu nâu.
 3. **Màn 3 có cần đội tóc giả xong mới ra store không?**

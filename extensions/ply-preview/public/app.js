@@ -147,7 +147,7 @@
         device: LS.get('device', ''),
         landscape: LS.get('landscape', false),
         mode: LS.get('mode', 'phone'),
-        dpr: LS.get('dpr', 'auto'),
+        dpr: LS.get('dprMode', 'screen'), // 'screen': vẽ đúng số điểm ảnh khung đang chiếm; 'auto': theo máy giả lập; hoặc 1 / 2 / 3
         reportDevices: [],
         zoom: LS.get('zoom', 'fit'),
         notch: LS.get('notch', true),
@@ -193,8 +193,10 @@
     }
     const allDevices = () => (S.reportDevices || []).concat(DEVICES);
     const currentDevice = () => allDevices().find((d) => d.id === S.device) || DEVICES[0];
-    /** DPR thật dùng khi giả lập: theo thiết bị (mặc định) hoặc ép 1/2/3 */
-    const effDpr = () => (S.dpr === 'auto' ? Math.min(3, currentDevice().ratio || 2) : Number(S.dpr) || 2);
+    /** DPR đưa cho game: vừa khít màn hình đang xem (mặc định), theo thiết bị, hoặc ép 1/2/3 */
+    let sharpDpr = 0; // layoutPhone tính theo cỡ khung hiện tại
+    const effDpr = () => (S.dpr === 'screen' && sharpDpr ? sharpDpr : S.dpr === 'auto' || S.dpr === 'screen' ? Math.min(3, currentDevice().ratio || 2) : Number(S.dpr) || 2);
+    const dprLabel = () => (S.dpr === 'screen' ? 'DPR ' + effDpr().toFixed(2) + ' (nét theo màn hình)' : 'DPR ' + effDpr());
     const allItems = () => (S.data ? S.data.groups.flatMap((g) => g.items) : []);
     const realItems = () => allItems().filter((i) => i.kind !== 'cocos');
 
@@ -653,6 +655,7 @@
         $('mode').value = b.dataset.mode;
         $('mode').dispatchEvent(new Event('change'));
     }));
+    let sharpTimer = 0;
     function layoutPhone() {
         syncMode();
         // Desktop: kích thước do CSS (100% vùng chơi), iframe tự co giãn theo cửa sổ
@@ -676,9 +679,24 @@
         } else {
             sc = parseFloat(S.zoom) || 1;
         }
-        phone.style.transform = 'scale(' + sc + ')';
         $('holder').style.width = Math.round(pw * sc) + 'px';
         $('holder').style.height = Math.round(ph * sc) + 'px';
+        sharpDpr = 0;
+        if (S.dpr === 'screen') {
+            // Canvas lớn hơn chỗ hiển thị thì trình duyệt phải bóp ảnh, hình bị mềm. Cho game vẽ đúng số điểm ảnh
+            // mà khung chiếm trên màn hình, và đặt khung khớp lưới điểm ảnh: 1 điểm của game = 1 điểm màn hình.
+            const pr = window.devicePixelRatio || 1;
+            const pxW = Math.max(1, Math.round(w * sc * pr));
+            sharpDpr = pxW / w + 1e-4; // dư một chút để số thực không làm hụt 1 điểm khi canvas cắt phần lẻ
+            const pxH = Math.floor(h * sharpDpr);
+            const sx = pxW / pr / w, sy = pxH / pr / h;
+            const put = (dx, dy) => { phone.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')'; };
+            put(0, 0);
+            const r = screen.getBoundingClientRect();
+            put(Math.round(r.left * pr) / pr - r.left, Math.round(r.top * pr) / pr - r.top);
+            clearTimeout(sharpTimer);
+            sharpTimer = setTimeout(() => callFrame('setDpr', sharpDpr), 150); // đang chơi mà đổi cỡ cửa sổ / thu phóng
+        } else phone.style.transform = 'scale(' + sc + ')';
         phone.classList.toggle('landscape', S.landscape);
         $('notch').className = 'notch ' + (S.notch ? dev.notch : '');
     }
@@ -824,7 +842,7 @@
         let msg = d.msg;
         if (d.type === 'boot') {
             msg = 'Shim sẵn sàng · kênh ' + (d.channel || '?') + (d.channelGuessed ? ' (tên file không có kênh, giả lập như ' + d.channel + ')' : '') +
-                (d.emulate ? ' · giả lập ' + (d.os === 'ios' ? 'iOS' : 'Android') + ', DPR ' + d.dpr + (d.touchEmu ? ', chuột → touch' : '') : ' · chế độ desktop') +
+                (d.emulate ? ' · giả lập ' + (d.os === 'ios' ? 'iOS' : 'Android') + ', DPR ' + (+Number(d.dpr).toFixed(2)) + (d.touchEmu ? ', chuột → touch' : '') : ' · chế độ desktop') +
                 (d.removed && d.removed.length ? ' · đã thay SDK ngoài: ' + d.removed.join(', ') : '');
         } else if (d.type === 'store') {
             msg = 'Store link · iOS: ' + (d.apple || '(trống)') + ' · Android: ' + (d.google || '(trống)');
@@ -1087,12 +1105,12 @@
                 ['DPR Cocos', (s.ccinfo.ccDpr || '?') + (s.ccinfo.safeArea ? ' · safe area ' + s.ccinfo.safeArea : '')],
                 ['GPU', [s.ccinfo.gpu, s.ccinfo.webgl, s.ccinfo.maxTexture ? 'tex ' + s.ccinfo.maxTexture : ''].filter(Boolean).join(' · ')],
             ] : []),
-            ['Thiết bị', dev.name + ' · ' + (S.landscape ? dev.h + '×' + dev.w : dev.w + '×' + dev.h) + (S.mode === 'phone' ? ' · DPR ' + effDpr() + ' · cảm ứng' : ' · desktop')],
+            ['Thiết bị', dev.name + ' · ' + (S.landscape ? dev.h + '×' + dev.w : dev.w + '×' + dev.h) + (S.mode === 'phone' ? ' · ' + dprLabel() + ' · cảm ứng' : ' · desktop')],
         ];
         $('info').innerHTML = rows.map((r) => '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>').join('');
         // Dòng tóm tắt khi thu gọn: kênh · dạng · engine · thiết bị
         $('infoBrief').textContent = [it.unpacked ? 'Creative' : it.kind === 'cocos' ? 'Scene' : it.channel || 'Không rõ kênh', kind.split(',')[0],
-            s.scene && s.scene.engine ? 'Cocos ' + s.scene.engine : '', dev.w + '×' + dev.h + (S.mode === 'phone' ? ' @' + effDpr() : '')].filter(Boolean).join(' · ');
+            s.scene && s.scene.engine ? 'Cocos ' + s.scene.engine : '', dev.w + '×' + dev.h + (S.mode === 'phone' ? ' @' + +effDpr().toFixed(2) : '')].filter(Boolean).join(' · ');
     }
 
     function renderNow() {
@@ -1571,7 +1589,7 @@
     }
     $('device').addEventListener('change', () => { S.device = $('device').value; LS.set('device', S.device); reload(); });
     $('mode').addEventListener('change', () => { S.mode = $('mode').value; LS.set('mode', S.mode); $('dpr').disabled = S.mode !== 'phone'; syncMode(); reload(); });
-    $('dpr').addEventListener('change', () => { S.dpr = $('dpr').value === 'auto' ? 'auto' : (parseFloat($('dpr').value) || 2); LS.set('dpr', S.dpr); reload(); renderInfo(); });
+    $('dpr').addEventListener('change', () => { S.dpr = /^(screen|auto)$/.test($('dpr').value) ? $('dpr').value : (parseFloat($('dpr').value) || 2); LS.set('dprMode', S.dpr); reload(); renderInfo(); });
     $('zoom').addEventListener('change', () => { S.zoom = $('zoom').value; LS.set('zoom', S.zoom); layoutPhone(); });
     $('notchToggle').addEventListener('change', () => { S.notch = $('notchToggle').checked; LS.set('notch', S.notch); layoutPhone(); });
     $('expTouch').addEventListener('input', () => { S.expTouch = $('expTouch').value; LS.set('expTouch', S.expTouch); renderChecks(); });

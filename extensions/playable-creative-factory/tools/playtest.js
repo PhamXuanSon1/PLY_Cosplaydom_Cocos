@@ -37,6 +37,8 @@ function help() {
   --out <thư mục>              nơi lưu ảnh + result.json (mặc định .pcf/playtest/<giờ>)
   --size <WxH>                 khung hình (mặc định 540x1175 = tỉ lệ 1080x2350 dọc)
   --landscape                  đổi khung sang ngang (1175x540)
+  --preview-orient             trang preview của Cocos: xoay máy giả lập theo --size / --landscape, không lưu vào cài đặt preview
+                               (đừng bấm nút Rotate: Cocos nhớ hướng đó cho mọi lần mở sau)
   --boot <ms>                  thời gian chờ tối đa game khởi động (mặc định 30000)
   --ready <biểu thức JS>       điều kiện "game sẵn sàng" (mặc định: cc.director có scene); playable không phải Cocos:
                                --ready "document.readyState==='complete'"
@@ -67,6 +69,7 @@ for (let i = 0; i < argv.length; i++) {
     else if (a === '--boot') opt.boot = +next();
     else if (a === '--speed') opt.speed = Math.max(0.1, +next() || 1);
     else if (a === '--sheet') opt.sheet = true;
+    else if (a === '--preview-orient') opt.previewOrient = true;
     else if (a === '--ready') opt.ready = next();
     else if (a === '--stub-sdk') opt.stubSdk = true;
     else if (a === '--creative') opt.creative = next();
@@ -257,6 +260,11 @@ async function main() {
         await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: true });
         await S('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
         if (opt.speed !== 1) await S('Page.addScriptToEvaluateOnNewDocument', { source: speedScript(opt.speed) });
+        // Trang preview đọc hướng máy từ class của #btn-rotate lúc khởi động: đặt class trước khi script của trang chạy
+        if (opt.previewOrient) await S('Page.addScriptToEvaluateOnNewDocument', { source: `(function(){
+            var o = new MutationObserver(function(){ var b = document.getElementById('btn-rotate'); if (b) { b.className = ${W > H} ? 'checked' : ''; o.disconnect(); } });
+            o.observe(document, { childList: true, subtree: true });
+        })();` });
         if (opt.stubSdk) await S('Page.addScriptToEvaluateOnNewDocument', { source: SDK_STUB });
         if (opt.creative) {
             const data = JSON.parse(fs.readFileSync(opt.creative, 'utf8'));

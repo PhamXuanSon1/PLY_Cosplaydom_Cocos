@@ -549,6 +549,20 @@
         dFire('viewableChange', { isViewable: !!v });
         emit('info', v ? 'Hiện lại quảng cáo (giả lập quay lại app)' : 'Ẩn quảng cáo (giả lập chuyển app / viewable=false)');
     };
+    var dprTimer = 0;
+    /** Đổi devicePixelRatio lúc đang chạy (khung đổi cỡ): canvas vẽ lại đúng số điểm ảnh mới. */
+    P.setDpr = function (dpr) {
+        if (!CFG.emulate || !(dpr > 0) || Math.abs(dpr - window.devicePixelRatio) < 1e-6) return;
+        CFG.dpr = dpr;
+        def(window, 'devicePixelRatio', dpr);
+        // Cocos chỉ tính lại canvas khi kích thước CSS của khung đổi: nhích khung 1px rồi trả lại
+        var fr = null;
+        try { fr = window.frameElement; } catch (e) { /* khác origin */ }
+        if (!fr) { window.dispatchEvent(new Event('resize')); return; }
+        fr.style.height = 'calc(100% - 1px)';
+        clearTimeout(dprTimer);
+        dprTimer = setTimeout(function () { fr.style.height = ''; }, 60);
+    };
     P.setOrientation = function (landscape) {
         mFire('orientationChange', landscape ? 'landscape' : 'portrait');
         try { window.dispatchEvent(new Event('orientationchange')); } catch (e) { /* bỏ qua */ }

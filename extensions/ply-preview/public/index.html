@@ -72,7 +72,8 @@
         <select id="device" title="Máy giả lập" aria-label="Máy giả lập"></select>
         <button id="btnRotate" type="button" data-key="O" title="Xoay ngang / dọc (O)">Xoay</button>
         <label class="check" title="Hiện tai thỏ / camera để xem UI có bị che không"><input id="notchToggle" type="checkbox" checked> Tai thỏ</label>
-        <select id="dpr" title="Độ nét màn hình (devicePixelRatio). Cocos 3.8 tự giới hạn canvas ở 2x" aria-label="Độ nét">
+        <select id="dpr" title="Độ nét. Nét theo màn hình: game vẽ đúng số điểm ảnh khung đang chiếm, hình nét nhất trên máy này. DPR máy: vẽ như điện thoại thật rồi thu nhỏ, hình mềm hơn (Cocos 3.8 giới hạn canvas ở 2x)" aria-label="Độ nét">
+          <option value="screen">Nét theo màn hình</option>
           <option value="auto">DPR máy</option>
           <option value="1">1x</option>
           <option value="2">2x</option>
