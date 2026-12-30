@@ -28,7 +28,7 @@ Script hỗ trợ trong thư mục này:
    Món gồm nhiều phần ảnh thì thêm mỗi phần 1 BoxCollider2D trên cùng node (VD vòi sen: 1 cho đầu vòi, 1 cho ống nước), chạm phần nào cũng cầm được.
    Ngoại lệ duy nhất: món cắm trong cốc/giá thì chỉ cần phủ phần nhìn thấy.
 3. **Kích thước ảnh**
-   - **BG**: luôn resize để cạnh ngắn còn **696px** (thường là ảnh dọc → rộng 696, cao theo tỉ lệ).
+   - **BG**: cạnh **dài nhất** tối đa **696px**, cạnh kia theo tỉ lệ (ảnh dọc 928×1237 → 522×696). Ảnh đã nhỏ hơn thì giữ nguyên, không phóng to. Trước khi thu cũng đặt `sizeMode = CUSTOM` và giữ nguyên content size để nền trên màn hình không nhỏ đi.
    - **Ảnh khác**: file không được lớn hơn kích thước hiển thị thật. Nếu content size × scale (tính cả scale node cha và lúc cầm lên phóng to)
      nhỏ hơn ảnh thì thu ảnh về đúng cỡ đó. Trước khi thu: `sizeMode = CUSTOM` và giữ nguyên content size để hình không đổi.
    - **Không dùng atlas cho ảnh**: không tạo `.pac`, meta sprite-frame để `packable = false`. (Spine thì vẫn cần atlas của nó.)
@@ -53,6 +53,7 @@ Script hỗ trợ trong thư mục này:
     → hình không xê dịch, tay cầm và hand hint chỉ đúng vào băng. Tính từ ảnh: lấy cột pixel giữa, trung điểm đoạn không trong suốt trên cùng.
     Đồ hình vòm/vòng khác cũng làm vậy: gốc node nằm trên phần có hình.
 14. Sau khi đổi map/đồ: bấm thử từng nút ở **Công cụ Test Map** (mục 9).
+15. **Xong lượt nào dọn trang ẩn lượt đó** để máy không lag (mục 8b). Tự làm trước khi báo cáo, không cần hỏi, kể cả khi test lỗi hoặc dừng giữa chừng.
 
 ---
 
@@ -176,6 +177,13 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 - Chơi hết: map1 (thử kéo món bé trước phải bị chặn) → map2 (từng dụng cụ, auto complete 80%) → đo scale zoom theo thời gian
   → map3 đồ fade in + hand hint DirectDraw → click bất kỳ log `Gotostore` / `CTA_CLICKED`.
 - Chụp màn hình các mốc; báo user rõ cái đã test và cái chưa (vd chưa xem giữa animation, chưa thêm text).
+
+## 8b. Dọn trang ẩn (bắt buộc, làm cuối mỗi lượt)
+
+- Chạy `node extensions/playable-creative-factory/tools/reap.js`: đóng trình duyệt ẩn mà `playtest.js` / `autotest.js` / `shoot.js` bỏ lại (hay gặp khi lệnh bị timeout) và xoá profile tạm.
+  Lệnh chỉ đụng tới trang mồ côi, không ảnh hưởng lượt thử đang chạy ở phiên khác. **Không** thêm `--all`: nó đóng cả lượt đang chạy và cửa sổ Chơi thử của user.
+- Đóng các tab preview **do mình mở** trong pane trình duyệt của Claude (`mcp__Claude_Browser__tabs_close`): game vẫn chạy ngầm khi pane ẩn. Chụp xong ảnh cần báo cáo rồi mới đóng. Giữ lại tab user đang xem.
+- Không tắt Chrome / Edge của user, không tắt cửa sổ ẩn của Cocos (`Worker - Assets`, `Packages`, `Programming DevTools`, `Blank`): editor cần chúng.
 
 ## 9. Công cụ Test Map
 
