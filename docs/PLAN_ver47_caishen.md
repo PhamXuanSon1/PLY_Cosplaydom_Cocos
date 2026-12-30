@@ -70,7 +70,7 @@ Khung lấy theo bản mẫu `R1_Cosplaydom_ver4_05022026_sailor`: 3 map, ra sto
 
 ### Màn 2 – Làm tóc (map `Map2_Hair`, nền phòng gội đầu gương tròn, bàn chung)
 
-**Vào map:** zoom nhân vật lên nửa người (khai `poses`). **On Map Start:** `bang_01 → bang_02` (tóc rối), bật `dirt` (mặt bẩn như ảnh brief), tắt `tophoe_dust`, `bang_dust_01`.
+**Vào map:** zoom nhân vật lên nửa người (khai `poses`). Áo xanh đã cởi ở màn 1 nên **không mặc lại** ở màn 2, 3 (đã chốt, khác ảnh brief). **On Map Start:** `bang_01 → bang_02` (tóc rối), bật `dirt` (mặt bẩn như ảnh brief), tắt `tophoe_dust`, `bang_dust_01`.
 
 Bàn (trái → phải như video): kéo · lược · bình xịt đen · hộp tóc nối.
 

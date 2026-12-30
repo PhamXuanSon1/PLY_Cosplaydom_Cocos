@@ -327,6 +327,38 @@
       ],
       "at": "2026-12-30T08:33:51.643Z",
       "by": "Dev"
+    },
+    "c0032": {
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T10:10:51.509Z",
+          "status": "approved",
+          "note": "",
+          "ver": "8ac0a787",
+          "dev": true
+        }
+      ],
+      "status": "approved",
+      "at": "2026-12-30T10:10:51.509Z",
+      "by": "Dev",
+      "label": "Cosplaydom_ver47_caishen_NoIntro"
+    },
+    "c0031": {
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-30T10:10:52.081Z",
+          "status": "approved",
+          "note": "",
+          "ver": "2eec79cd",
+          "dev": true
+        }
+      ],
+      "status": "approved",
+      "at": "2026-12-30T10:10:52.081Z",
+      "by": "Dev",
+      "label": "Cosplaydom_ver47_caishen_HasIntro"
     }
   }
 }
