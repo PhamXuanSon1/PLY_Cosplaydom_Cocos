@@ -16,7 +16,9 @@
  *   {"path": {"points": [[x,y],...], "ms": 800}}   kéo qua nhiều điểm
  *   {"record": {"ms": 3000, "fps": 5, "name": "r"}} chụp liên tục (so nhịp với frame video gốc)
  *   {"eval": "biểu thức JS"}                       chạy trong trang, kết quả vào result.json (vd. đọc cc.director)
- *   {"waitFor": "biểu thức JS", "timeout": 10000}  chờ tới khi biểu thức truthy
+ *   {"waitFor": "biểu thức JS", "timeout": 10000}  chờ tới khi biểu thức truthy (trả về node / object cũng được)
+ *   {"watch": {"key": "biểu thức JS", "until": "biểu thức JS", "timeout": 60000}}
+ *                                                  chụp mỗi khi key đổi sang giá trị mới (ảnh mang tên giá trị đó), tới khi until truthy
  *   {"pixel": {"at": [x, y], "name": "nền"}}       đọc màu pixel (hex) trên ảnh hiện tại
  */
 const fs = require('fs');
@@ -38,6 +40,9 @@ function help() {
   --boot <ms>                  thời gian chờ tối đa game khởi động (mặc định 30000)
   --ready <biểu thức JS>       điều kiện "game sẵn sàng" (mặc định: cc.director có scene); playable không phải Cocos:
                                --ready "document.readyState==='complete'"
+  --speed <k>                  game chạy nhanh gấp k lần (vd. 3) để đỡ chờ: đồng hồ, setTimeout trong trang và các bước wait / drag…
+                               cùng nhanh theo. Kiểm tra logic, bố cục thì dùng; xem nhịp animation / âm thanh thì để 1
+  --sheet                      ghép mọi ảnh thành một tấm <out>/sheet.png có tên từng ảnh, để xem một lần
   --stub-sdk                   giả lập SDK network (mraid, dapi, FbPlayableAd, ExitApi, PlayableSDK…) trước khi trang chạy,
                                để chạy playable HTML mẫu; bấm CTA được ghi vào console dạng [PF-CTA]
   --creative <file.json>       (Creative Factory) chạy game với creative này: tiêm window.__PCF_CREATIVE__ trước khi trang chạy;
@@ -48,7 +53,7 @@ Kết quả: <out>/result.json (console, lỗi, eval, pixel, danh sách ảnh). 
 }
 
 const argv = process.argv.slice(2);
-const opt = { dir: 'build/web-mobile', size: '540x1175', boot: 30000 };
+const opt = { dir: 'build/web-mobile', size: '540x1175', boot: 30000, speed: 1 };
 for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -60,6 +65,8 @@ for (let i = 0; i < argv.length; i++) {
     else if (a === '--size') opt.size = next();
     else if (a === '--landscape') opt.landscape = true;
     else if (a === '--boot') opt.boot = +next();
+    else if (a === '--speed') opt.speed = Math.max(0.1, +next() || 1);
+    else if (a === '--sheet') opt.sheet = true;
     else if (a === '--ready') opt.ready = next();
     else if (a === '--stub-sdk') opt.stubSdk = true;
     else if (a === '--creative') opt.creative = next();
@@ -122,6 +129,18 @@ function serve(root) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Chờ theo giờ trong game (--speed). */
+const gameSleep = (ms) => sleep(ms / opt.speed);
+
+/** Tăng tốc đồng hồ của trang; phải chạy trước mọi script của trang. */
+const speedScript = (k) => `(function(k){
+  var p = performance.now.bind(performance), d = Date.now, d0 = d(), st = window.setTimeout, si = window.setInterval, raf = window.requestAnimationFrame;
+  performance.now = function(){ return p() * k; };
+  Date.now = function(){ return Math.round(d0 + (d() - d0) * k); };
+  window.setTimeout = function(f, ms){ return st.apply(window, [f, (ms || 0) / k].concat([].slice.call(arguments, 2))); };
+  window.setInterval = function(f, ms){ return si.apply(window, [f, (ms || 0) / k].concat([].slice.call(arguments, 2))); };
+  window.requestAnimationFrame = function(f){ return raf.call(window, function(t){ f(t * k); }); };
+})(${k});`;
 
 // Giả lập API của các network quảng cáo để playable HTML mẫu tự chạy (không cần mạng thật)
 const SDK_STUB = `(function(){
@@ -237,6 +256,7 @@ async function main() {
         await S('Runtime.enable'); await S('Page.enable'); await S('Log.enable');
         await S('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: true });
         await S('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+        if (opt.speed !== 1) await S('Page.addScriptToEvaluateOnNewDocument', { source: speedScript(opt.speed) });
         if (opt.stubSdk) await S('Page.addScriptToEvaluateOnNewDocument', { source: SDK_STUB });
         if (opt.creative) {
             const data = JSON.parse(fs.readFileSync(opt.creative, 'utf8'));
@@ -249,6 +269,14 @@ async function main() {
             const r = await S('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
             if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception && r.exceptionDetails.exception.description) || r.exceptionDetails.text);
             return r.result.value;
+        };
+
+        // Không lấy giá trị về: node / scene của Cocos có vòng tham chiếu, returnByValue sẽ báo lỗi và waitFor chờ oan tới hết giờ
+        const truthy = async (expr) => {
+            const r = await S('Runtime.evaluate', { expression: expr, awaitPromise: true });
+            if (r.exceptionDetails) return false;
+            const v = r.result;
+            return v.type === 'object' ? v.subtype !== 'null' : v.type === 'function' || v.type === 'symbol' || !!v.value;
         };
 
         // Chờ game sẵn sàng: có scene và đã chạy > 30 frame
@@ -274,10 +302,10 @@ async function main() {
         };
 
         for (const st of steps) {
-            if (st.wait != null) await sleep(st.wait);
+            if (st.wait != null) await gameSleep(st.wait);
             else if (st.shot != null) await shot(st.shot);
-            else if (st.tap) { const p = px(st.tap); await touch('touchStart', p); await sleep(60); await touch('touchEnd'); }
-            else if (st.hold) { const p = px(st.hold.at); await touch('touchStart', p); await sleep(st.hold.ms || 800); await touch('touchEnd'); }
+            else if (st.tap) { const p = px(st.tap); await touch('touchStart', p); await gameSleep(60); await touch('touchEnd'); }
+            else if (st.hold) { const p = px(st.hold.at); await touch('touchStart', p); await gameSleep(st.hold.ms || 800); await touch('touchEnd'); }
             else if (st.drag || st.path) {
                 const pts = st.drag ? [st.drag.from, st.drag.to] : st.path.points;
                 const ms = (st.drag || st.path).ms || 400;
@@ -288,12 +316,12 @@ async function main() {
                     for (let k = 1; k <= n; k++) {
                         const t = k / n;
                         await touch('touchMove', px([pts[s][0] + (pts[s + 1][0] - pts[s][0]) * t, pts[s][1] + (pts[s + 1][1] - pts[s][1]) * t]));
-                        await sleep(ms / (n * segs));
+                        await gameSleep(ms / (n * segs));
                     }
                 }
                 if (!st.drag || st.drag.release !== false) await touch('touchEnd');
             } else if (st.record) {
-                const fps = st.record.fps || 5, dur = st.record.ms || 2000;
+                const fps = (st.record.fps || 5) * opt.speed, dur = (st.record.ms || 2000) / opt.speed;
                 const end = Date.now() + dur;
                 let k = 0;
                 while (Date.now() < end) { const t = Date.now(); await shot((st.record.name || 'rec') + '_' + String(k++).padStart(3, '0')); await sleep(Math.max(0, 1000 / fps - (Date.now() - t))); }
@@ -302,8 +330,22 @@ async function main() {
             } else if (st.waitFor) {
                 const until = Date.now() + (st.timeout || 10000);
                 let ok = false;
-                while (Date.now() < until) { try { if (await evaluate(st.waitFor)) { ok = true; break; } } catch (e) { /* thử lại */ } await sleep(100); }
+                while (Date.now() < until) { try { if (await truthy(st.waitFor)) { ok = true; break; } } catch (e) { /* thử lại */ } await sleep(100); }
                 result.evals.push({ waitFor: st.waitFor, ok });
+                if (!ok) console.log('CHÚ Ý: waitFor hết giờ mà chưa đạt: ' + st.waitFor.slice(0, 200));
+            } else if (st.watch) {
+                const until = Date.now() + (st.watch.timeout || 60000);
+                let last = null, ok = false;
+                while (Date.now() < until) {
+                    ok = await truthy(st.watch.until);
+                    let key = '';
+                    try { key = await evaluate(st.watch.key); } catch (e) { /* trang đang bận */ }
+                    if (key && key !== last) { last = key; await shot(key); }
+                    if (ok) break;
+                    await sleep(60);
+                }
+                result.evals.push({ watch: st.watch.until, ok });
+                if (!ok) console.log('CHÚ Ý: watch hết giờ mà chưa đạt: ' + st.watch.until.slice(0, 200));
             } else if (st.pixel) {
                 if (!lastPng) await shot('pixel');
                 const p = px(st.pixel.at);
@@ -313,6 +355,11 @@ async function main() {
             } else {
                 result.errors.push('Bước không hiểu: ' + JSON.stringify(st));
             }
+        }
+        if (opt.sheet && result.shots.length) {
+            // chỉ lấy phần game, bỏ viền và thanh công cụ của trang preview
+            const box = await evaluate("(function(){var c=document.querySelector('canvas');if(!c)return null;var r=c.getBoundingClientRect();return r.width>50&&r.height>50?[r.left,r.top,r.width,r.height]:null})()").catch(() => null);
+            result.sheet = await makeSheet(cdp, result.shots, box || [0, 0, W, H]);
         }
         ws.close();
     } catch (e) {
@@ -324,10 +371,37 @@ async function main() {
     fs.writeFileSync(path.join(outDir, 'result.json'), JSON.stringify(result, null, 1));
     console.log('Ảnh và result.json: ' + outDir);
     console.log('Sẵn sàng: ' + result.ready + ' (' + result.bootMs + ' ms) · ảnh: ' + result.shots.length + ' · console: ' + result.console.length + ' · lỗi: ' + result.errors.length);
+    if (result.sheet) console.log('Ảnh ghép: ' + result.sheet);
     for (const e of result.errors.slice(0, 20)) console.log('  LỖI ' + e.split('\n')[0]);
     for (const p of result.pixels) console.log('  pixel ' + (p.name || '') + ' ' + JSON.stringify(p.at) + ' = ' + p.hex);
     for (const v of result.evals) console.log('  eval ' + JSON.stringify(v).slice(0, 300));
     process.exitCode = result.errors.length ? 1 : 0;
+}
+
+/** Ghép ảnh đã chụp thành một tấm (tối đa 24 ảnh cuối), vẽ bằng chính trình duyệt đang mở. */
+async function makeSheet(cdp, shots, [bx, by, bw, bh]) {
+    const list = shots.slice(-24);
+    const wide = bw > bh, tw = wide ? 400 : 240, k = tw / bw, th = Math.round(bh * k), cols = Math.min(list.length, wide ? 4 : 6);
+    const rows = Math.ceil(list.length / cols), w = cols * (tw + 6) + 6, h = rows * (th + 26) + 6;
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }, sessionId);
+    const items = list.map((s) => ({ name: path.basename(s.file, '.png'), src: 'data:image/png;base64,' + fs.readFileSync(s.file).toString('base64') }));
+    const draw = `(async (items) => {
+        document.body.style.cssText = 'margin:0;padding:6px 0 0 6px;background:#222;display:flex;flex-wrap:wrap;align-content:flex-start;font:13px sans-serif;color:#fff';
+        for (const it of items) {
+            const d = document.createElement('div'); d.style.cssText = 'width:${tw}px;margin:0 6px 6px 0';
+            const n = document.createElement('div'); n.textContent = it.name; n.style.cssText = 'height:20px;line-height:20px;overflow:hidden;white-space:nowrap';
+            const i = new Image(); i.src = it.src; i.style.cssText = 'position:absolute;left:${-bx * k}px;top:${-by * k}px;width:${W * k}px;height:${H * k}px';
+            const g = document.createElement('div'); g.style.cssText = 'position:relative;overflow:hidden;width:${tw}px;height:${th}px'; g.append(i);
+            d.append(n, g); document.body.append(d); await i.decode();
+        }
+    })(${JSON.stringify(items)})`;
+    await cdp.send('Runtime.evaluate', { expression: draw, awaitPromise: true }, sessionId);
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }, sessionId);
+    const file = path.join(outDir, 'sheet.png');
+    fs.writeFileSync(file, Buffer.from(data, 'base64'));
+    return path.relative(process.cwd(), file);
 }
 
 /** Giải mã PNG 1x1 (RGB/RGBA 8 bit) → #rrggbb. */
