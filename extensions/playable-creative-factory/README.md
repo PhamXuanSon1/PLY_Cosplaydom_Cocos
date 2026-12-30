@@ -47,6 +47,14 @@ Menu **Tools → Creative Factory: Nhân vật mới**, hoặc nút **＋ Nhân 
 - Hồ sơ từng ver ở `.pcf/characters/<nhánh>/`: hình từ video, log, bản sao lưu scene. Máy khác để asset chỗ khác thì đổi ở **Đường dẫn trên máy này** cuối form.
 - Code: `character/` (dò file, prompt, video, job) và `panel/character/`. Test không gọi AI: `node character/test.js`.
 
+### Chơi thử nhanh một món
+
+```
+node extensions/playable-creative-factory/character/autotest.js --url http://localhost:7456 --out <thư mục> --map 2 --item Eyeliner
+```
+
+Máy tự chơi (cùng bộ với nút 🤖 Tự chơi) ở tốc độ x3, các món trước coi như đã xong, ghép ảnh lúc đang làm / lúc xong vào `<out>/sheet.png`. Bỏ `--item` để chơi trọn màn, bỏ cả `--map` để chơi tới lúc ra store, thêm `--landscape` để thử màn ngang. AI dùng lệnh này khi dựng và sửa.
+
 ## Creative Board
 
 - Lưới thumbnail (ảnh chụp game thật với từng creative), cỡ ảnh S / M / L, **phân trang** 12 / 24 / 48 / 96 mỗi trang.

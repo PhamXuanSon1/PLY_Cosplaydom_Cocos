@@ -176,12 +176,30 @@ function buildRevise(form, note) {
     ].join('\n');
 }
 
+const TOOLS = 'extensions/playable-creative-factory';
+
+/** Chơi thử là phần tốn thời gian nhất của một lượt dựng / sửa. */
+const speedRules = (form) => {
+    const out = `.pcf/characters/${form.branch}/playtest`;
+    return [
+        '- Không có trình duyệt trong app. Lấy địa chỉ preview từ tool get_preview_mode, rồi chơi thử bằng lệnh có sẵn, KHÔNG tự viết kịch bản kéo thả:',
+        `  - Một món: \`node ${TOOLS}/character/autotest.js --url <địa chỉ preview> --out ${out}/<tên> --map 2 --item Eyeliner\` (khoảng 10 giây; các món trước tự coi như đã xong).`,
+        '  - Nhiều món liền nhau: `--item EyeBrush,Eyeliner`. Trọn màn: bỏ --item. Từ đầu tới store: bỏ cả --map. Màn hình ngang: thêm --landscape.',
+        '  - Lệnh in món nào đã xong, lỗi JS, và ghép ảnh lúc đang làm / lúc xong từng món vào <out>/sheet.png: chỉ cần đọc một ảnh đó.',
+        `- Chỉ khi autotest không trả lời được câu hỏi (đo số liệu, xem nhịp animation) mới dùng \`node ${TOOLS}/tools/playtest.js\` với bước {"eval": ...} (xem --help), thêm --sheet, và --speed 3 nếu không xem nhịp.`,
+        '- Làm cho nhanh mà vẫn đủ:',
+        '  - Sửa hết các mục cùng màn trong ít lệnh execute_javascript nhất có thể, lưu scene một lần, rồi mới chơi thử. Các việc không phụ thuộc nhau thì gọi tool cùng một lượt.',
+        '  - Lỗi ở một món thì thử riêng món đó. Mỗi màn bị ảnh hưởng chơi trọn một lần ở cuối, chỉ chơi lại màn nào vừa sửa thêm.',
+        '  - Các lần thử không phụ thuộc nhau thì chạy song song trong cùng một lệnh (tối đa 3, mỗi lần một thư mục --out). Đừng lưu scene khi đang chơi thử: preview sẽ tải lại giữa chừng.',
+    ];
+};
+
 /** Cách làm việc khi AI chạy từ tool chứ không phải trong app có trình duyệt. */
 const autoWorkRules = (form) => [
     '',
     'ĐANG CHẠY TỰ ĐỘNG TỪ CREATIVE FACTORY',
     '- Không có ai trả lời giữa chừng: đừng hỏi, chọn theo plan rồi ghi lại trong báo cáo.',
-    '- Không có trình duyệt trong app. Chơi thử bằng `node extensions/playable-creative-factory/tools/playtest.js --url <địa chỉ preview> --out .pcf/characters/' + form.branch + '/playtest/<tên>` (xem --help). Lấy địa chỉ preview từ tool get_preview_mode. Các hàm trong scripts/preview-helpers.js của skill dùng được qua bước {"eval": ...}.',
+    ...speedRules(form),
     '- Scene đã được sao lưu trước khi dựng. Không commit, không đổi nhánh, không xoá file không phải do bạn tạo.',
     '- Lệnh git làm đổi lịch sử hoặc file (commit, push, reset, checkout...) bị chặn có chủ ý. Gặp lệnh bị chặn thì bỏ đúng lệnh đó, không tìm cách vòng, làm tiếp các việc khác trong plan và ghi vào báo cáo. Tạo và sửa file bằng tool Write / Edit.',
     '- Báo cáo cuối: tiếng Việt, ngắn, chia theo màn: đã làm, đã test, chưa làm được.',

@@ -79,6 +79,7 @@ assert.ok(autoPlan.includes('Đã tách thành hình ở .pcf/x/') && autoPlan.i
 assert.ok(!autoPlan.includes('trình duyệt trong app') && !autoPlan.includes('thì hỏi mình'));
 assert.ok(prompt.buildBuild(auto, 'Bỏ mi giả').includes('GHI CHÚ KHI DUYỆT (ưu tiên hơn plan)\nBỏ mi giả'));
 assert.ok(prompt.buildBuild(auto).includes('playtest.js') && !prompt.buildBuild(form).includes('playtest.js'));
+assert.ok(prompt.buildFix(auto).includes('autotest.js') && !prompt.buildFix(form).includes('autotest.js'));
 
 const video = require('./video');
 assert.deepStrictEqual(video.parseYoutube('https://youtu.be/e3kpRpLuQ2Y?si=x (0:30 - 3:10)'), { id: 'e3kpRpLuQ2Y', url: 'https://www.youtube.com/watch?v=e3kpRpLuQ2Y', from: 30, to: 190 });
