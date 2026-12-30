@@ -97,6 +97,13 @@ export class GameManager extends Component {
     @property({ type: [Node], group: { name: '2. Map Objects', id: 'mapObjects' }, displayName: 'List Object In Intro' })
     public listObjectInIntro: Node[] = [];
     @property({
+        type: [Node],
+        group: { name: '2. Map Objects', id: 'mapObjects' },
+        displayName: 'No Intro: Show On Map 1',
+        tooltip: 'Bản không intro (Has Map Intro tắt): hiện thêm các node này ở map 1 (VD chữ Tap to cosplay).\nSang map 2 tự tắt nếu node cũng nằm trong List Object In Intro.'
+    })
+    public noIntroShowOnMap1: Node[] = [];
+    @property({
         type: [GameMap],
         group: { name: '2. Map Objects', id: 'mapObjects' },
         displayName: 'Maps',
@@ -358,6 +365,7 @@ export class GameManager extends Component {
         // switchTo chỉ tắt node không có trong map mới -> node dùng chung nhiều map (nhân vật, bàn...) không bị tắt nhầm
         this.switchTo(m.objects, [this.listObjectInIntro].concat(this.maps.filter(x => x !== m).map(x => x.objects)));
         this.applyPoses(m, EDITOR_NOT_IN_PREVIEW || isFirst ? 0 : m.poseDuration);
+        if (i === 0 && !this.hasMapIntro) this.SetListActive(this.noIntroShowOnMap1, true);
         if (EDITOR_NOT_IN_PREVIEW) return;
 
         if (DrawItemManager.Instance != null) DrawItemManager.Instance.enterMap(i);
@@ -412,7 +420,7 @@ export class GameManager extends Component {
         return {
             sections: [
                 { header: '1. Build Settings', props: ['isGoogleBuild', 'hasMapIntro', 'storeFromMap', 'googleDisabledObjects', 'googleDisabledBehaviours', 'gameController'] },
-                { header: '2. Map Objects', props: ['maps', 'listObjectInIntro', 'slideNodes', 'slideDuration', 'fadeNodes', 'fadeDuration'] },
+                { header: '2. Map Objects', props: ['maps', 'listObjectInIntro', 'noIntroShowOnMap1', 'slideNodes', 'slideDuration', 'fadeNodes', 'fadeDuration'] },
                 { header: '3. Test', props: ['testStartMap'] },
             ],
             buttonsHeader: '4. Công cụ Test Map (xem trong editor + preview chơi từ map đó)',
