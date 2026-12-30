@@ -231,7 +231,7 @@
       "by": "Dev"
     },
     "c0027": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver46_yzma_HasIntro",
       "webShown": "2026-12-30T07:16:34.108Z",
       "human": [
@@ -242,13 +242,21 @@
           "note": "",
           "ver": "6af2a84c",
           "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T08:33:53.904Z",
+          "status": "done",
+          "note": "",
+          "ver": "6af2a84c",
+          "dev": true
         }
       ],
-      "at": "2026-12-30T07:44:10.466Z",
+      "at": "2026-12-30T08:33:53.904Z",
       "by": "Dev"
     },
     "c0028": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver46_yzma_NoIntro",
       "webShown": "2026-12-30T07:16:34.912Z",
       "human": [
@@ -259,13 +267,21 @@
           "note": "",
           "ver": "bbd55cd5",
           "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T08:33:53.371Z",
+          "status": "done",
+          "note": "",
+          "ver": "bbd55cd5",
+          "dev": true
         }
       ],
-      "at": "2026-12-30T07:44:09.585Z",
+      "at": "2026-12-30T08:33:53.371Z",
       "by": "Dev"
     },
     "c0029": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver46_yzma_1stClickMap2_HasIntro",
       "human": [
         {
@@ -275,13 +291,21 @@
           "note": "",
           "ver": "a7ff060e",
           "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T08:33:52.860Z",
+          "status": "done",
+          "note": "",
+          "ver": "a7ff060e",
+          "dev": true
         }
       ],
-      "at": "2026-12-30T07:44:09.139Z",
+      "at": "2026-12-30T08:33:52.860Z",
       "by": "Dev"
     },
     "c0030": {
-      "status": "approved",
+      "status": "done",
       "label": "Cosplaydom_ver46_yzma_1stClickMap2_NoIntro",
       "human": [
         {
@@ -291,9 +315,17 @@
           "note": "",
           "ver": "08d3fb0d",
           "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T08:33:51.643Z",
+          "status": "done",
+          "note": "",
+          "ver": "08d3fb0d",
+          "dev": true
         }
       ],
-      "at": "2026-12-30T07:44:07.223Z",
+      "at": "2026-12-30T08:33:51.643Z",
       "by": "Dev"
     }
   }
