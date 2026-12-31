@@ -79,10 +79,19 @@ export class SpineMaskReveal extends Component {
         this.used[channel] = false;
     }
 
+    /** Mã xanh dương cho slot ẨN dần theo vệt cọ (chỗ đã tô thì mất), phải khớp với shader. */
+    private static readonly HIDE_CODES = [235, 231, 227, 223];
+
     /** Đánh dấu slot vẽ theo kênh mask (channel >= 0) hoặc trả về hiện bình thường (channel < 0). */
     public static markSlot(slot: any, channel: number): void {
         if (!slot || !slot.color) return;
         slot.color.b = channel >= 0 ? SpineMaskReveal.CODES[channel] / 255 : 1;
+    }
+
+    /** Đánh dấu slot sẽ mất dần ở chỗ cọ đi qua (VD tông đơ cạo tóc, khăn lau bọt). channel < 0 = trả về bình thường. */
+    public static markSlotHide(slot: any, channel: number): void {
+        if (!slot || !slot.color) return;
+        slot.color.b = channel >= 0 ? SpineMaskReveal.HIDE_CODES[channel] / 255 : 1;
     }
 
     private clearChannel(c: number): void {

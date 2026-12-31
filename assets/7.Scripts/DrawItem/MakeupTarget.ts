@@ -267,6 +267,12 @@ export class MakeupTarget extends Component {
         for (const s of this.cachedMultipleSlotsOn) SpineMaskReveal.markSlot(s, channel);
     }
 
+    /** Slot cần tắt: mất dần ở chỗ cọ đã đi qua (thay cho mờ đều cả slot). */
+    private markHideSlots(channel: number): void {
+        if (this.cachedSlotOff) SpineMaskReveal.markSlotHide(this.cachedSlotOff, channel);
+        for (const s of this.cachedMultipleSlotsOff) SpineMaskReveal.markSlotHide(s, channel);
+    }
+
     // Getters & Privates
     public get currentDrawTimesValue(): number {
         return this.currentDrawTimes;
@@ -434,7 +440,11 @@ export class MakeupTarget extends Component {
             const hasTurnOffSettings = !!(this.slotNameToTurnOff || (this.multipleTurnOffSlots && this.multipleTurnOffSlots.length > 0) || this.objectToTurnOff || (this.multipleObjectsToTurnOff && this.multipleObjectsToTurnOff.length > 0));
 
             if (hasTurnOffSettings) {
-                if (!this.turnOffOnlyWhenDone) {
+                if (this.spineReveal && !this.turnOffOnlyWhenDone) {
+                    // Có Spine Reveal: slot cũ giữ nguyên độ đậm, chỉ mất ở chỗ cọ đã đi qua
+                    const done = this.currentDrawTimes >= targetMaxDraws;
+                    this.markHideSlots(done ? -1 : this.revealChannel);
+                } else if (!this.turnOffOnlyWhenDone) {
                     // Từ từ giảm Alpha của cái đang bị xóa đi
                     if (this.cachedSlotOff) {
                         this.setSlotAlphaValue(this.cachedSlotOff, 1.0 - progressAlpha);

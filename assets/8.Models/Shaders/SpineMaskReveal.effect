@@ -81,11 +81,13 @@ CCProgram sprite-fs %{
   layout(set = 2, binding = 12) uniform sampler2D cc_spriteTexture;
   uniform sampler2D maskTexture;
 
-  // Kênh mask (0..3) đọc từ dấu trên màu slot, -1 = slot bình thường
+  // Kênh mask (0..3) đọc từ dấu trên màu slot, -1 = slot bình thường.
+  // Mã 251/247/243/239 = hiện dần theo vệt cọ; mã 235/231/227/223 = ẩn dần theo vệt cọ (trả về 4..7).
   float revealChannel (float b) {
     float code = b * 255.0;
     for (int i = 0; i < 4; i++) {
       if (abs(code - (251.0 - float(i) * 4.0)) < 1.5) return float(i);
+      if (abs(code - (235.0 - float(i) * 4.0)) < 1.5) return float(i) + 4.0;
     }
     return -1.0;
   }
@@ -106,13 +108,17 @@ CCProgram sprite-fs %{
 
     float ch = revealChannel(v_light.b);
     if (ch > -0.5) {
+      // bỏ phần ám màu do mã đánh dấu nằm trong kênh xanh dương
+      o.b = clamp(o.b / max(v_light.b, 0.01), 0.0, 1.0);
+      bool hide = ch > 3.5;
+      float c = hide ? ch - 4.0 : ch;
       vec2 maskUV = (v_world - maskRect.xy) / maskRect.zw;
       float m = 0.0;
       if (maskUV.x >= 0.0 && maskUV.y >= 0.0 && maskUV.x <= 1.0 && maskUV.y <= 1.0) {
         vec4 mk = texture(maskTexture, maskUV);
-        m = ch < 0.5 ? mk.r : (ch < 1.5 ? mk.g : (ch < 2.5 ? mk.b : mk.a));
+        m = c < 0.5 ? mk.r : (c < 1.5 ? mk.g : (c < 2.5 ? mk.b : mk.a));
       }
-      o.a *= m;
+      o.a *= hide ? (1.0 - m) : m;
     }
 
     ALPHA_TEST(o);

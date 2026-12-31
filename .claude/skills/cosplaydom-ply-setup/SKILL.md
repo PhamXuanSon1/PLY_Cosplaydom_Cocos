@@ -174,6 +174,27 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
   key attachment của 2 anim đó (vd `base_lip: Base_mouth_1→Base_mouth_4` skip nếu `cos_lip` hiện; `cos_lip: lipstick1→lipstick3`).
 - Heart/progress (con của spine) đặt cạnh đầu theo đơn vị spine, scale bù theo spine scale.
 - `ProgressTrackingManager.totalItemsRequired` = số bước.
+- ⭐ **Tiếng vui / giận của nhân vật luôn thay theo ver mới (mặc định, không chờ user nhắc)**: `Manager/PLY_Sound` → `Ply_SoundManager.fxAudio.happy.clip` và `fxAudio.wrong.clip`.
+  Lấy đúng file mà level gốc dùng: dò `fileID: 8300000, guid` trong `Level*.unity` → tên file trong ripper `AudioClip/` (nam: `male_grow_correct_*` / `male_grow_wrong_*`,
+  nữ: `*woman*positiv*` / `girl_*wrong*`…), chuyển `.ogg` → `.mp3` bằng ffmpeg vào `assets/4.Sounds/<Ver>/<ver>_happy.mp3`, `<ver>_angry.mp3`.
+  Ver48 bị nhắc vì để sót tiếng trẻ con `sfx_kid_happy/angry` của ver trước (Dracula dùng `male_grow_correct_3` / `male_grow_wrong_4`).
+- **Bọt khi chà (máy rửa mặt, dầu gội…)**: không dùng nguyên prefab `CloudVFX`, vì component `Cloud` không có `target` nên tự tắt node mỗi frame (bọt không bao giờ hiện).
+  Bỏ `Cloud`, giữ các `ParticleSystem2D` con, đổi ảnh hạt sang bọt của ripper (`bubble-1/3`), Position Type FREE, gắn `FollowNode` → TipPoint, đặt làm `drawFaceEffect` của món.
+  ⭐ **Bọt trên mặt: CHÉP ĐÚNG FX CỦA GAME GỐC, đừng tự nghĩ** (user bắt làm lại 6 lần ở ver48 vì tự chế: in ảnh, phủ một hệ hạt, sủi tại chỗ…).
+  Game gốc dùng ParticleSystem Unity: trong `Level*.unity` tìm GameObject `VFX_Face/SoapBubbleZone*` (dò guid sprite `bubble-1/3` nằm trong `textureSheetAnimation`
+  của component `198` = ParticleSystem), đọc vị trí từng zone + thông số rồi dựng lại bằng `ParticleSystem2D`. Thông số Dracula (`Phase_1/VFX_Face`, 9 zone):
+  vùng tròn r 1 × scale zone 1,7, `startSpeed 0`, `startLifetime 2–3`, `startSize 1–1,5`, xoay ngẫu nhiên, `maxParticles 20`, gravity 0,1, loop + prewarm,
+  alpha 0 → 1 trong 29% đầu đời, size giữ ~1 tới 47% rồi teo về 0; emission 0 trong scene (script bật khi chà tới zone).
+  Cocos: `Foam_Face` dưới `Map2Targets` chứa 9 node `SoapBubbleZone_i` (toạ độ spine = `((x+0,22)×74, 3950+(y+1,05)×74)` từ toạ độ zone gốc),
+  mỗi node 1 `ParticleSystem2D` (`duration -1`, total 20, life 2,5±0,5, posVar 85, size 157±31 → 20, alpha 70 → 245, RELATIVE).
+  **Bọt chỉ rơi thẳng xuống, rất chậm, không bay / quay lung tung** (user đã nhắc): `angle −90`, `angleVar 0`, `speed 12±4`, gravity (0, −6),
+  tangential / radial accel 0, **startSpin = endSpin = 0, var 0** (Cocos lấy spin đầu và cuối ngẫu nhiên độc lập nên để var là hạt quay vòng).
+  `FoamLayer` (`rinseTarget`, `zoneRadius` 120 px, `rate` 8): chà tới zone nào bật zone đó; `OnAppliedEvent` của target tạo bọt gọi `FoamLayer.fill` (bật hết);
+  xả nước thì từng zone ngừng phát, hạt còn lại tự tan → bọt thưa dần. Node rỗng bám đầu dụng cụ (`drawFaceEffect` + `FollowNode`, **không có hạt**) mang `FoamStamp`.
+  ⚠️ Đừng đặt tên hàm riêng là `start(...)` trong Component (trùng vòng đời, engine gọi không tham số → lỗi).
+  Khói trắng trong FX nước vòi sen (`WaterStreamPTC-001/WaterStreamPTC-001`, ảnh Smoke) để ~18 hạt/s, speed 60, gravity −45, life 3,6 cho bay chậm, ngắn.
+  Script `7.Scripts/Misc/FoamLayer.ts`, `FoamStamp.ts` (mỗi file chỉ một Component). Muốn đúng nhịp thì cắt video đoạn đó 6 fps, crop mặt, xem từng khung trước khi làm.
+- **Khăn lau mặt = mờ alpha cả slot** (`continuousMode`, ~1,5 s, không Spine Reveal), user đã bắt sửa ở ver48.
 
 ## 7. Bẫy đã gặp (bắt buộc kiểm)
 
@@ -195,6 +216,50 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 - Chơi hết: map1 (thử kéo món bé trước phải bị chặn) → map2 (từng dụng cụ, auto complete 80%) → đo scale zoom theo thời gian
   → map3 đồ fade in + hand hint DirectDraw → click bất kỳ log `Gotostore` / `CTA_CLICKED`.
 - Chụp màn hình các mốc; báo user rõ cái đã test và cái chưa (vd chưa xem giữa animation, chưa thêm text).
+
+## 8a. So với video (bắt buộc từng màn, trước khi báo xong)
+
+Autotest "ĐẠT" chỉ nói là chơi được, **không** nói là giống game gốc. Mỗi màn dựng xong phải đặt cạnh video mà so:
+
+1. Tìm đoạn video của màn (mốc trong plan / `video/<id>/index.md`, contact sheet `sheets/`).
+2. Ghép ảnh so sánh: hàng trên frame video, hàng dưới ảnh autotest của màn đó:
+   ```bash
+   python -I .claude/skills/cosplaydom-ply-setup/scripts/compare-video.py --video "<video.mp4 | thư mục frames>" \
+     --start 221 --end 233 --shots .pcf/characters/<ver>/playtest/map1 --out .pcf/characters/<ver>/work/cmp_map1.jpg
+   ```
+3. Đọc ảnh, so từng mục và ghi vào báo cáo (giống / lệch / lệch có chủ ý theo plan):
+   - **Món cầm lên / rơi ra trông đúng món đó**: đồ cởi rơi tại chỗ rồi mờ, ảnh rơi phải là nguyên món đang mặc, không lẫn hình khác.
+     Bắt buộc kiểm thêm bằng cách **tắt slot spine + bật hết `Visual` của `ItemMap1`** trên preview (playtest bước `eval`,
+     `?intro=0`): mọi ảnh phải đè khít lên chỗ slot vừa tắt, không thừa mảnh lạ.
+   - Thứ tự món, món nằm đâu (người / bàn / hàng trước-sau), thao tác (chạm, kéo thả, chà, chải).
+   - Biến đổi trên người sau từng bước (slot bật / tắt, tóc, mặt) giống frame video.
+   - Bố cục: cỡ nhân vật, vị trí mặt, nền, bàn.
+4. Lệch không có lý do trong plan → sửa rồi chơi lại màn đó.
+
+**Màn dụng cụ phải giống video từng thao tác** (ver48 bị trả lại vì làm "cho chạy được"):
+- **Ảnh khi cầm khác ảnh trên bàn** (khăn gấp → khăn choàng mở, khăn cuộn → khăn phẳng, hũ kem → cục kem trên tay, tóc giả nhỏ → tóc to bằng đầu):
+  con `Visual` = ảnh trên bàn, con `Open` (tắt sẵn) = ảnh lúc cầm, gán `closedSpriteObj = Visual`, `openSpriteObj = Open`. Ảnh lúc cầm có sẵn trong ripper
+  (vd `salon_cape_02`, `FaceTowel-2`, `wig_02`, `wax_hair_05`): tra theo tên node `Desk/Slot_*/…` rồi tìm ảnh cùng họ tên (`_01`→`_02`).
+- **Xoay khi cầm**: `DrawItemGraphic.DragRotation = (0,0,z)` cho đầu dụng cụ chĩa vào mặt / tóc như video (tuýp -135, máy rửa mặt 110, tông đơ -55, lược 125 với ảnh nằm ngang).
+- **Hiện / ẩn từng phần theo vệt cọ** (nước, bọt, tóc bạc mất dần, tóc mới hiện dần): gắn `SpineMaskReveal` lên spine (effect `8.Models/Shaders/SpineMaskReveal.effect`,
+  `maskArea` = node con `RevealArea` phủ đầu + mặt), target gán `spineReveal`. Slot ở `multipleTurnOnSlots` hiện dần, slot ở `multipleTurnOffSlots` **mất dần** đúng chỗ cọ đi qua
+  (mã ẩn 235/231/227/223, thêm ở ver48). Bước chấm từng chỗ (kem rửa mặt, sáp tóc) = mỗi chỗ 1 target riêng.
+- **FX như video**: `drawFaceEffect` (bọt `CloudVFX`, tóc rụng `Fx_HairBits`) + `FollowNode` bám TipPoint; đội tóc xong bật `Star`; `Character.closeEyes / openEyes` ở On Grab / On Drop khi nước, bọt, cạo, chải lên mặt.
+  ⚠️ Chỉ dùng cho bước video thật sự đi tới đâu đổi tới đó (ver48: máy rửa mặt ra bọt, khăn lau, tông đơ cạo). **Lược chải tóc = mờ alpha cả slot**
+  (`continuousMode = true`, ~1,5 s, không Spine Reveal), user đã bắt sửa.
+- **Vòi sen (cả làm ướt lẫn xả bọt) KHÔNG tô từng phần** (user đã nhắc 2 lần ở ver48): làm như `T_Water` của ver47 Caishen. Target `continuousMode = true`, `continuousRequiredSeconds = 2`,
+  **không gán Spine Reveal**, để nước chảy trên mặt ở đâu cũng được và cả mặt ướt đều lên. Vòi sen: `hitAtTipPoint = false`, `hintDragTarget` = node `Hint_Shower` trên đỉnh đầu,
+  `dragFollowSpeed = 0`, 2 collider (đầu vòi + ống).
+- **Dụng cụ dùng 2 lần** (vòi sen làm ướt rồi xả bọt): 2 node cùng chỗ, node thứ hai tắt sẵn, bật lên + tắt node đầu ở `OnCompleteEvent` của bước giữa.
+- **Instance prefab** (`cc.instantiate(prefab)`) trong scene: tham chiếu từ manager tới component bên trong **mất khi lưu** → `Editor.Message.request('scene','unlink-prefab', uuid, true)` ngay sau khi tạo,
+  rồi mới chỉnh / gán tham chiếu (unlink trả node về đúng prefab, sửa trước unlink là mất). Kiểm `extraMakeupIDs` của prefab (prefab `Shower` có sẵn `rinse`).
+  Hạt nước bật ở On Grab thì phải `stopSystem` ở On Drop, không thì phun mãi.
+
+**Đồ cởi không có trong ripper (ver48 Dracula)**: `SpriteRenderer` của `RemoveCloth/P1_*` trong Level39 đều `m_Sprite: {fileID: 0}` (game gán lúc chạy), atlas spine trong ripper chỉ còn 3/7 trang,
+dò `Texture2D` theo tên + hình dáng + màu không ra. Khi gặp đúng tình huống này mới render từ mesh spine (`work/render.py`), ghi rõ bằng chứng vào báo cáo.
+
+**Nhân bản node của ver trước làm mẫu** (`cc.instantiate(Old_Shirt)`…) thì **xoá hết con cũ** (`Visual/Part_*`, sprite, TipPoint thừa) trước khi gán ảnh mới.
+Ver48 bị trả lại vì 7 món cởi đồ còn 3 mảnh áo Caishen dưới `Visual`, cầm lên là hiện chồng hình cũ. Sau khi nhân bản, in danh sách con của từng món để kiểm.
 
 ## 8b. Dọn trang ẩn (bắt buộc, làm cuối mỗi lượt)
 
@@ -247,6 +312,13 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
 - Món ghép từ nhiều ảnh phải nằm chung **một node cha `Item_<tên>`**, không để các ảnh rời trên `Item Map N`: `Item_Lens` (hộp, 2 nắp, 2 lens), `Item_EyeShadow` (hộp đóng, hộp mở, vùng chấm, vùng chạm), `Item_Blush`, `Item_Mascara` (cây, ống), `Item_BrushCup` (cốc sau, các cọ, cốc trước), `Item_Dryer` (giá sau, máy sấy, giá trước), `Item_Device` (giá sau, máy rửa mặt, giá trước), `Item_WigBox` (đáy, tóc giả, thành trước, nắp), `Item_CottonBox` (hộp, bông đầu, bông thân), `Item_Needle` (cuộn chỉ, kim). Làm vậy **ngay từ lúc dựng ver mới**, không đợi gom sau.
 - Node cha không có scale / xoay, đặt ngay tâm ảnh chính; thứ tự con = thứ tự lớp (dưới lên trên). Món cầm được vẫn mang `DrawItemController` riêng, thả tay tự về đúng cha và đúng lớp.
 - Món chỉ có một ảnh thì giữ nguyên node có `Visual`, `TipPoint`.
+- ⭐ **Hộp tóc giả `Item_WigBox` luôn làm đúng mẫu ver trước** (`PlayScene_3Man` ver47, `PlayScene.scene` `Item Map 4`). User đã bắt sửa 2 lần ở ver48, đừng tự chế:
+  - con theo thứ tự: `WigBox_Bottom` (sprite) → `Wig` → `WigBox_Front` (sprite) → `WigBox_Lid`.
+  - `WigBox_Lid` = **một bước riêng**: layer 1, `BoxCollider2D` phủ nắp, `DrawItemController` `itemType = 4` (DragAwayToFade), `fadeOnRelease = true`,
+    `dragOffset (0,20)`, `playFxOnComplete = true`, `completeFxToPlay = 20` (BoxOpen), con `Visual` là ảnh nắp. Khoá sau bước liền trước.
+  - `Wig` = `SnapToTarget` vào `Snap_Wig`, `requireItemsToUnlock = [WigBox_Lid]`, `hintDragTarget = Snap_Wig`, cầm lên **phóng to bằng
+    `DrawItemGraphic.enableScaleOnDrag = true`, `dragScaleMultiplier` 1,4–1,8**. Không dùng ảnh `Open`, không tắt nắp bằng event lúc cầm tóc.
+  - Nắp và tóc đều nằm trong `itemsInMap`, `mapHints`, nhóm tim, và được tính vào `totalItemsRequired`.
 
 ## Màn cởi đồ
 

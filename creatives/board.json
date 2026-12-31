@@ -337,10 +337,18 @@
           "note": "",
           "ver": "8ac0a787",
           "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T10:17:30.322Z",
+          "status": "done",
+          "note": "",
+          "ver": "8ac0a787",
+          "dev": true
         }
       ],
-      "status": "approved",
-      "at": "2026-12-30T10:10:51.509Z",
+      "status": "done",
+      "at": "2026-12-30T10:17:30.322Z",
       "by": "Dev",
       "label": "Cosplaydom_ver47_caishen_NoIntro"
     },
@@ -353,10 +361,18 @@
           "note": "",
           "ver": "2eec79cd",
           "dev": true
+        },
+        {
+          "by": "Dev",
+          "at": "2026-12-30T10:17:30.777Z",
+          "status": "done",
+          "note": "",
+          "ver": "2eec79cd",
+          "dev": true
         }
       ],
-      "status": "approved",
-      "at": "2026-12-30T10:10:52.081Z",
+      "status": "done",
+      "at": "2026-12-30T10:17:30.777Z",
       "by": "Dev",
       "label": "Cosplaydom_ver47_caishen_HasIntro"
     }

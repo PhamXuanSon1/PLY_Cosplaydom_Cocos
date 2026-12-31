@@ -1,0 +1,15 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0033",
+  "name": "Ver 48 · Dracula 3 màn · Có intro",
+  "tags": [
+    "ver48",
+    "dracula",
+    "HasIntro"
+  ],
+  "scene": "db://assets/6.Scenes/PlayScene_3Man.scene",
+  "branch": "Cosplaydom_ver48_Dracula",
+  "intro": true,
+  "notes": "3 màn: cởi đồ (kính, vest, áo len, sơ mi, quần, 2 giày) → rửa mặt + làm tóc (khăn choàng, sữa rửa mặt, máy rửa mặt, khăn lau, tông đơ, tóc giả, kem tóc, lược) → cạo râu (vào màn 3 là ra store).",
+  "created": "2026-12-31T09:00:00.000Z"
+}
