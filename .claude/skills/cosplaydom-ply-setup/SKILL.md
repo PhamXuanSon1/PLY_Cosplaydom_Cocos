@@ -1,6 +1,6 @@
 ---
 name: cosplaydom-ply-setup
-description: "Dựng 1 version PLY Cosplaydom mới (map 1 cởi đồ, map 2 làm sạch/makeup, chuyển map zoom, map 3 bàn đồ + ra store) trong PlayScene từ kịch bản/brief/video của user. Dùng khi user đưa kịch bản, ảnh brief, video walkthrough, hoặc nói 'setup ver mới', 'làm map 1/2/3', 'giống ver trước' cho project PLY_Cosplaydom_Cocos."
+description: "Dựng 1 version PLY Cosplaydom mới (map 1 cởi đồ, map 2 làm sạch/makeup, chuyển map zoom, map 3 bàn đồ + ra store) trong PlayScene từ kịch bản/brief/video của user. Dùng khi user đưa kịch bản, ảnh brief, video walkthrough, hoặc nói 'setup ver mới', 'làm map 1/2/3', 'giống ver trước' cho project PLY_Cosplaydom_Cocos. Một prompt 'dựng verXX theo plan' là làm trọn từ asset tới test + so video (mục 🚀)."
 ---
 
 # Cosplaydom PLY – setup version mới từ kịch bản
@@ -14,6 +14,39 @@ Script hỗ trợ trong thư mục này:
 - `scripts/mkanim.js` – sinh file `.anim` (vector track scale/position) không cần mở Animation editor.
 - `scripts/scene-snippets.js` – các đoạn code scene-context hay dùng (tạo node, item, target, EventHandler…).
 - `scripts/preview-helpers.js` – dán vào `mcp__Claude_Browser__javascript_tool` để tự chơi thử trên preview.
+- `scripts/scene-recipe.js <file.scene> [--map N]` – in "công thức" scene đã dựng (từng map: món, loại, khoá, xoay, ảnh Visual/Open, event, target, slot bật/tắt, continuous/Spine Reveal, hint, nhóm tim, FX + thông số hạt). Dùng để chép ver trước mà không phải mò trong editor.
+- `scripts/compare-video.py` – ghép frame video gốc cạnh ảnh autotest (mục 8a).
+- `references/ver48-dracula.md` – **mẫu đã duyệt** của ver kiểu "cởi đồ → rửa mặt + làm tóc → cạo râu/store": nguồn ảnh, các chỗ user bắt sửa, công thức đầy đủ.
+
+---
+
+## 🚀 Một prompt ra trọn game (chạy tự động, không ai trả lời giữa chừng)
+
+Khi user chỉ đưa "dựng verXX <tên> theo plan" thì làm **hết** các bước dưới, không dừng lại hỏi. Mục tiêu: lần đầu đã ra bản giống bản ver48 cuối cùng (sau ~15 vòng sửa), user không phải trả lại.
+
+1. **Đọc hết input trước khi đụng scene**: plan `docs/PLAN_verXX_*.md`, video (contact sheet + cắt dày từng màn), ripper (`ripper-sprites.py` chạy nền ngay từ đầu, mục 0.5),
+   tên trường trong `Ripper/.../<Ver>_Phase*.cs` (thứ tự bước của game gốc), spine (slot, anim idle thật, vd `1.idle`).
+2. **Câu hỏi trong plan không ai trả lời → chọn theo video + ripper, giữ đủ bước**, không lược cho gọn. Ver48: plan định bỏ vòi sen, user bắt thêm lại cả 2 lần vòi sen.
+   Chỉ lệch video khi brief / quy tắc dưới đây bắt (vd cởi đồ là màn 1, bàn chung). Ghi mọi lựa chọn vào báo cáo.
+3. **Tìm ver trước có món giống** (`git log --all --oneline`, `references/`, `scene-recipe.js` trên scene của nhánh đó) và **chép cấu hình**: vòi sen = `T_Water` ver47, hộp tóc giả = ver47,
+   bọt / khăn / lược / tông đơ / kem tóc / sữa rửa mặt = `references/ver48-dracula.md`. Không tự chế cách mới khi đã có mẫu.
+4. **Ảnh**: nguyên ảnh ripper (quy tắc 17), mỗi dụng cụ có ảnh trên bàn + ảnh lúc cầm nếu ripper có (`*_01` / `*_02`), FX lấy ảnh hạt gốc (bubble, water, smoke). Thu đúng cỡ, `packable = false`, sao lưu bản gốc.
+5. **Tiếng vui / giận** thay theo level gốc (mục 6), không để tiếng của ver trước.
+6. **Dựng theo thứ tự**: spine + idle → intro (nếu có) → map 1 → map 2 → map 3 → khai 3 manager cùng thứ tự → nhóm tim → `totalItemsRequired` → creative HasIntro / NoIntro. Lưu scene sau mỗi màn.
+7. **Mỗi bước màn dụng cụ phải có đủ 6 thứ như video** (mục 8a): ảnh lúc cầm, góc xoay khi cầm, kiểu biến đổi (mờ cả slot hay hiện / ẩn theo vệt), FX (bọt, tóc rụng, nước, sao), nhắm mắt khi nước / bọt / cạo / chải lên mặt, hint đúng kiểu thao tác.
+   Bảng chọn kiểu biến đổi:
+
+   | Bước | Kiểu | Thông số mẫu ver48 |
+   |---|---|---|
+   | Vòi sen làm ướt / xả bọt | mờ cả slot, chạm đâu trên mặt cũng được | `continuous 2s`, target 620×700, không Spine Reveal, `followSpeed 0`, hint `Hint_Shower` |
+   | Sữa rửa mặt, kem tóc (chấm từng chỗ) | mỗi chỗ 1 target | sữa: 2 target `drawTimes 1`; kem tóc: 4 target `continuous 0.5s` |
+   | Máy rửa mặt (bọt hiện dần, kem chấm mất dần) | Spine Reveal (bật + ẩn) | `drawTimes 1`, bọt FX `Foam_Face`, `OnApplied → FoamLayer.fill` |
+   | Khăn lau, lược chải | mờ cả slot | `continuous 1.5s` |
+   | Tông đơ (tóc cũ mất dần, đầu trọc hiện dần) | Spine Reveal | `Fx_HairBits` bám TipPoint |
+   | Khăn choàng, tóc giả | Snap | khăn: ảnh Open khi cầm; tóc: `scaleOnDrag 1.8` + `Fx_Star` |
+8. **Test đủ**: autotest từng màn + trọn intro → store dọc / ngang + bản NoIntro; đo bằng `playtest eval` những gì autotest không thấy (hạt bọt, tốc độ, thời gian);
+   **so video từng màn** bằng `compare-video.py` (mục 8a) và sửa lệch trước khi báo. Dọn trang ẩn (8b).
+9. **Báo cáo** chia theo màn: đã làm, đã test, so video giống / lệch, lựa chọn thay user, asset ripper không có (kèm bằng chứng).
 
 ---
 
@@ -33,7 +66,7 @@ Script hỗ trợ trong thư mục này:
      nhỏ hơn ảnh thì thu ảnh về đúng cỡ đó. Trước khi thu: `sizeMode = CUSTOM` và giữ nguyên content size để hình không đổi.
    - **Không dùng atlas cho ảnh**: không tạo `.pac`, meta sprite-frame để `packable = false`. (Spine thì vẫn cần atlas của nó.)
    - Ảnh gốc luôn sao lưu ở scratchpad trước khi ghi đè.
-4. **Nhân vật luôn có idle**: `sp.Skeleton` đặt `defaultAnimation = animation = 'Idle'`, `loop = true`. Để trống là nhân vật đứng im.
+4. **Nhân vật luôn có idle**: `sp.Skeleton` đặt `defaultAnimation = animation = '<tên idle của spine>'` (`Idle`, ver48 là `1.idle`), `loop = true`. Để trống là nhân vật đứng im.
 5. **Kéo cắt (scissors)**: lấy hình + anim từ prefab `assets/5.Prefabs/DrawItems/Scissors.prefab` (`Animation` clip `scissor` + `AnimStopAfterLoop`):
    On Grab → `playLoop`, On Drop → `stopAfterLoop`. Cắt khoảng **3 giây** mới xong (`T_Cut`: `continuousMode`, `continuousRequiredSeconds = 3`;
    item: `progressWhenStill = true`), xong hẳn mới đổi mái tóc, không để 2 mái mờ chồng lên nhau.
@@ -131,7 +164,8 @@ Script hỗ trợ trong thư mục này:
 Mặc định user muốn:
 - **TipPoint ở đầu dụng cụ** (đầu tuýp, nắp chai, mép bông…), không ở giữa; bật `hitAtTipPoint=true`.
 - Collider item và target **to** cho dễ click/vẽ (target ~1.5× bound slot, item ≥ 150px).
-- MakeupTarget **không continuous**: `continuousMode=false`, `requiredDrawTimes=2`.
+- MakeupTarget **không continuous**: `continuousMode=false`, `requiredDrawTimes=2` — trừ các bước có kiểu riêng ở bảng mục "🚀" bước 7
+  (vòi sen, khăn, lược, kem tóc = continuous; chấm từng chỗ = `drawTimes 1` mỗi target; máy rửa mặt, tông đơ = Spine Reveal).
 - Item vẽ nhiều target: `enableAutoComplete=true`, `autoCompleteThreshold=0.8`.
 - Khóa thứ tự bằng `requireItemsToUnlock`.
 
@@ -178,15 +212,15 @@ MapConfig Map2: `targetsInMap` = mọi target, `itemsInMap` = mọi dụng cụ,
   Lấy đúng file mà level gốc dùng: dò `fileID: 8300000, guid` trong `Level*.unity` → tên file trong ripper `AudioClip/` (nam: `male_grow_correct_*` / `male_grow_wrong_*`,
   nữ: `*woman*positiv*` / `girl_*wrong*`…), chuyển `.ogg` → `.mp3` bằng ffmpeg vào `assets/4.Sounds/<Ver>/<ver>_happy.mp3`, `<ver>_angry.mp3`.
   Ver48 bị nhắc vì để sót tiếng trẻ con `sfx_kid_happy/angry` của ver trước (Dracula dùng `male_grow_correct_3` / `male_grow_wrong_4`).
-- **Bọt khi chà (máy rửa mặt, dầu gội…)**: không dùng nguyên prefab `CloudVFX`, vì component `Cloud` không có `target` nên tự tắt node mỗi frame (bọt không bao giờ hiện).
-  Bỏ `Cloud`, giữ các `ParticleSystem2D` con, đổi ảnh hạt sang bọt của ripper (`bubble-1/3`), Position Type FREE, gắn `FollowNode` → TipPoint, đặt làm `drawFaceEffect` của món.
+- **Bọt khi chà (máy rửa mặt, dầu gội…)**: không dùng prefab `CloudVFX` (component `Cloud` không có `target` nên tự tắt node mỗi frame, bọt không bao giờ hiện),
+  cũng không gắn hạt bọt bám đầu dụng cụ (user bắt xoá "bọt riêng ở máy"). Bọt nằm trên mặt, làm như dưới đây.
   ⭐ **Bọt trên mặt: CHÉP ĐÚNG FX CỦA GAME GỐC, đừng tự nghĩ** (user bắt làm lại 6 lần ở ver48 vì tự chế: in ảnh, phủ một hệ hạt, sủi tại chỗ…).
   Game gốc dùng ParticleSystem Unity: trong `Level*.unity` tìm GameObject `VFX_Face/SoapBubbleZone*` (dò guid sprite `bubble-1/3` nằm trong `textureSheetAnimation`
   của component `198` = ParticleSystem), đọc vị trí từng zone + thông số rồi dựng lại bằng `ParticleSystem2D`. Thông số Dracula (`Phase_1/VFX_Face`, 9 zone):
   vùng tròn r 1 × scale zone 1,7, `startSpeed 0`, `startLifetime 2–3`, `startSize 1–1,5`, xoay ngẫu nhiên, `maxParticles 20`, gravity 0,1, loop + prewarm,
   alpha 0 → 1 trong 29% đầu đời, size giữ ~1 tới 47% rồi teo về 0; emission 0 trong scene (script bật khi chà tới zone).
   Cocos: `Foam_Face` dưới `Map2Targets` chứa 9 node `SoapBubbleZone_i` (toạ độ spine = `((x+0,22)×74, 3950+(y+1,05)×74)` từ toạ độ zone gốc),
-  mỗi node 1 `ParticleSystem2D` (`duration -1`, total 20, life 2,5±0,5, posVar 85, size 157±31 → 20, alpha 70 → 245, RELATIVE).
+  mỗi node 1 `ParticleSystem2D` (`duration -1`, total 20, life 2,5±0,5, posVar 85, size 157±31 → 120, alpha 70 → 245, RELATIVE).
   **Bọt chỉ rơi thẳng xuống, rất chậm, không bay / quay lung tung** (user đã nhắc): `angle −90`, `angleVar 0`, `speed 12±4`, gravity (0, −6),
   tangential / radial accel 0, **startSpin = endSpin = 0, var 0** (Cocos lấy spin đầu và cuối ngẫu nhiên độc lập nên để var là hạt quay vòng).
   `FoamLayer` (`rinseTarget`, `zoneRadius` 120 px, `rate` 8): chà tới zone nào bật zone đó; `OnAppliedEvent` của target tạo bọt gọi `FoamLayer.fill` (bật hết);
@@ -244,7 +278,7 @@ Autotest "ĐẠT" chỉ nói là chơi được, **không** nói là giống gam
 - **Hiện / ẩn từng phần theo vệt cọ** (nước, bọt, tóc bạc mất dần, tóc mới hiện dần): gắn `SpineMaskReveal` lên spine (effect `8.Models/Shaders/SpineMaskReveal.effect`,
   `maskArea` = node con `RevealArea` phủ đầu + mặt), target gán `spineReveal`. Slot ở `multipleTurnOnSlots` hiện dần, slot ở `multipleTurnOffSlots` **mất dần** đúng chỗ cọ đi qua
   (mã ẩn 235/231/227/223, thêm ở ver48). Bước chấm từng chỗ (kem rửa mặt, sáp tóc) = mỗi chỗ 1 target riêng.
-- **FX như video**: `drawFaceEffect` (bọt `CloudVFX`, tóc rụng `Fx_HairBits`) + `FollowNode` bám TipPoint; đội tóc xong bật `Star`; `Character.closeEyes / openEyes` ở On Grab / On Drop khi nước, bọt, cạo, chải lên mặt.
+- **FX như video**: `drawFaceEffect` + `FollowNode` bám TipPoint (tóc rụng `Fx_HairBits`; bọt thì node rỗng mang `FoamStamp`, hạt nằm ở `Foam_Face` trên mặt, mục 6); đội tóc xong bật `Star`; `Character.closeEyes / openEyes` ở On Grab / On Drop khi nước, bọt, cạo, chải lên mặt.
   ⚠️ Chỉ dùng cho bước video thật sự đi tới đâu đổi tới đó (ver48: máy rửa mặt ra bọt, khăn lau, tông đơ cạo). **Lược chải tóc = mờ alpha cả slot**
   (`continuousMode = true`, ~1,5 s, không Spine Reveal), user đã bắt sửa.
 - **Vòi sen (cả làm ướt lẫn xả bọt) KHÔNG tô từng phần** (user đã nhắc 2 lần ở ver48): làm như `T_Water` của ver47 Caishen. Target `continuousMode = true`, `continuousRequiredSeconds = 2`,

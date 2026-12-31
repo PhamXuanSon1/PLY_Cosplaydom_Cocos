@@ -13,7 +13,8 @@ const file = args.find(a => !a.startsWith('--'));
 const onlyMap = args.includes('--map') ? +args[args.indexOf('--map') + 1] : 0;
 if (!file) { console.error('usage: scene-recipe.js <file.scene> [--map N]'); process.exit(1); }
 const a = JSON.parse(fs.readFileSync(file, 'utf8'));
-const root = path.resolve(path.dirname(file), '..', '..');
+let root = path.resolve(path.dirname(file), '..', '..');
+if (!fs.existsSync(path.join(root, 'assets', '7.Scripts'))) root = process.cwd(); // scene chép ra ngoài (git show) → chạy từ gốc project
 
 // ---- tên class script: __type__ = uuid nén của .ts.meta
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
