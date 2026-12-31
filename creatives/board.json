@@ -107,8 +107,20 @@
       "at": "2026-12-28T08:38:32.384Z"
     },
     "c0022": {
-      "status": "pending",
-      "label": "Cosplaydom_ver45_poppy"
+      "status": "rejected",
+      "label": "Cosplaydom_ver45_poppy",
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-31T04:20:27.455Z",
+          "status": "rejected",
+          "note": "",
+          "ver": "6de92081",
+          "dev": true
+        }
+      ],
+      "at": "2026-12-31T04:20:27.455Z",
+      "by": "Dev"
     },
     "c0023": {
       "status": "done",
@@ -375,6 +387,70 @@
       "at": "2026-12-30T10:17:30.777Z",
       "by": "Dev",
       "label": "Cosplaydom_ver47_caishen_HasIntro"
+    },
+    "c0036": {
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-31T04:20:22.359Z",
+          "status": "approved",
+          "note": "",
+          "ver": "87d064c2",
+          "dev": true
+        }
+      ],
+      "status": "approved",
+      "at": "2026-12-31T04:20:22.359Z",
+      "by": "Dev",
+      "label": "Cosplaydom_ver48_dracula_1stClickMap2_NoIntro"
+    },
+    "c0035": {
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-31T04:20:22.818Z",
+          "status": "approved",
+          "note": "",
+          "ver": "f23084d8",
+          "dev": true
+        }
+      ],
+      "status": "approved",
+      "at": "2026-12-31T04:20:22.818Z",
+      "by": "Dev",
+      "label": "Cosplaydom_ver48_dracula_1stClickMap2_HasIntro"
+    },
+    "c0034": {
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-31T04:20:23.745Z",
+          "status": "approved",
+          "note": "",
+          "ver": "a313c71d",
+          "dev": true
+        }
+      ],
+      "status": "approved",
+      "at": "2026-12-31T04:20:23.745Z",
+      "by": "Dev",
+      "label": "Cosplaydom_ver48_dracula_NoIntro"
+    },
+    "c0033": {
+      "human": [
+        {
+          "by": "Dev",
+          "at": "2026-12-31T04:20:24.577Z",
+          "status": "approved",
+          "note": "",
+          "ver": "4c38066f",
+          "dev": true
+        }
+      ],
+      "status": "approved",
+      "at": "2026-12-31T04:20:24.577Z",
+      "by": "Dev",
+      "label": "Cosplaydom_ver48_dracula_HasIntro"
     }
   }
 }

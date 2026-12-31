@@ -1,0 +1,17 @@
+{
+  "$schema": "pcf-creative/1",
+  "id": "c0036",
+  "name": "Ver 48 · Dracula · 1st click map 2 · Không intro",
+  "tags": [
+    "ver48",
+    "dracula",
+    "1stClickMap2",
+    "NoIntro"
+  ],
+  "scene": "db://assets/6.Scenes/PlayScene_3Man.scene",
+  "branch": "Cosplaydom_ver48_Dracula",
+  "intro": false,
+  "storeFromMap": 2,
+  "notes": "Chỉ chơi màn cởi đồ (kính, vest, áo len, sơ mi, quần, 2 giày). Cởi xong sang màn 2 rửa mặt, chạm đâu cũng ra store.",
+  "created": "2026-12-31T10:00:00.000Z"
+}
